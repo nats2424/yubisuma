@@ -1,0 +1,201 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>PATTO の SNS 素材（ヘッダー・プロフィール・縦動画の型）</title>
+<!--
+  PATTO（SUKIMA の作り手）の SNS 素材の元ファイル。design/brand/patto/render.mjs で PNG にする。
+  - 各アートボードは実寸の px で組み、deviceScaleFactor 1 で撮る（拡大で文字がにじまないように）
+  - body に .show-guide を付けると、安全領域・重なる場所の線が出る（*-guide.png 用。投稿には線なしの PNG を使う）
+  - 決まり（design/brand/review.md §1.2）：作り手は傾けない円・黄＋墨。トマトは SUKIMA のロゴだけ。
+    プロフィール画像は影なし・文字なし。X のヘッダーは左下にプロフィール画像が重なるので、マークは右下
+  - マークは patto-mark.svg（make-mark.py が書き出す）を <img> で読む。形を直すときは make-mark.py だけを直す
+-->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Noto+Sans+JP:wght@700;900&display=block" rel="stylesheet">
+<style>
+:root {
+  --bg: #fff4e0; --ink: #1c1a17; --white: #ffffff; --muted: #5d564c;
+  --accent: #ff5b3a; --yellow: #ffd23f; --blue: #4a74f5; --pink: #ff9cc2; --teal: #2bb3a3; --purple: #9b7bf0;
+  --guide: #e5007a;
+  --font-body: 'Noto Sans JP', sans-serif;
+  --font-pop: 'Dela Gothic One', 'Noto Sans JP', sans-serif;
+}
+* { box-sizing: border-box; }
+body { margin: 0; padding: 20px; background: #888; font-family: var(--font-body); color: var(--ink);
+  display: flex; flex-direction: column; gap: 20px; align-items: flex-start; }
+img { display: block; }
+.board { position: relative; overflow: hidden; flex: none; }
+.dots { background-color: var(--bg);
+  background-image: radial-gradient(circle, rgba(28,26,23,0.08) 2.5px, transparent 3px); background-size: 28px 28px; }
+
+/* SUKIMA の文字ロゴ（案B・アプリと同じ作り。font-size で大きさを決める） */
+.logo { display: inline-block; font-family: var(--font-pop); line-height: 1; letter-spacing: 0.06em; white-space: nowrap;
+  color: #fff; background: var(--accent); padding: 0.24em 0.44em 0.32em; border: 0.08em solid var(--ink); border-radius: 0.44em;
+  transform: rotate(-3deg); box-shadow: 0.12em 0.12em 0 var(--ink); -webkit-text-stroke: 0.05em var(--ink); paint-order: stroke fill; }
+.logo .slit { display: inline-block; width: 0.26em; height: 1.6em; margin: -0.4em 0.08em -0.4em 0.1em; vertical-align: middle;
+  background: var(--bg); border-left: 0.07em solid var(--ink); border-right: 0.07em solid var(--ink); transform: rotate(14deg); }
+
+/* 作り手の名前（マーク＋PATTO） */
+.by { display: flex; align-items: center; gap: 0.36em; font-family: var(--font-pop); letter-spacing: 0.04em; line-height: 1; white-space: nowrap; }
+.by img { width: 1.9em; height: 1.9em; }
+
+/* 散らす粒（差し色。墨の縁つき） */
+.dot { position: absolute; border-radius: 50%; border: 6px solid var(--ink); }
+
+/* 安全領域の線（.show-guide のときだけ） */
+.guide { display: none; position: absolute; inset: 0; pointer-events: none; }
+.show-guide .guide { display: block; }
+.g-box { position: absolute; border: 4px dashed var(--guide); }
+.g-ng { position: absolute; background: repeating-linear-gradient(45deg, rgba(229,0,122,0.22) 0 14px, rgba(229,0,122,0.08) 14px 28px); }
+.g-label { position: absolute; background: var(--guide); color: #fff; font-weight: 900; font-size: 26px; padding: 4px 12px; border-radius: 6px; white-space: nowrap; }
+
+/* ---------- X のヘッダー 1500×500 ---------- */
+#x-header { width: 1500px; height: 500px; }
+#x-header .copy { position: absolute; left: 430px; right: 120px; top: 86px; display: flex; flex-direction: column; align-items: flex-start; gap: 22px; }
+#x-header .promise { font-family: var(--font-pop); font-size: 66px; line-height: 1.1; white-space: nowrap; }
+#x-header .sub { font-weight: 900; font-size: 30px; line-height: 1.4; white-space: nowrap; }
+#x-header .works { display: flex; align-items: center; gap: 18px; margin-top: 6px; font-weight: 900; font-size: 24px; color: var(--muted); }
+#x-header .works .logo { font-size: 34px; }
+#x-header .by { position: absolute; right: 56px; bottom: 48px; font-size: 34px; }
+/* X のプロフィール画像（PC で直径約 133/600 → 1500 換算で約 333px、左 40px、下端から半分が重なる）*/
+#x-header .g-avatar { position: absolute; left: 40px; top: 333px; width: 333px; height: 333px; border-radius: 50%;
+  background: rgba(229,0,122,0.25); border: 4px dashed var(--guide); }
+
+/* ---------- YouTube のヘッダー 2560×1440（安全領域 1546×423 = x 507〜2053, y 508〜931）---------- */
+#yt-header { width: 2560px; height: 1440px; }
+#yt-header .inner { position: absolute; left: 507px; top: 508px; width: 1546px; height: 423px;
+  display: flex; align-items: center; justify-content: center; gap: 64px; }
+#yt-header .inner > img { width: 300px; height: 300px; }
+#yt-header .text { display: flex; flex-direction: column; align-items: flex-start; gap: 22px; }
+#yt-header .promise { font-family: var(--font-pop); font-size: 78px; line-height: 1.1; white-space: nowrap; }
+#yt-header .sub { font-weight: 900; font-size: 38px; white-space: nowrap; }
+#yt-header .works { display: flex; align-items: center; gap: 22px; font-weight: 900; font-size: 30px; color: var(--muted); margin-top: 6px; }
+#yt-header .works .logo { font-size: 44px; }
+#yt-header .by { font-size: 40px; }
+
+/* ---------- 縦動画 1080×1920 ---------- */
+.v { width: 1080px; height: 1920px; }
+/* 安全領域：上 220・下 420・右 150・左 60（各 SNS の操作ボタン・説明文・名前が重なる場所を外す） */
+.v .safe { position: absolute; left: 60px; top: 220px; width: 870px; height: 1280px; }
+.v .disclaimer { position: absolute; left: 60px; top: 236px; font-weight: 700; font-size: 30px; color: var(--ink);
+  background: rgba(255,255,255,0.88); border: 3px solid var(--ink); border-radius: 10px; padding: 4px 14px; white-space: nowrap; }
+.v .game { position: absolute; left: 60px; top: 320px; width: 870px; height: 1180px; border: 5px solid var(--ink); border-radius: 28px;
+  background: repeating-linear-gradient(135deg, #e9e2d4 0 22px, #f2ecdf 22px 44px);
+  display: flex; align-items: center; justify-content: center; font-weight: 900; font-size: 40px; color: #8a8276; }
+/* 指示の文字：画面の上から 3 分の 1 あたり。白＋墨のフチ */
+.v .order { position: absolute; left: 60px; width: 870px; top: 470px; text-align: center; font-family: var(--font-pop); font-size: 104px; line-height: 1.1;
+  color: #fff; -webkit-text-stroke: 20px var(--ink); paint-order: stroke fill; white-space: nowrap; }
+.v .order.sm { top: 640px; font-size: 64px; -webkit-text-stroke: 14px var(--ink); }
+/* テロップ：白い角丸の札＋墨線＋影、Noto Sans JP 900、1 行 12 字まで */
+.v .telop { position: absolute; left: 60px; width: 870px; top: 1290px; display: flex; justify-content: center; }
+.v .telop span { background: #fff; border: 6px solid var(--ink); border-radius: 26px; box-shadow: 8px 8px 0 var(--ink);
+  font-weight: 900; font-size: 60px; line-height: 1.25; padding: 18px 34px 22px; white-space: nowrap; }
+
+/* 締めのカード */
+#v-end .center { position: absolute; left: 60px; top: 220px; width: 870px; height: 1280px;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 54px; }
+#v-end .logo { font-size: 92px; }
+#v-end .close { font-family: var(--font-pop); font-size: 72px; line-height: 1.2; white-space: nowrap; margin-top: 16px; }
+#v-end .send { font-weight: 900; font-size: 44px; white-space: nowrap; }
+#v-end .cta { font-weight: 900; font-size: 38px; background: var(--ink); color: #fff; border-radius: 999px; padding: 14px 40px 18px; white-space: nowrap; }
+#v-end .by { font-size: 46px; margin-top: 8px; }
+#v-end .by .k { font-family: var(--font-body); font-weight: 900; font-size: 32px; color: var(--muted); margin-right: 6px; }
+#v-end .disclaimer { top: auto; bottom: 440px; left: 60px; background: transparent; border: none; padding: 0; color: var(--muted); font-size: 28px; }
+
+/* 動画の型の安全領域図 */
+.v .g-ng.top { left: 0; top: 0; width: 1080px; height: 220px; }
+.v .g-ng.bottom { left: 0; bottom: 0; width: 1080px; height: 420px; }
+.v .g-ng.right { right: 0; top: 220px; width: 150px; height: 1280px; }
+.v .g-ng.left { left: 0; top: 220px; width: 60px; height: 1280px; }
+</style>
+</head>
+<body>
+
+<!-- X のヘッダー -->
+<div class="board dots" id="x-header">
+  <span class="dot" style="left:96px;top:70px;width:46px;height:46px;background:var(--blue)"></span>
+  <span class="dot" style="left:250px;top:180px;width:30px;height:30px;background:var(--pink)"></span>
+  <span class="dot" style="left:1400px;top:64px;width:38px;height:38px;background:var(--teal)"></span>
+  <div class="copy">
+    <div class="promise">その場が、ぱっと明るくなる。</div>
+    <div class="sub">料理待ち・行列・帰省先で、URL ひとつで全員すぐ遊べる</div>
+    <div class="works"><span class="logo">SUKI<span class="slit"></span>MA</span>無料・登録なしのミニゲーム集</div>
+  </div>
+  <div class="by"><img src="patto-mark.svg" alt="">PATTO</div>
+  <div class="guide">
+    <div class="g-avatar"></div>
+    <span class="g-label" style="left:60px;top:286px">プロフィール画像が重なる</span>
+    <div class="g-ng" style="left:0;top:0;width:1500px;height:60px"></div>
+    <div class="g-ng" style="left:0;bottom:0;width:1500px;height:60px"></div>
+    <span class="g-label" style="right:20px;top:14px">端末により上下が少し切れる</span>
+  </div>
+</div>
+
+<!-- YouTube のヘッダー -->
+<div class="board dots" id="yt-header">
+  <!-- 安全領域の外はテレビ・PC でだけ見える飾り（切れても困らないものだけ） -->
+  <span class="dot" style="left:260px;top:600px;width:70px;height:70px;background:var(--blue)"></span>
+  <span class="dot" style="left:380px;top:820px;width:44px;height:44px;background:var(--pink)"></span>
+  <span class="dot" style="left:2210px;top:560px;width:56px;height:56px;background:var(--teal)"></span>
+  <span class="dot" style="left:2330px;top:800px;width:80px;height:80px;background:var(--purple)"></span>
+  <div class="inner">
+    <img src="patto-mark.svg" alt="">
+    <div class="text">
+      <div class="promise">その場が、ぱっと明るくなる。</div>
+      <div class="sub">料理待ち・行列・帰省先で、URL ひとつで全員すぐ遊べる</div>
+      <div class="works"><span class="logo">SUKI<span class="slit"></span>MA</span>無料・登録なしのミニゲーム集<span style="flex:1"></span></div>
+    </div>
+  </div>
+  <div class="guide">
+    <div class="g-box" style="left:507px;top:508px;width:1546px;height:423px"></div>
+    <span class="g-label" style="left:507px;top:462px">安全領域 1546×423（スマホを含む全端末で見える）</span>
+    <div class="g-box" style="left:0;top:508px;width:2560px;height:423px;border-color:#0a7"></div>
+    <span class="g-label" style="left:0;top:940px;background:#0a7">PC で見える幅 2560×423</span>
+    <span class="g-label" style="left:20px;top:20px">全体 2560×1440 はテレビだけ</span>
+  </div>
+</div>
+
+<!-- 縦動画：プレイ中の 1 コマ（指示の文字・テロップ・注記の位置の見本） -->
+<div class="board v dots" id="v-play">
+  <div class="game">ゲーム画面（録画）</div>
+  <div class="disclaimer">※プレイは自動操作による再現です</div>
+  <div class="order">ふくらませろ！</div>
+  <div class="order sm">4人で同時に</div>
+  <div class="telop"><span>誰が割る？</span></div>
+  <div class="guide">
+    <div class="g-ng top"></div><div class="g-ng bottom"></div><div class="g-ng right"></div><div class="g-ng left"></div>
+    <span class="g-label" style="left:24px;top:90px">上 220px：時計・タブ・検索（置かない）</span>
+    <span class="g-label" style="left:24px;top:1560px">下 420px：名前・説明文・音楽（置かない）</span>
+    <span class="g-label" style="right:6px;top:900px;writing-mode:vertical-rl;padding:12px 4px">右 150px：いいね・コメント・共有</span>
+    <span class="g-label" style="left:60px;top:186px">① 注記：安全領域の左上に固定</span>
+    <span class="g-label" style="left:250px;top:420px">② 指示の文字：上から 3 分の 1</span>
+    <span class="g-label" style="left:240px;top:1240px">③ テロップ：1 行 12 字まで</span>
+  </div>
+</div>
+
+<!-- 縦動画：締めのカード -->
+<div class="board v dots" id="v-end">
+  <span class="dot" style="left:120px;top:330px;width:52px;height:52px;background:var(--blue)"></span>
+  <span class="dot" style="left:800px;top:400px;width:34px;height:34px;background:var(--pink)"></span>
+  <span class="dot" style="left:820px;top:1330px;width:36px;height:36px;background:var(--teal)"></span>
+  <div class="center">
+    <span class="logo">SUKI<span class="slit"></span>MA</span>
+    <div class="close">その5分、SUKIMAで。</div>
+    <div class="send">次に集まるとき、URL を送るだけ</div>
+    <div class="cta">プロフィールのリンクから遊べます</div>
+    <div class="by"><span class="k">つくった人</span><img src="patto-mark.svg" alt="">PATTO</div>
+  </div>
+  <div class="disclaimer">※プレイは自動操作による再現です</div>
+  <div class="guide">
+    <div class="g-ng top"></div><div class="g-ng bottom"></div><div class="g-ng right"></div><div class="g-ng left"></div>
+    <span class="g-label" style="left:24px;top:90px">上 220px（置かない）</span>
+    <span class="g-label" style="left:24px;top:1560px">下 420px（置かない）</span>
+    <span class="g-label" style="left:60px;top:1400px">注記：安全領域の下端</span>
+    <span class="g-label" style="left:250px;top:836px">締めの言葉・導線は SNS ごとに差し替え</span>
+  </div>
+</div>
+
+</body>
+</html>

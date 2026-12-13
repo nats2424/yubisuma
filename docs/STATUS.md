@@ -3,7 +3,7 @@
 新しいセッションで作業を再開するときは、このファイル → `docs/NORTH_STAR.md` → `docs/DECISIONS.md` → `CLAUDE.md` の順に読めば、会話の履歴なしで続きから始められる。
 オーケストレーターは、区切りのよいところでこのファイルを更新する。
 
-- 最終更新：2026-11-22（最小計測を main に反映。PO の Umami 登録待ち。ジャンルの需要の最終案を PO に提出）
+- 最終更新：2026-12-13（名前 PATTO・ハンドル patto_works・一言の約束そのまま で決定）。それ以前：2026-11-26（ブランド決定：WATTO〈確認待ち〉・一言の約束・性格。前からの判断待ちを決定。SNS 計画に型 C〈もしもストーリー〉と AI ボイス。Umami 登録・設定完了、本番からの送信を確認〈US リージョン〉）
 - 依頼の窓口：「Agent roles directory structure」セッション（オーケストレーター）に一本化。作業ブランチは `claude/agent-roles-directory-x2dzcl`
 - 旧セッション「マルチプレイミニゲームサイト」は使わない（中身は PR #1 で `main` に取り込み済み）
 
@@ -15,8 +15,14 @@
 - 組織の方向（`docs/NORTH_STAR.md`、PO 確認済み）：SUKIMA は 1 作品目で、最優先は SNS のフォロワーを増やすこと
 
 ## 進行中
+- **ブランド**（`docs/strategy/brand/05`）：D-67〜D-69 決定。名前は **PATTO**（WATTO は商標で不可）。LIXIL の第 9 類の指定商品の確認待ち。**ハンドル `patto_works` で決定**（4 SNS で空き）。表示名は当面「SUKIMA｜PATTO」。一言の約束は掛け言葉としてそのまま
+- **SNS**：plan.md に型 C（もしもストーリー→SUKIMA）、AI ボイス（VOICEVOX 1 声固定の案）、note 月 1 本。PO 判断 D-70〜D-74。**次の実装**：計測の `?s=` に `note`（と Instagram を始めるなら `ig`）を追加
+- PO の手作業の順：~~Umami 登録~~（済）→ ~~QR の読み取り確認~~（済、2026-11-26） → WATTO の確認（50〜65 分）→ 翌週に SNS アカウント作成（2.5〜3.5 時間）→ 試遊 4 組
+- D-39：専門家への相談は PO が自分で行う（AI は勝手に依頼しない）。D-40：有料に切り替える前に毎回 PO の承認
 - **最小計測（J-23）**：PR #5 で main に反映（`VITE_UMAMI_WEBSITE_ID` 未設定なので送信なし）。PO が Umami に登録し Production に ID を入れたら開始（手順は 02 §14.7 の PO の手順）。送り先 gateway.umami.is・運営 Umami Software, Inc.（米国）は検索で確認済み。User-Agent の要件はブラウザ既定で足りるか、登録後の Realtime で確かめる
 - **ジャンルの需要**（`docs/strategy/genre-demand/` 05 完成）：PO 判断 D-58〜D-62。Gemini の調査結果（需要・YouTube 運用の 2 本のプロンプトを PO に渡し済み）待ち。届いたら 05 に追補、YouTube の方は marketing/sns/plan.md に反映
+- **YouTube ショートの運用**：Gemini の調査を反映して plan.md §7 を新設（導線はプロフィールの 1 つ目のリンク＋関連動画の横長まとめ動画、量産型対策、PO の手間は SNS 全体で週 2 時間まで）。PO 判断 D-64〜D-66。**次の実装**：録画モード（ショート制作の前提）、計測の `?s=` 許可一覧に `yt-bio`・`yt-long`（今は stream・x・tiktok・guide のみ）
+- **需要の最終案に Gemini の追補**（競合 Qdan のワードウルフ公式ブラウザ版・BoardGameJoin）。D-63：見せ方の先頭をラッシュ・反射神経・多数派へ
 - **SNS**：参考アカウント調査 `marketing/sns/research/2026-11-reference-accounts.md`、plan.md を対面向けに改訂。D-53 作り手の名義の名前が未定
 - 環境：公開サイト・公式情報を開ける作業環境「yubisuma」を作成済み（次のセッションで選ぶと使える）
 - **D-25（2026-11-15）最優先は対面のスキマ時間**（通話しながらは将来、凝ったゲームを作るときに再検討）。PdM が 06・07・08 を改訂済み。新しい改善候補は 07 §4.2（J-26〜J-36）。PO 判断待ち D-45〜D-50

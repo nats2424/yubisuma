@@ -29,7 +29,7 @@
 ## コーディング規約
 
 - **ホスト権威型**：ゲーム状態の更新はホスト端末の `reduce` / `schedule` だけが行う。View は `send(action)` で操作を送るだけ。
-- **純粋関数**：`reduce` / `schedule` / `init` 以外のロジック関数も含め、`src/room/logic.ts` と各 `logic.ts` に副作用（DOM・ストレージ・通信・`Date.now()`）を入れない。時刻は引数の `now` を使う。乱数は `init` や `reduce` 内で使ってよい（ホストでのみ実行されるため）。
+- **純粋関数**：`reduce` / `schedule` / `init` 以外のロジック関数も含め、`src/room/logic.ts` と各 `logic.ts` に副作用（DOM・ストレージ・通信・`Date.now()`）を入れない。時刻は引数の `now` を使う。乱数は `init` や `reduce` 内で使ってよい（ホストでのみ実行されるため）。乱数は `src/games/random.ts` の `random()` / `shuffle` / `pick` を通し、`Math.random` を直接書かない（録画モードで展開を再現するため）。
 - **入力は信用しない**：他端末から届くメッセージ・アクションは形と権限を検証し、不正なものは状態を変えずに無視する（例外を投げない）。
 - **型**：`any` は `GameDef` の汎用部分以外で使わない。受信データは `unknown` で受けて絞り込む。
 - **UI**：スマホ（幅 360px 程度）で崩れないこと。表示文言は日本語。ユーザー入力（名前・チャット）は React のテキストとして描画し、`dangerouslySetInnerHTML` は使わない。
