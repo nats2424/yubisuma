@@ -1,0 +1,211 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>PATTO ブランドシート用の見本</title>
+<!--
+  ブランドシート（docs/strategy/brand/05）に載せる PATTO の見本 1 枚。design/brand/patto/render.mjs で sheet-visual.png（幅 1080）にする。
+  - スマホで縦に流し見する前提で幅 540（2 倍で撮る）。いちばん小さい文字も 15px 以上にする
+  - マークは patto-mark.svg / patto-mark-small.svg（make-mark.py が書き出す）を読む。ヘッダー・動画の縮小は render.mjs が先に撮った PNG を読む
+  - 決まり（design/brand/review.md §1.2）：作り手は円・黄＋墨。トマトは SUKIMA だけ。プロフィール画像は影なし・文字なし
+-->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Noto+Sans+JP:wght@700;900&display=block" rel="stylesheet">
+<style>
+:root {
+  --bg: #fff4e0; --ink: #1c1a17; --white: #ffffff; --muted: #5d564c;
+  --accent: #ff5b3a; --yellow: #ffd23f; --blue: #4a74f5; --pink: #ff9cc2; --teal: #2bb3a3; --purple: #9b7bf0;
+  --font-body: 'Noto Sans JP', sans-serif;
+  --font-pop: 'Dela Gothic One', 'Noto Sans JP', sans-serif;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: #ddd; font-family: var(--font-body); color: var(--ink); }
+svg { display: block; }
+.dots { background-color: var(--bg);
+  background-image: radial-gradient(circle, rgba(28,26,23,0.08) 1.5px, transparent 2px); background-size: 16px 16px; }
+
+#sheet { width: 540px; padding: 28px 24px 32px; }
+.title { font-weight: 900; font-size: 15px; letter-spacing: 0.08em; color: var(--muted); margin: 0 0 6px; }
+section { margin-top: 26px; }
+h2 { font-weight: 900; font-size: 20px; margin: 0 0 12px; display: flex; align-items: center; gap: 8px; }
+h2 .n { font-family: var(--font-pop); font-size: 15px; width: 28px; height: 28px; border-radius: 50%;
+  background: var(--ink); color: var(--yellow); display: inline-flex; align-items: center; justify-content: center; }
+.note { font-weight: 700; font-size: 15px; color: var(--muted); margin: 8px 0 0; line-height: 1.5; }
+.panel { background: var(--white); border: 2.5px solid var(--ink); border-radius: 16px; box-shadow: 4px 4px 0 var(--ink); }
+
+/* 1. マーク */
+.hero { display: flex; flex-direction: column; align-items: center; gap: 14px; padding: 8px 0 4px; }
+.hero svg { width: 220px; height: 220px; }
+.hero .name { font-family: var(--font-pop); font-size: 56px; line-height: 1; letter-spacing: 0.04em; }
+.hero .sub { font-weight: 900; font-size: 18px; letter-spacing: 0.2em; color: var(--muted); margin-top: -4px; }
+
+/* 2. 色・書体 */
+.swatches { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.sw { border: 2.5px solid var(--ink); border-radius: 12px; overflow: hidden; background: var(--white); }
+.sw .chip { height: 56px; border-bottom: 2.5px solid var(--ink); }
+.sw .t { padding: 6px 8px 8px; font-weight: 900; font-size: 16px; line-height: 1.3; }
+.sw .t small { display: block; font-weight: 700; font-size: 15px; color: var(--muted); }
+.sub-row { display: grid; grid-template-columns: 1.6fr 1fr; gap: 10px; margin-top: 10px; }
+.accents { display: flex; gap: 6px; padding: 10px; }
+.accents span { flex: 1; height: 36px; border: 2.5px solid var(--ink); border-radius: 8px; }
+.ng { position: relative; }
+.ng .chip { background: var(--accent); }
+.ng .badge { position: absolute; top: 12px; left: 50%; transform: translateX(-50%); white-space: nowrap;
+  background: var(--white); border: 2.5px solid var(--ink); border-radius: 999px; padding: 2px 10px; font-weight: 900; font-size: 15px; }
+.fonts { margin-top: 12px; padding: 14px 16px; display: grid; gap: 12px; }
+.font-row { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.font-row .s1 { font-family: var(--font-pop); font-size: 40px; line-height: 1; letter-spacing: 0.04em; }
+.font-row .s2 { font-weight: 900; font-size: 26px; letter-spacing: 0.18em; line-height: 1.2; }
+.font-row .l { font-weight: 700; font-size: 15px; color: var(--muted); text-align: right; line-height: 1.35; }
+
+/* 3. SUKIMA と並べる（動画の締めのカードの想定） */
+.endcard { border: 2.5px solid var(--ink); border-radius: 16px; padding: 30px 16px 22px;
+  display: flex; flex-direction: column; align-items: center; gap: 26px; }
+.logo { display: inline-block; font-family: var(--font-pop); font-size: 50px; line-height: 1; letter-spacing: 0.06em;
+  color: #fff; background: var(--accent); padding: 12px 22px 16px; border: 4px solid var(--ink); border-radius: 22px;
+  transform: rotate(-3deg); box-shadow: 6px 6px 0 var(--ink); -webkit-text-stroke: 2.5px var(--ink); paint-order: stroke fill; white-space: nowrap; }
+.logo .slit { display: inline-block; width: 13px; height: 1.6em; margin: -0.4em 4px -0.4em 5px; vertical-align: middle;
+  background: var(--bg); border-left: 3.5px solid var(--ink); border-right: 3.5px solid var(--ink); transform: rotate(14deg); }
+.by { display: flex; align-items: center; gap: 10px; }
+.by .k { font-weight: 900; font-size: 16px; color: var(--muted); }
+.by svg { width: 48px; height: 48px; }
+.by .nm { font-family: var(--font-pop); font-size: 26px; letter-spacing: 0.04em; }
+
+/* 4. プロフィール画像 */
+.avatars { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.av { border-radius: 14px; padding: 14px 10px; display: flex; align-items: center; justify-content: center; gap: 10px; min-width: 0; border: 2.5px solid var(--ink); }
+.av.light { background: var(--white); }
+.av.dark { background: #000; }
+.av .c { border-radius: 50%; overflow: hidden; flex: none; }
+.av .c svg { width: 100%; height: 100%; }
+.av-labels { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 6px; text-align: center; font-weight: 700; font-size: 15px; color: var(--muted); }
+
+/* 5. X のヘッダー（1500×500 を 492×164 に縮小） */
+.xprof { border: 2.5px solid var(--ink); border-radius: 16px; overflow: hidden; background: var(--white); }
+.header { width: 100%; aspect-ratio: 3 / 1; position: relative; overflow: hidden; border-bottom: 2px solid #ddd; }
+.header .center { position: absolute; left: 50%; top: 44%; transform: translate(-50%, -50%);
+  display: flex; flex-direction: column; align-items: center; gap: 12px; }
+.header .logo { font-size: 30px; padding: 7px 13px 9px; border-width: 3px; border-radius: 14px; box-shadow: 4px 4px 0 var(--ink); -webkit-text-stroke: 1.6px var(--ink); }
+.header .logo .slit { width: 8px; border-left-width: 2.5px; border-right-width: 2.5px; margin: -0.4em 3px -0.4em 3px; }
+.header .copy { font-weight: 900; font-size: 15px; white-space: nowrap; }
+.header .corner { position: absolute; right: 12px; bottom: 10px; display: flex; align-items: center; gap: 6px; }
+.header .corner svg { width: 30px; height: 30px; }
+.header .corner span { font-family: var(--font-pop); font-size: 15px; letter-spacing: 0.04em; }
+.xbody { position: relative; height: 92px; padding: 0 16px; }
+.xbody .pfp { position: absolute; left: 16px; top: -46px; width: 96px; height: 96px; border-radius: 50%; border: 4px solid var(--white); overflow: hidden; background: var(--white); }
+.xbody .pfp svg { width: 100%; height: 100%; }
+.xbody .who { position: absolute; left: 124px; top: 12px; line-height: 1.35; }
+.xbody .who b { font-size: 18px; font-weight: 900; }
+.xbody .who span { display: block; font-size: 15px; font-weight: 700; color: var(--muted); }
+
+.hero img.m { width: 220px; height: 220px; filter: drop-shadow(8px 8px 0 var(--ink)); }
+.by img { width: 48px; height: 48px; }
+.av .c img { width: 100%; height: 100%; }
+.thumb { display: block; width: 100%; border: 2.5px solid var(--ink); border-radius: 12px; }
+.vids { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.vids img { display: block; width: 100%; border: 2.5px solid var(--ink); border-radius: 12px; }
+.small-row { display: flex; align-items: center; justify-content: center; gap: 14px; margin-top: 12px; }
+.small-row .c { border-radius: 50%; }
+.small-row .c img { width: 100%; height: 100%; }
+.small-row .lb { font-weight: 700; font-size: 15px; color: var(--muted); }
+/* 小さいサイズの確認表（別の画像 sizes-check.png に撮る） */
+#sizes { width: 1000px; background: #fff; padding: 20px 24px; margin-top: 24px; }
+#sizes h2 { font-size: 18px; margin: 0 0 12px; }
+#sizes .r { display: grid; grid-template-columns: 140px 1fr 1fr; align-items: center; gap: 16px; padding: 10px 0; border-top: 1px solid #ddd; }
+#sizes .s { display: flex; align-items: center; gap: 18px; padding: 14px 16px; border-radius: 8px; }
+#sizes .s.l { background: #fff; border: 1px solid #ddd; } #sizes .s.d { background: #000; }
+#sizes .s img { flex: none; }
+#sizes .lab { font-weight: 900; font-size: 15px; }
+</style>
+</head>
+<body>
+<div id="sheet" class="dots">
+  <p class="title">PATTO ブランド見本（SNS 開始用の清書）</p>
+
+  <section style="margin-top:8px">
+    <h2><span class="n">1</span>マーク</h2>
+    <div class="hero">
+      <img class="m" src="patto-mark.svg" alt="">
+      <div class="name">PATTO</div>
+      <div class="sub">パッと</div>
+    </div>
+    <p class="note">黄色い円の真ん中で、白い光がぱっと弾ける。長い光と短い光を交互にして、小さくても「キラッ」と読めるようにした。円は傾けない。目や手足は付けない。</p>
+    <div class="small-row">
+      <span class="lb">48px 以下は粒なし版</span>
+      <div class="c" style="width:48px;height:48px"><img src="patto-mark-small.svg" alt=""></div>
+      <div class="c" style="width:32px;height:32px"><img src="patto-mark-small.svg" alt=""></div>
+      <div class="c" style="width:16px;height:16px"><img src="patto-mark-small.svg" alt=""></div>
+    </div>
+  </section>
+
+  <section>
+    <h2><span class="n">2</span>色と書体</h2>
+    <div class="swatches">
+      <div class="sw"><div class="chip" style="background:var(--yellow)"></div><div class="t">黄（主）<small>#ffd23f</small></div></div>
+      <div class="sw"><div class="chip" style="background:var(--ink)"></div><div class="t">墨（主）<small>#1c1a17</small></div></div>
+      <div class="sw"><div class="chip dots"></div><div class="t">生成り（地）<small>#fff4e0</small></div></div>
+    </div>
+    <div class="sub-row">
+      <div class="sw"><div class="accents"><span style="background:var(--blue)"></span><span style="background:var(--pink)"></span><span style="background:var(--teal)"></span><span style="background:var(--purple)"></span></div><div class="t" style="border-top:2.5px solid var(--ink)">差し色<small>粒・飾りだけ</small></div></div>
+      <div class="sw ng"><div class="chip"></div><span class="badge">使わない</span><div class="t">トマト<small>SUKIMA だけ</small></div></div>
+    </div>
+    <div class="panel fonts">
+      <div class="font-row"><span class="s1">PATTO</span><span class="l">Dela Gothic One<br>名前・見出し</span></div>
+      <div class="font-row"><span class="s2">パッと</span><span class="l">Noto Sans JP 900<br>読み・本文（字間を空ける）</span></div>
+    </div>
+  </section>
+
+  <section>
+    <h2><span class="n">3</span>SUKIMA と並べたとき</h2>
+    <div class="endcard dots" style="background-color:var(--bg)">
+      <span class="logo">SUKI<span class="slit"></span>MA</span>
+      <div class="by"><span class="k">つくった人</span><img src="patto-mark.svg" alt=""><span class="nm">PATTO</span></div>
+    </div>
+    <p class="note">作品はトマトの傾いた札、作り手は黄色い丸。動画の締めでは作品を大きく、作り手は下に小さく。</p>
+  </section>
+
+  <section>
+    <h2><span class="n">4</span>SNS のプロフィール画像</h2>
+    <div class="avatars"><div class="av light"><div class="c" style="width:100px;height:100px"><img src="profile-1080.png" alt=""></div><div class="c" style="width:48px;height:48px"><img src="profile-1080.png" alt=""></div><div class="c" style="width:32px;height:32px"><img src="profile-1080.png" alt=""></div></div><div class="av dark"><div class="c" style="width:100px;height:100px"><img src="profile-1080.png" alt=""></div><div class="c" style="width:48px;height:48px"><img src="profile-1080.png" alt=""></div><div class="c" style="width:32px;height:32px"><img src="profile-1080.png" alt=""></div></div></div>
+    <div class="av-labels"><span>明るい画面</span><span>暗い画面</span></div>
+    <p class="note">円で切り抜く前提。影なし・文字なし。表示名は当面「SUKIMA｜PATTO」、ハンドルは patto_works。</p>
+  </section>
+
+  <section>
+    <h2><span class="n">5</span>ヘッダー（縮小）</h2>
+    <img class="thumb" src="header-x-1500x500-guide.png" alt="">
+    <p class="note">X：左下はプロフィール画像が重なる（ピンクの円）ので、マークは右下に。</p>
+    <img class="thumb" src="header-youtube-2560x1440-guide.png" alt="" style="margin-top:10px">
+    <p class="note">YouTube：文字とマークは中央の安全領域（点線）の中だけ。</p>
+  </section>
+
+  <section>
+    <h2><span class="n">6</span>縦動画の型</h2>
+    <div class="vids"><img src="video-play-1080x1920-guide.png" alt=""><img src="video-endcard-1080x1920-guide.png" alt=""></div>
+    <p class="note">ピンクの斜線は SNS の操作ボタン・説明文が重なる場所。文字はその外に置く。</p>
+  </section>
+</div>
+
+<div id="sizes">
+  <h2>小さいサイズの確認（円に切り抜き。左から 16・24・32・48・96px。48px 以下は粒なし版）</h2>
+  <div class="r"><span class="lab">マーク</span><div class="s l" data-src="mark"></div><div class="s d" data-src="mark"></div></div>
+  <div class="r"><span class="lab">プロフィール画像</span><div class="s l" data-src="profile"></div><div class="s d" data-src="profile"></div></div>
+  <div class="r"><span class="lab">前回のラフ</span><div class="s l" data-src="rough"></div><div class="s d" data-src="rough"></div></div>
+</div>
+<script>
+// 同じ画像を大きさだけ変えて並べる。48px 以下は小さい用の SVG を使う（本番の PNG と同じ使い分け）
+const roughSvg = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="4 4 192 192"><circle cx="100" cy="100" r="92" fill="#ffd23f" stroke="#1c1a17" stroke-width="9"/><polygon points="100.0,40.0 112.6,69.5 142.4,57.6 130.5,87.4 160.0,100.0 130.5,112.6 142.4,142.4 112.6,130.5 100.0,160.0 87.4,130.5 57.6,142.4 69.5,112.6 40.0,100.0 69.5,87.4 57.6,57.6 87.4,69.5" fill="#fff" stroke="#1c1a17" stroke-width="9" stroke-linejoin="round"/><g stroke="#1c1a17" stroke-width="7"><circle cx="164.7" cy="73.2" r="10" fill="#4a74f5"/><circle cx="73.2" cy="164.7" r="8" fill="#ff9cc2"/><circle cx="37.2" cy="74.0" r="6.5" fill="#2bb3a3"/></g></svg>');
+for (const s of document.querySelectorAll('#sizes .s')) {
+  for (const z of [16, 24, 32, 48, 96]) {
+    const img = document.createElement('img');
+    const k = s.dataset.src;
+    img.src = k === 'rough' ? roughSvg : k === 'profile' ? 'profile-1080.png' : (z <= 48 ? 'patto-mark-small.svg' : 'patto-mark.svg');
+    img.width = img.height = z;
+    img.style.borderRadius = '50%';
+    s.appendChild(img);
+  }
+}
+</script>
+</body>
+</html>
