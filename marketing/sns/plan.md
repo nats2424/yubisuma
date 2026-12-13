@@ -153,7 +153,7 @@ PATTO（パッと）は、その場がぱっと明るくなるように、とい
 | YouTube（チャンネルのリンクの 1 つ目） | `https://sukima-ee3.pages.dev/?s=yt-bio` |
 | YouTube（横長のまとめ動画の概要欄） | `https://sukima-ee3.pages.dev/?s=yt-long` |
 | TikTok | `https://sukima-ee3.pages.dev/?s=tiktok`（リンク欄が出ない場合あり。フォロワー数などの条件【要確認】。出なければ空けておく） |
-| Instagram・Threads | `https://sukima-ee3.pages.dev/`（今は Instagram の印がないので `?s=` なし。`ig` の印ができたら差し替える。他ロールへの依頼） |
+| Instagram・Threads | `https://sukima-ee3.pages.dev/?s=ig`（2026-12-13 に `ig` の印を追加済み。本番への反映後に有効） |
 
 - YouTube の文には、型 C（作り話）と合成音声を使うことを書いた（守ること「正直」。作り話を実際の出来事と取り違えないように）
 - 「個人で作っています」は §1.1 の「人が作っていることは伝える」に合わせた。実名・顔・声（本人の声）・地域は出さない

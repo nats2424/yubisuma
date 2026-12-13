@@ -56,7 +56,7 @@ PATTO（パッと）は、その場がぱっと明るくなるように、とい
 | X | `https://sukima-ee3.pages.dev/?s=x` |
 | YouTube | `https://sukima-ee3.pages.dev/?s=yt-bio` |
 | TikTok | `https://sukima-ee3.pages.dev/?s=tiktok` |
-| Instagram・Threads | `https://sukima-ee3.pages.dev/`（印なし） |
+| Instagram・Threads | `https://sukima-ee3.pages.dev/?s=ig`（Threads も同じでよい） |
 
 ---
 
@@ -143,7 +143,7 @@ PATTO（パッと）は、その場がぱっと明るくなるように、とい
 2. 「メールアドレスで登録」で A の Gmail。生年月日、名前 `SUKIMA｜PATTO`、ユーザー名 `patto_works`
 3. 「連絡先を同期」「Facebook とつなぐ」は**しない**。おすすめのフォローも飛ばす
 4. プロフィール →「プロフィールを編集」→「自己紹介」に Instagram の文
-5. 同じ画面の「リンク」→「外部リンクを追加」→ Instagram のリンク（`?s=` なし）
+5. 同じ画面の「リンク」→「外部リンクを追加」→ Instagram のリンク（`https://sukima-ee3.pages.dev/?s=ig`）
 6. 「≡」→「アカウントの種類とツール」→「プロアカウントに切り替える」→「クリエイター」【要確認】。カテゴリは「ゲーム開発者」か「デジタルクリエイター」など近いもの。「カテゴリを表示」はオフでよい
 7. **2 段階認証**：「≡」→「アカウントセンター」→「パスワードとセキュリティ」→「二段階認証」→ 認証アプリ。バックアップコードを保存
 8. **Threads**：Threads アプリを入れる →「Instagram でログイン」→「Instagram からインポート」でプロフィールを取り込む →「公開プロフィール」。投稿はまだしない
