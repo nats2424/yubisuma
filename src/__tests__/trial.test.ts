@@ -2,7 +2,7 @@
 // 時計は SimClock（を包んだテスト用の時計）、乱数は setRandomSource(rng(seed))。実時間・Date.now・vi.useFakeTimers は使わない
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { trialStopped, withTrialStop } from '../games/cpu/rush';
-import { CPU_TUNING, type CpuTuning } from '../games/cpu/tuning';
+import { CPU_TIERS, CPU_TUNING, type CpuTuning } from '../games/cpu/tuning';
 import { rng, setRandomSource } from '../games/random';
 import type { ReactionState } from '../games/reaction/logic';
 import { GAMES } from '../games/registry';
@@ -103,6 +103,25 @@ describe('部屋の組み立て', () => {
     }
     expect(reg.rush.reduce).not.toBe(GAMES.rush.reduce);
     expect(Object.keys(reg).sort()).toEqual(['reaction', 'rush']);
+  });
+});
+
+describe('cpuTiers（CPU の ID → 強さ）', () => {
+  it('キーは cpuIds と同じで、強さは cpus の段どおり。名前が予備に替わっても変わらない', () => {
+    const room = make('reaction', new SimClock());
+    expect([...room.cpuTiers.keys()].sort()).toEqual([...room.cpuIds].sort());
+    for (const c of room.cpus) expect(room.cpuTiers.get(c.id)).toBe(c.tier);
+    expect(new Set(room.cpuTiers.values())).toEqual(new Set(CPU_TIERS.slice(0, CPU_TUNING.count)));
+    expect(room.cpuTiers.has(ME)).toBe(false);
+    // 人間が CPU の既定名を名乗っても、強さは ID で引くので人間には付かない
+    const clash = new TrialRoom({ gameId: 'reaction', me: ME, name: CPU_TUNING.names.fast[0], clock: new SimClock() });
+    expect(clash.cpuTiers.has(ME)).toBe(false);
+    for (const c of clash.cpus) expect(clash.cpuTiers.get(c.id)).toBe(c.tier);
+  });
+
+  it('同じ部屋なら handle を作り直しても同じ参照（画面の useMemo が再計算しない）', () => {
+    const room = make('rush', new SimClock());
+    expect(trialHandle(room, room.getSnapshot(), ME).cpuTiers).toBe(trialHandle(room, room.getSnapshot(), ME).cpuTiers);
   });
 });
 
@@ -328,6 +347,7 @@ describe('人間の操作と時計', () => {
     expect(h.me).toBe(ME);
     expect(h.state).toBe(room.getSnapshot().state);
     expect(h.cpuIds).toBe(room.cpuIds);
+    expect(h.cpuTiers).toBe(room.cpuTiers);
     expect(() => h.retry()).not.toThrow();
     expect(h.now()).toBe(0);
   });

@@ -6,7 +6,7 @@
 // BroadcastChannel のデモモードも使わない（同じブラウザの別タブのおためし同士が混ざらないように）
 import { cpuKey, decideCpu, estimateSkill, type CpuPlan, type CpuProfile } from '../games/cpu';
 import { rushAhead, withTrialStop } from '../games/cpu/rush';
-import { CPU_TIERS, CPU_TUNING, type CpuTuning } from '../games/cpu/tuning';
+import { CPU_TIERS, CPU_TUNING, type CpuTier, type CpuTuning } from '../games/cpu/tuning';
 import { totals, type ReactionState } from '../games/reaction/logic';
 import { GAMES } from '../games/registry';
 import type { RushAction, RushState } from '../games/rush/logic';
@@ -45,6 +45,8 @@ export type TrialSnapshot = {
 // RoomHandle と同じ形に、おためし専用の値を足したもの（types.ts の RoomHandle は変えない。CTO 確定）
 export type TrialHandle = RoomHandle & {
   cpuIds: ReadonlySet<string>; // CPU の札を出す ID。CPU の印はここにしかない（RoomState には入れない）
+  // CPU の ID → 強さ（アバターの絵を選ぶ）。キーは cpuIds と同じ。名前を予備に替えても絵がずれないよう、名前からは引かない
+  cpuTiers: ReadonlyMap<string, CpuTier>;
   restart(): void; // 「もう一度（CPU と）」：同じ CPU で startGame
   switchGame(id: TrialGameId): void; // 「別のゲームを試す」：endGame → selectGame（「はじめる」は Client）
 };
@@ -105,6 +107,7 @@ type CpuEntry = { key: string | null; plan: CpuPlan; cancel: (() => void) | null
 export class TrialRoom {
   readonly cpuIds: ReadonlySet<string>;
   readonly cpus: readonly CpuProfile[];
+  readonly cpuTiers: ReadonlyMap<string, CpuTier>;
   private readonly me: string;
   private readonly clock: Clock;
   private readonly games: GameRegistry;
@@ -129,6 +132,8 @@ export class TrialRoom {
     const names = assignCpuNames(tiers, human, this.t);
     this.cpus = tiers.map((tier, i) => ({ id: ids[i], tier }));
     this.cpuIds = new Set(ids);
+    // 作った時点で 1 回だけ組み立てる（画面の useMemo が同じ参照で済むように）
+    this.cpuTiers = new Map(this.cpus.map((c) => [c.id, c.tier]));
     const now = this.clock.now();
     let s = createRoom(TRIAL_CODE, { id: deps.me, name: human }, deps.gameId);
     // 参加順（メンバー一覧の並び）は毎回混ぜる（毎回同じ順に見えないように）
@@ -297,6 +302,7 @@ export const trialHandle = (room: TrialRoom, snap: TrialSnapshot, me: string): T
   leave: () => room.dispose(),
   retry: () => {},
   cpuIds: room.cpuIds,
+  cpuTiers: room.cpuTiers,
   restart: room.restart,
   switchGame: room.switchGame,
 });

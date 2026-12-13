@@ -113,8 +113,7 @@ function TrialRoomScreen({ gameId }: { gameId: TrialGameId }) {
   const [name] = useState(getSavedName);
   const handle = useTrial(gameId, me, name);
   const { state } = handle;
-  const players = state?.players;
-  const info = useMemo(() => cpuInfo(handle.cpuIds, players ?? []), [handle.cpuIds, players]);
+  const info = useMemo(() => cpuInfo(handle.cpuTiers), [handle.cpuTiers]);
 
   // ゲームを選んで来たときだけ、すぐ始める。useTrial の start() より後に走る（同じコンポーネントの effect は書いた順）
   const started = useRef(false);

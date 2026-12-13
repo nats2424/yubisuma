@@ -2,7 +2,7 @@
 // CPU かどうかは CpuContext の ID の集合だけで決める。名前の文字列（「CPU」「ロボ」）や ID の形（cpu-1）では判定しない。
 // 本物の部屋の通信で「CPU」を名乗られても札が出ないようにするため（AC-T14。本物の部屋は Provider を置かない）
 import { createContext, useContext } from 'react';
-import { CPU_TIERS, CPU_TUNING, type CpuTier } from '../games/cpu/tuning';
+import type { CpuTier } from '../games/cpu/tuning';
 import type { GamePlayer } from '../games/types';
 
 export type CpuInfo = {
@@ -16,18 +16,10 @@ const EMPTY: CpuInfo = { ids: new Set(), tierOf: () => null };
 // 既定は空。Provider がない画面（本物の部屋）では誰も CPU にならず、PlayerName は名前の文字列だけを返す
 export const CpuContext = createContext<CpuInfo>(EMPTY);
 
-// CPU の ID → 強さ。TrialHandle は ID の集合（cpuIds）しか持たないので、CPU と決まった ID についてだけ、
-// 部屋の中の名前を CPU_TUNING.names の段ごとの一覧（予備の名前を含む）と突き合わせて強さを引く。
-// CPU かどうかの判定には使わない（集合にない人は名前が何でも人間）。
-// 名前を予備に替えても絵が合うように、ID の並びでは割り当てない
-export function cpuInfo(ids: ReadonlySet<string>, players: readonly GamePlayer[]): CpuInfo {
-  const tiers = new Map<string, CpuTier>();
-  for (const p of players) {
-    if (!ids.has(p.id)) continue;
-    const tier = CPU_TIERS.find((t) => CPU_TUNING.names[t].some((n) => p.name === n || p.name.startsWith(n)));
-    if (tier) tiers.set(p.id, tier);
-  }
-  return { ids, tierOf: (id) => tiers.get(id) ?? null };
+// CPU の ID → 強さ。TrialHandle.cpuTiers（TrialRoom.cpus から作る）をそのまま使い、名前は見ない。
+// CPU かどうかもこの表のキー（＝cpuIds）だけで決める
+export function cpuInfo(tiers: ReadonlyMap<string, CpuTier>): CpuInfo {
+  return { ids: new Set(tiers.keys()), tierOf: (id) => tiers.get(id) ?? null };
 }
 
 // ロボットの絵（design/trial/cpu-*.svg と同じ。色は両テーマ共通の固定値）
