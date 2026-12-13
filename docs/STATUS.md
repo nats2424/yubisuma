@@ -15,6 +15,7 @@
 - 組織の方向（`docs/NORTH_STAR.md`、PO 確認済み）：SUKIMA は 1 作品目で、最優先は SNS のフォロワーを増やすこと
 
 ## 進行中
+- **X で発信開始（2026-12-13）**：最初の投稿＝固定「はじめまして、PATTOです。このアカウントは、AIが9割・人間が1割で運営しています…」（A 案）。1 週目パック（`marketing/sns/packs/week-01.md`）は、この固定投稿の返信に自己紹介をつなげる形に直す必要あり。★箇所は PO の確認待ち
 - **2026-12-13**：PR #7 で録画モードと計測の印（yt-bio・yt-long・ig・note）を main に反映。SNS 素材 `design/brand/patto/`、手順書 `marketing/sns/setup-guide.md`、投稿パック `marketing/sns/packs/week-01・02.md`、声の候補 `marketing/sns/voice/`（★冥鳴ひまり。音声は PO のパソコンで作る）。**PO 待ち**：~~LIXIL 第 9 類の確認~~（ゲームなし、PATTO 確定）→ アカウント作成（2026-12-13：SNS 専用 Gmail・X・YouTube 作成済み。YouTube のチャンネル名は「SUKIMA」で決定（D-75）。YouTube のリンク欄はパソコンで設定待ち。TikTok・Instagram・Threads は未作成） → 声の選択 → 1 週目パックの承認。YouTube 上級者向け機能の確認方法（身分証／待つ）も PO 判断。残りの小さな作業：02-architecture の Src 一覧の更新（CTO）、security-metrics の正規表現（Security）、README の録画の注意（Client）
 - **ブランド**（`docs/strategy/brand/05`）：D-67〜D-69 決定。名前は **PATTO**（WATTO は商標で不可）。LIXIL の第 9 類の指定商品の確認待ち。**ハンドル `patto_works` で決定**（4 SNS で空き）。表示名は当面「SUKIMA｜PATTO」。一言の約束は掛け言葉としてそのまま
 - **SNS**：plan.md に型 C（もしもストーリー→SUKIMA）、AI ボイス（VOICEVOX 1 声固定の案）、note 月 1 本。PO 判断 D-70〜D-74。**次の実装**：計測の `?s=` に `note`（と Instagram を始めるなら `ig`）を追加
