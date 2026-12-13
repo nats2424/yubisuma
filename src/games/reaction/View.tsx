@@ -1,5 +1,6 @@
-import { useLayoutEffect, useRef } from 'react';
-import { Panel, Spectating, nameOf } from '../../components/ui';
+import { Fragment, useLayoutEffect, useRef } from 'react';
+import { PlayerName } from '../../components/cpu';
+import { Panel, Spectating } from '../../components/ui';
 import type { GamePlayer, GameViewProps } from '../types';
 import {
   PENALTY_MS,
@@ -14,6 +15,20 @@ import {
 
 const fmt = (o: Outcome | undefined) =>
   o === undefined ? '—' : o === 'foul' ? 'フライング' : o === 'miss' ? '押し忘れ' : `${o}ms`;
+
+// 名前を「・」でつないで並べる（おためしでは CPU の札も付く。本物の部屋では今までどおりの文字列）
+function NameList({ players, ids }: { players: GamePlayer[]; ids: string[] }) {
+  return (
+    <>
+      {ids.map((id, i) => (
+        <Fragment key={id}>
+          {i > 0 && '・'}
+          <PlayerName players={players} id={id} bare />
+        </Fragment>
+      ))}
+    </>
+  );
+}
 
 // 今どのラウンドかを点で見せる（終わったラウンドは塗り、今のラウンドは大きく）
 function RoundDots({ round }: { round: number }) {
@@ -60,7 +75,9 @@ function RoundResult({
       {winners.length > 0 ? (
         <div className="reaction-winner">
           <span className="reaction-winner-badge">🏆 1位</span>
-          <span className="reaction-winner-name">{winners.map((id) => nameOf(players, id)).join('・')}</span>
+          <span className="reaction-winner-name">
+            <NameList players={players} ids={winners} />
+          </span>
           <span className="reaction-winner-time">{fmt(best)}</span>
         </div>
       ) : (
@@ -85,7 +102,9 @@ function RoundResult({
           return (
             <li key={id} className={cls}>
               <span className="reaction-rank">{r ?? '×'}</span>
-              <span className="reaction-name">{nameOf(players, id)}</span>
+              <span className="reaction-name">
+                <PlayerName players={players} id={id} />
+              </span>
               <span className="reaction-time mono">
                 {fmt(o)}
                 <span className="reaction-total">計{total[id]}ms</span>
@@ -97,8 +116,8 @@ function RoundResult({
 
       {(fouls.length > 0 || misses.length > 0) && (
         <p className="hint reaction-penalty">
-          {fouls.length > 0 && <span>フライング：{fouls.map((id) => nameOf(players, id)).join('・')}</span>}
-          {misses.length > 0 && <span>押し忘れ：{misses.map((id) => nameOf(players, id)).join('・')}</span>}
+          {fouls.length > 0 && <span>フライング：<NameList players={players} ids={fouls} /></span>}
+          {misses.length > 0 && <span>押し忘れ：<NameList players={players} ids={misses} /></span>}
           <span>（{PENALTY_MS}ms 扱い）</span>
         </p>
       )}
@@ -134,10 +153,10 @@ export default function ReactionView({ state: s, me, players, send }: GameViewPr
       <Panel title="最終結果">
         <ol className="ranking">
           {ranking.map((id, i) => (
-            <li key={id} className={i === 0 ? 'first' : ''}>
+            <li key={id} className={[i === 0 ? 'first' : '', id === me ? 'me' : ''].filter(Boolean).join(' ')}>
               <span>
                 {i === 0 && '🏆 '}
-                {nameOf(players, id)}
+                <PlayerName players={players} id={id} />
               </span>
               <span className="mono">{total[id]}ms</span>
             </li>
@@ -200,8 +219,10 @@ export default function ReactionView({ state: s, me, players, send }: GameViewPr
       <Panel title="途中経過">
         <ul className="tally">
           {ranking.map((id) => (
-            <li key={id}>
-              <span>{nameOf(players, id)}</span>
+            <li key={id} className={id === me ? 'me' : ''}>
+              <span>
+                <PlayerName players={players} id={id} />
+              </span>
               <span className="mono">
                 {id in s.current ? fmt(s.current[id]) : ''}
                 <span className="muted"> 計{total[id]}ms</span>

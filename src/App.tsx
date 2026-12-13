@@ -3,13 +3,32 @@ import Home from './components/Home';
 import Practice from './components/Practice';
 import { PrivacyPage } from './components/Privacy';
 import Room from './components/Room';
+import Trial from './components/Trial';
 import { normalizeRoomCode, ROOM_CODE_LENGTH } from './lib/identity';
+import { isTrialGame, type TrialGameId } from './room/trialRoom';
 
-// ハッシュルーティング: #/ ＝ トップ、#/practice ＝ ひとりで練習、#/r/ABCD ＝ ルーム、#/privacy ＝ 匿名の利用統計の説明
-type Route = { page: 'home' } | { page: 'practice' } | { page: 'privacy' } | { page: 'room'; code: string };
+// ハッシュルーティング: #/ ＝ トップ、#/practice ＝ ひとりで練習、#/r/ABCD ＝ ルーム、#/privacy ＝ 匿名の利用統計の説明、
+// #/trial ＝ おためし部屋（CPU と遊ぶ。J-37）のゲームを選ぶ、#/trial/<id> ＝ そのゲームのおためし
+type Route =
+  | { page: 'home' }
+  | { page: 'practice' }
+  | { page: 'privacy' }
+  | { page: 'room'; code: string }
+  // fix：未対応のゲーム ID だったので、アドレス欄を #/trial に置き換える（AC-T13）
+  | { page: 'trial'; game?: TrialGameId; fix?: boolean };
+
+// '#/trial'・'#/trial/'・'#/trial/<id>'（後ろのクエリは無視）。'#/trialx' のような別の道は拾わない
+const TRIAL_RE = /^#\/trial(?:\/([^?#/]*))?\/?(?:[?].*)?$/;
 
 const parse = (): Route => {
   if (location.hash.startsWith('#/privacy')) return { page: 'privacy' };
+  const t = location.hash.match(TRIAL_RE);
+  if (t) {
+    const id = t[1] ?? '';
+    if (!id) return { page: 'trial' };
+    // 一覧との一致だけで見る（'__proto__' などの継承プロパティを拾わない）。多数派などの未対応のゲームも #/trial へ
+    return isTrialGame(id) ? { page: 'trial', game: id } : { page: 'trial', fix: true };
+  }
   if (location.hash.startsWith('#/practice')) return { page: 'practice' };
   const m = location.hash.match(/^#\/r\/([A-Za-z0-9]+)/);
   if (m) {
@@ -66,6 +85,15 @@ export default function App() {
     };
   }, []);
 
+  // 未対応のゲーム ID の #/trial/... は、履歴を増やさずに #/trial へ置き換える（例外は出さない。AC-T13）。
+  // replaceState では hashchange が起きないので、道もここで #/trial に直す
+  useEffect(() => {
+    if (route.page !== 'trial' || !route.fix) return;
+    history.replaceState(history.state, '', `${location.pathname}${location.search}#/trial`);
+    setRoute({ page: 'trial' });
+  }, [route]);
+
+  if (route.page === 'trial') return <Trial gameId={route.game} />;
   if (route.page === 'room') {
     const create = createdCode === route.code;
     return (
@@ -82,3 +110,4 @@ export default function App() {
   if (route.page === 'privacy') return <PrivacyPage cameFromApp={navigated} />;
   return <Home />;
 }
+
