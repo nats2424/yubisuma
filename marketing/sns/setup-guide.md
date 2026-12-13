@@ -152,16 +152,16 @@ PATTO（パッと）は、その場がぱっと明るくなるように、とい
 
 ## F. プロフィール画像・ヘッダー（15 分。画像が届いてから）
 
-Designer が `design/brand/patto/` に作成中。**届くまでは画像なしでよい**（届いたらオーケストレーターが知らせる）。
+画像は `design/brand/patto/` にできています（2026-12-13）。
 
 | SNS | 入れる場所 | 画像 |
 | --- | --- | --- |
-| X | 「プロフィールを編集」→ 丸い画像と、上の横長の画像 | アイコン・X 用ヘッダー（横長 3:1） |
-| YouTube | YouTube Studio →「カスタマイズ」→「ブランディング」→「写真」「バナー画像」 | アイコン・YouTube 用バナー |
-| TikTok | 「プロフィールを編集」→「写真を変更」 | アイコン |
-| Instagram | 「プロフィールを編集」→「写真やアバターを編集」 | アイコン（Threads は Instagram から取り込み直す） |
+| X | 「プロフィールを編集」→ 丸い画像と、上の横長の画像 | `profile-x-400.png`・`header-x-1500x500.png` |
+| YouTube | YouTube Studio →「カスタマイズ」→「ブランディング」→「写真」「バナー画像」 | `profile-youtube-800.png`・`header-youtube-2560x1440.png` |
+| TikTok | 「プロフィールを編集」→「写真を変更」 | `profile-tiktok-200.png` |
+| Instagram | 「プロフィールを編集」→「写真やアバターを編集」 | `profile-instagram-320.png`（Threads は Instagram から取り込み直す） |
 
-ファイル名は Designer の仕上げに合わせて、`design/brand/patto/` の中のものを使う（名前は届いたときに確認）。
+大きい元画像が要るときは `profile-1080.png`。設定したら、スマホで表示が切れていないか一度見る。
 
 ---
 
