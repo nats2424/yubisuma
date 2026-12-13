@@ -1000,6 +1000,8 @@ export type RoomHandle = {
 
 **量の見積もり**【仮定】：4 人の部屋で 3 ゲーム遊ぶと、ページ表示 4＋作成 1＋招待 1＋参加 3＋開始 3＋楽しまれた 1 ＝ 約 13 件。トップ・ひとり用の表示を足しても、月 10 万件は**部屋にして月 5,000 前後**まで持つ。Phase 1（〜100 部屋）では上限の 2% 程度。
 
+**J-37（おためし部屋）による追加**：ページ表示 `/trial`・`/trial/<id>`、イベント `trial_over`、`room_create` の `after_trial`・`from_trial`。中身は §15.8（Security の設計レビュー待ち）。
+
 ### 14.4 北極星の数え方（端末の中の判定）
 
 部屋ごとの小さな記録（以下「部屋の記録」）を**全員の端末**が持ち、送るのはそのときのホストだけにする。
@@ -1227,3 +1229,363 @@ export const analytics: ReturnType<typeof createAnalytics>; // 製品用の 1 �
 | R-12 | ページを開いた最初の 1 件は、「送らない」を押す前に送られる（送るのは画面の種類だけ）。「追跡しない」の設定の人には最初から送らない | 受け入れる |
 | R-13 | 広告ブロッカーなどで数が欠ける。数字は「少なくともこれだけ」と読む | 受け入れる |
 | R-14 | 法律（外部送信規律）に当たるかを専門家には確かめていない。当たっても足りる形（送るもの・送り先・目的の説明と「送らない」）にはしてある | 受け入れる（専門家への確認は今はしない） |
+
+---
+
+## 15. おためし部屋（J-37。CPU と遊ぶ）
+
+- 作成：CTO（2026-12-13）。**状態：設計。§15.8 の計測の追加は Security の設計レビューを通してから実装する（それ以外は実装に入ってよい）**
+- 入力：`docs/dev/07-user-journey.md` §5（PO 承認済み 2026-12-13）、本書 §1・§5・§13.3・§14、`src/room/{engine,useRoom,logic,types}.ts`、`src/lib/{transport,recording}.ts`、`src/games/{reaction,rush}/logic.ts`・`micro/core.ts`・`random.ts`、`src/components/Room.tsx`
+- 対象は**反射神経バトル（`reaction`）とミニゲームラッシュ（`rush`）だけ**（07 §5.8）
+- 強さ・確率・時間の数字は 07 §5.5 の仮定をそのまま初期値にしたもの。すべて調整値（§15.5）に集め、AC-T6 のシミュレーションと公開後の `trial_over.rank`（T5）で直す
+
+### 15.1 結論
+
+1. **方式：端末の中だけで回す小さなホスト `TrialRoom`（新規 `src/room/trialRoom.ts`）**。`RoomEngine` も `Transport` も使わない。中で `reduceRoom`（本物の部屋と同じ純粋関数）を呼び、ゲームのタイマー（`def.schedule`）と CPU のタイマーを `Clock` で張る。画面には `RoomHandle` と同じ形の値を渡すので、**本物と同じ View（`reaction/View.tsx`・`rush/View.tsx`）がそのまま動く**。通信のコードを読み込まないので、Supabase には構造上つながらない（AC-T9）
+2. **CPU の印は `RoomState` に入れない**。どの ID が CPU かは `TrialRoom` だけが持つ（`cpuIds`）。画面の「CPU」の札は、おためしの画面が React の文脈（context）で渡す `cpuIds` に入っている ID にだけ出す。本物の部屋にはこの文脈がないので、通信で何が届いても札は出ない（AC-T14 を作りで守る）
+3. **`src/room/types.ts` は変えない**（CTO として「変更なし」で確定。`RoomHandle` に項目を足すことも承認しない）。おためし用の型 `TrialHandle`（`RoomHandle` ＋ `cpuIds` など）は `trialRoom.ts` に置く。`src/games/types.ts`（`GameViewProps`）も変えない
+4. **CPU の判断は純粋関数**（新規 `src/games/cpu/`）。局面ごとに 1 回だけ「いつ・何を送るか」を決め、人間と同じ `{ type: 'game', action }` として `reduceRoom` に入れる。ルールは変えない。乱数は `random()`（`src/games/random.ts`）
+5. **ラッシュの早い終わり方は、おためし側で処理する**（`rush/logic.ts` は変えない）。おためしの登録にだけ、`rush` の `reduce` を包んだ定義を入れる（§15.4）
+6. **計測**：ページ表示 `/trial`・`/trial/reaction`・`/trial/rush`、イベント `trial_over`（`game`・`rank`）、`room_create` に `after_trial`・`from_trial`（真偽）を足す。PdM 案の「`src: trial`」は**採らず `from_trial` に変える**（理由は §15.8）。部屋のイベントはおためしでは送らない
+
+### 15.2 方式の比較
+
+| 観点 | A. 端末内の Link で `RoomEngine` を回す | **B. `reduceRoom` を回す小さなホスト `TrialRoom`（推奨）** | C. ゲームの `init`/`reduce`/`schedule` を直接回す |
+| --- | --- | --- | --- |
+| 本物と同じ View | 使える | 使える（`RoomState` と `RoomHandle` の形が同じ） | 使える（`GameViewProps` を自前で組む）。ただしロビー・メンバー一覧・結果まわりは作り直し |
+| ルールが本物と同じか | 同じ | 同じ（`reduceRoom` の `startGame`・`game`・`gameSystem` をそのまま通る） | ゲームの `reduce` は同じだが、`reduceRoom` の守り（参加者でない人の操作を捨てる・例外保護・`START_GUARD_MS`）を作り直すことになる |
+| CPU の操作の入れ方 | CPU を「仮想の端末」にして `join`・`action`（seq 付き）・`hb` を送らせる必要がある。送らないと `online` から落ち、`startGame` で外される。`ACTION_RATE` の制限にも当たる。または engine に「他人として適用する」口を足す（本物の部屋の engine の面が増える） | `reduceRoom(state, { type: 'game', action }, cpuId, now, games)` を呼ぶだけ | ゲームの `reduce(state, action, cpuId, now)` を呼ぶだけ |
+| Supabase につながらない保証 | `createTransport` を使わないよう気をつける必要がある（engine は transport を注入される作り）。間違えるとつながる | **通信の部品を import しない**ので、つなぎようがない。静的テストで import を禁じられる | 同左 |
+| 不要な仕組み | ホスト交代・同期・再送・配信の間引き・スナップショットが全部付いてくる（おためしでは使わない。むしろ `sessionStorage` に状態が残る） | なし | なし |
+| 作る量（Backend） | 大（仮想端末・online の扱い・テスト） | **小（150〜200 行）** | 小だが、Client の画面の作り直しが増える |
+| リスク | engine を変えると本物の部屋に響く | 本物の部屋のコードを変えない | 画面の重複が増え、本物との見た目のずれが起きやすい |
+
+**推奨は B**。本物と同じ純粋関数（`reduceRoom`・各ゲームの `reduce`/`schedule`）と同じ View を使い、通信・ホスト交代など「おためしでは不要で、本物の部屋では壊したくない部分」には一切触れない。engine の `reschedule`（予定時刻を過ぎていたら遅れ 0 で実行）と同じ考えのタイマーを 1 つ持つだけで済む。
+
+- デモモードの `localLinkFactory`（BroadcastChannel）は**使わない**。同じブラウザの別タブで `#/trial` を開いたときに、おためし同士が混ざるため（AC-T9 の「別の人の端末では別のおためし」をタブ単位でも守る）。
+
+### 15.3 ファイル構成
+
+| ファイル | 新規/変更 | 担当 | 中身 |
+| --- | --- | --- | --- |
+| `src/room/trialRoom.ts` | 新規 | Backend | `TrialRoom`（端末内のホスト）、`TrialHandle` 型、`trialRegistry(human)`、`trialRank(state, me)`、CPU の名前・ID の割り当て。**`lib/transport`・`room/engine`・`room/useRoom`・`@supabase/*`・計測を import しない** |
+| `src/room/useTrial.ts` | 新規 | Backend | `TrialRoom` を作って `useSyncExternalStore` で購読する薄いフック（`useRoom` と同じ作り）。`visibilitychange`・`pageshow` で `resume()` |
+| `src/games/cpu/reaction.ts` | 新規 | Backend | 反射神経の CPU の判断（純粋関数） |
+| `src/games/cpu/rush.ts` | 新規 | Backend | ラッシュの CPU の判断（純粋関数）と、早い終わり方 `trialStopped`・`withTrialStop` |
+| `src/games/cpu/index.ts` | 新規 | Backend | 共通の型（`CpuProfile`・`CpuPlan`）、`cpuKey` / `decideCpu` の振り分け、腕前の見積もり `estimateSkill` |
+| `src/games/cpu/tuning.ts` | 新規 | Backend | CPU の調整値 `CPU_TUNING` と `validateCpuTuning` |
+| `src/lib/metrics.ts`・`metricsStore.ts`・`analytics.ts` | 変更 | Backend | §15.8 の追加（Security の設計レビュー後） |
+| `src/__tests__/cpu.test.ts`・`trial.test.ts`・`trial-sim.test.ts`・`cpu-tuning.test.ts` | 新規 | Backend | §15.7 |
+| `src/components/Trial.tsx` | 新規 | Client | `#/trial`（ゲームを選ぶ）・`#/trial/<id>`（はじめる）・ロビー・ゲーム・結果の画面。`useTrial` を使う。**`useRoom`・`useRoomMetrics` を呼ばない** |
+| `src/components/GameArea.tsx`（任意） | 新規（`Room.tsx` から切り出し） | Client | ゲーム画面の共通部分（見出し・ルール・`ErrorBoundary`・View の呼び出し）。結果の下のボタンは差し込みにする。本物の部屋と同じ View を同じ渡し方で使うため。切り出さずに `Trial.tsx` に同じ呼び出しを書いてもよい（その場合は渡す props を `GameArea` と完全に同じにする） |
+| `src/components/cpu.tsx` | 新規 | Client | `CpuContext`（既定は空の集合）、`PlayerName`（名前＋ CPU の札＋ロボットのアバター）、`isCpu(id)` |
+| `src/games/reaction/View.tsx`・`src/games/rush/View.tsx` | 変更 | Client | 名前の表示を `nameOf` の文字列から `PlayerName` に置き換える（ゲーム中・結果で札を出す。AC-T2）。表示以外は変えない |
+| `src/components/Room.tsx` の `Members` など | 変更 | Client | 同じく `PlayerName` を使う（本物の部屋では文脈が空なので見た目は変わらない） |
+| `src/App.tsx`・`Home.tsx` | 変更 | Client | ハッシュの道 `#/trial`・`#/trial/<id>`、トップの入口 |
+| `src/components/Privacy.tsx` | 変更 | Client | 説明文に「おためしを遊び切ったことと順位」を足す（§15.8） |
+
+- 新しいディレクトリは `src/games/cpu/` だけで、Backend の担当範囲（`src/games/**/*.ts`）に収まる。担当表（CLAUDE.md）の変更は要らない。
+- 依存の追加なし。
+
+### 15.4 データの流れ
+
+```
+Trial.tsx（Client）
+  └ useTrial(gameId, me, name) ─▶ TrialRoom（端末の中だけ。通信なし）
+                                   ├ state: RoomState（createRoom('TRIAL', 人間) → CPU 3 人を reduceRoom の join で入れる）
+                                   ├ games: trialRegistry(人間) = { reaction: GAMES.reaction, rush: withTrialStop(GAMES.rush, 人間) }
+                                   ├ ゲームのタイマー：def.schedule → clock.setTimeout → reduceRoom(gameSystem, by=人間＝ホスト)
+                                   └ CPU のタイマー：状態が変わるたびに CPU ごとに cpuKey を見て、
+                                       局面が新しければ decideCpu を 1 回 → clock.setTimeout(at - now)
+                                       → reduceRoom({ type: 'game', action }, by=cpuId)
+  View（本物と同じ） ── send(action) ─▶ handle.dispatch({ type: 'game', action }) ─▶ reduceRoom(by=人間)
+```
+
+**`TrialRoom` の形（契約。Client はこの形だけを頼りにする）**
+
+```ts
+// src/room/trialRoom.ts
+export const TRIAL_GAMES = ['reaction', 'rush'] as const;
+export type TrialGameId = (typeof TRIAL_GAMES)[number];
+export const isTrialGame = (id: string): id is TrialGameId;   // '#/trial/<id>' の判定（不明なら '#/trial' に戻すのは Client）
+
+export type TrialDeps = {
+  gameId: TrialGameId;
+  me: string;            // 人間の ID（identity の p_…。通信には出ない）
+  name: string;          // 保存済みの名前。空なら 'あなた'
+  clock: Clock;          // 本番は realClock、テストは SimClock
+  games?: GameRegistry;  // テストで差し替える用。省略時は trialRegistry(me)
+};
+
+// RoomHandle と同じ形に、おためし専用の値を足したもの（types.ts の RoomHandle は変えない）
+export type TrialHandle = RoomHandle & {
+  cpuIds: ReadonlySet<string>;                 // 札を出す ID。CPU の印はここにしかない
+  restart(): void;                             // 「もう一度（CPU と）」：同じ CPU で startGame
+  switchGame(id: TrialGameId): void;           // 「別のゲームを試す」：endGame → selectGame（→ Client が「はじめる」）
+};
+
+export class TrialRoom {
+  constructor(deps: TrialDeps);
+  start(): void;         // 部屋を作り CPU を入れる（ロビーの状態。ゲームは「はじめる」で startGame）
+  dispose(): void;       // タイマーを全部止める
+  getSnapshot(): TrialSnapshot;               // 変化がない限り同じオブジェクト
+  subscribe(l: () => void): () => void;
+  dispatch(action: RoomAction): void;         // 人間の操作。許すのは game / startGame / endGame / selectGame だけ（chat・kick・join・leave・setOption は捨てる）
+  resume(): void;        // タブ復帰：ゲームと CPU のタイマーを張り直す（過ぎていれば遅れ 0 で実行）
+  now(): number;         // clock.now()（時計のずれはない）
+  readonly cpuIds: ReadonlySet<string>;
+}
+export type TrialSnapshot = { status: 'ready'; connection: 'connected'; state: RoomState; isHost: true; online: Set<string> /* 全員 */ };
+
+// 結果の順位（1 始まり。同点は同順位＝「自分より厳密に上の人数 + 1」）。終わっていなければ null
+// reaction：totals の少ない順（totalRanking と同じ基準）／rush：cleared の多い順 → lives の多い順（ranking と同じ基準）
+export const trialRank = (state: RoomState, me: string): number | null;
+```
+
+- `TrialHandle` の `status` は常に `'ready'`、`connection` は `'connected'`、`isHost` は `true`、`online` は全員、`retry` は何もしない、`leave` は `dispose`。本物の部屋の画面の分岐（再接続中の帯など）に入らない。
+- 部屋コードは固定の `'TRIAL'`（画面には出さない。招待カードを出さない）。スナップショットは保存しない（リロードしたら最初から。AC-T12）。
+- `startGame` の `online` には全員の ID を入れる（CPU が外れないように）。
+- `dispatch` はホストとして `reduceRoom(state, action, me, now, games)`。`version` は本物と同じく +1（View が `version` を見ることはないが、形をそろえる）。
+
+**CPU の ID と名前**
+
+- ID は `cpu-1`・`cpu-2`・`cpu-3`（人間の ID は `p_` で始まるので重ならない。重なった場合は番号をずらす）。**この ID の形に意味を持たせない**（本物の部屋で `cpu-1` を名乗る人が来ても、札は `cpuIds` の文脈でしか出ないので CPU にはならない）。
+- 名前は固定の一覧（調整値 `CPU_TUNING.names`。例：速い＝「せっかちロボ」、ふつう＝「きっちりロボ」、遅い＝「のんびりロボ」）。人間の名前と同じなら一覧の予備の名前に替える（純粋関数）。文言は PdM・Client が確定する。
+- CPU 3 人は「速い・ふつう・遅い」の 3 段を 1 人ずつ。メンバー一覧の並び（参加順）は毎回 `shuffle` する（毎回同じ順に見えないように）。人数は `CPU_TUNING.count`（PO 判断 §15.12-1）。
+
+**ラッシュの早い終わり方（おためし側の包み）**
+
+```ts
+// src/games/cpu/rush.ts（純粋関数）
+// 結果の表示（phase 'result'）が終わる 'next' の時点で、次のどちらかなら 'over' にする：
+//   ① 人間のライフが 0（＝人間が脱落した。結果の表示 TUNING.rush.resultMs（2.5 秒）の後に結果画面へ）
+//   ② 生き残りが人間だけで、かつ ranking(s) で人間が 1 位（＝「優勝！」）
+export const trialStopped = (s: RushState, human: string): boolean;
+export const withTrialStop = (def: GameDef<RushState, RushAction>, human: string): GameDef<RushState, RushAction>;
+//   reduce' = (s, a, by, now) => (a.type === 'next' && by === 'system' && s.phase === 'result' && trialStopped(s, human))
+//                               ? { ...s, phase: 'over' } : def.reduce(s, a, by, now)
+//   id・View・rules・options・schedule・isOver は def のまま（同じ View・同じルール文）
+```
+
+- **`rush/logic.ts` にオプションとして入れない理由**：① 本物の部屋のラッシュの `reduce` を 1 行も変えずに済む（本物への影響 0）② `GameOptions` はロビーで選ぶ数値の設定で、隠しの設定を足すと `resolveOptions`・ロビーの表示・状態の検証に波及する ③ 終わる条件に「人間はだれか」が要り、これはラッシュのルールの概念ではない。
+- **②に「人間が 1 位」を付ける理由**：ラッシュの順位は「クリア数 → 残りライフ」（`ranking`）。最後の CPU が脱落した時点で、生き残った人間よりクリア数が多い CPU がいることがある（序盤にミスしてライフで粘った場合）。そこで止めると「生き残ったのに 2 位」になるか、順位の決め方を変える（AC-T3 に反する）ことになる。**人間が 1 位に並ぶまでひとりで続け、並んだら「優勝！」（クリア数が同じなら、ライフが残っている人間が `ranking` で上になる）、並ぶ前に脱落したら①で終わる**。CPU は遅くとも 20 ステージ前後で全員脱落する強さにする（§15.5）ので、ひとりで続く時間は通常は数ステージ。この読み方は PdM に確認する（§15.12-5）。
+- 人間と最後の CPU が同じステージで脱落した場合は、生き残りが 0 なので本物の `reduce` どおり `over`。
+- 反射神経は本物どおり 5 ラウンドで終わる（包まない）。
+
+### 15.5 CPU のモジュールの形（入力・出力）
+
+**考え方**：CPU は「局面（反射神経ならラウンドとフェーズ、ラッシュならステージ）ごとに 1 回だけ判断する」。状態が変わるたびに判断し直すと、乱数を引き直して振る舞いが揺れ、シード固定のテストも崩れるため。判断の結果は「時刻 `at` に送るアクション」か「何もしない」。
+
+```ts
+// src/games/cpu/index.ts（すべて純粋関数。DOM・ストレージ・通信・Date.now を使わない。乱数は random() だけ）
+export type CpuTier = 'fast' | 'normal' | 'slow';
+export type CpuProfile = { id: string; tier: CpuTier };
+export type CpuPlan = { at: number; action: unknown } | null;   // action はゲームのアクション（RoomAction の 'game' の中身）
+
+// 判断が要る局面の名前。前回と同じなら判断しない。null は「この局面ではすることがない」
+//   reaction：'r<round>:wait'（フライングするか決める）・'r<round>:go'（いつ押すか決める）、それ以外は null
+//   rush    ：'s<stage>'（phase が 'play' で、その CPU が生きていて未提出のとき）、それ以外は null
+export const cpuKey = (gameId: string, state: unknown, cpu: CpuProfile): string | null;
+
+// 人間の腕前の見積もり（状態の中の履歴だけから作る。保存しない）
+//   reaction：これまでのラウンドの人間のタイム（数値のもの）の中央値。なければ null
+//   rush    ：これまでのステージの人間の成功率（cleared / (stage - 1)）。1 ステージ目は null
+export type Skill = { reactionMedianMs: number | null; rushClearRate: number | null };
+export const estimateSkill = (gameId: string, state: unknown, human: string): Skill;
+
+// 局面に入った瞬間に 1 回呼ぶ。now は TrialRoom の時刻
+export const decideCpu = (gameId: string, state: unknown, cpu: CpuProfile, skill: Skill, now: number, t?: CpuTuning): CpuPlan;
+```
+
+**反射神経（`src/games/cpu/reaction.ts`）**
+
+| 局面 | 判断 | 出力 |
+| --- | --- | --- |
+| `wait` に入った | 確率 `foulRate[tier]` でフライング | する：`{ at: now + u × (state.until − now) × 0.9, action: { type: 'early' } }`（`go` より前に必ず届く）。しない：`null` |
+| `go` に入った（自分がまだ `current` にいない） | 確率 `missRate` で押し忘れ（`null`）。それ以外はタイム `ms` を決める | `{ at: now + ms, action: { type: 'tap', ms } }` |
+
+- `ms` = 中心値 × (1 + ばらつき × 一様乱数の −1〜1)。中心値は、1 ラウンド目と `skill.reactionMedianMs` が null のときは `centerMs[tier]`（300・340・400）、2 ラウンド目以降で腕前に合わせるとき（`adapt.enabled`）は `中央値 × adapt.ratio[tier]`（0.92・1.0・1.12）を `centerMs[tier]` と `adapt.weight` で混ぜたもの。
+- 出す値は `[minMs, maxMs]` に収める：`minMs` は `MIN_HUMAN_MS`（100）より上（初期 150）、`maxMs` は `GO_TIMEOUT_MS`（3000）より十分下（初期 1200）。`MIN_HUMAN_MS` は `reaction/logic.ts` から import して比べる（数字を写さない）。`GO_TIMEOUT_MS` は export されていないので、Backend が export に変える（値は変えない）。
+- 「押せ！」の表示までの遅れ（View の描画）は人間にもあるので、CPU の `at` と `ms` は同じ値にしてよい（本物の View も `ms` を自己申告する。ルールは同じ）。
+
+**ラッシュ（`src/games/cpu/rush.ts`）**
+
+| 局面 | 判断 | 出力 |
+| --- | --- | --- |
+| ステージ `s` の `play`（生きていて未提出） | 成功する確率 `p` で成否を決め、スコアと送る時刻を決める | `{ at: round.startAt + round.duration × U(submitWindow), action: { type: 'submit', result: { score, success } } }` |
+
+- `p` = `clamp(baseSuccess[tier] − decayPerStage × (s − 1), minSuccess, maxSuccess)`。腕前に合わせるときは、2 ステージ目以降に `skill.rushClearRate` へ `adapt.weight` で寄せる。**20 ステージ前後で全員脱落する**ように `minSuccess` と減り方を決め、シミュレーションで確かめる（§15.7 ③）。
+- 送る時刻は制限時間の中のばらばらの時刻（`submitWindow` 初期 `[0.35, 0.9]`）。全員がそろうと締め切りが早まる（本物の `reduce` のまま）ので、人間を長く待たせない。
+- スコアは `MicroResult` の形（`score` は 0〜100000 の整数、`success` は真偽）。ミニゲームごとの「それらしい範囲」は `CPU_TUNING.rush.score`（既定の範囲＋ミニゲーム ID ごとの上書き）に置く。`submitMicro` が丸める範囲の中で出す。
+
+**調整値（`src/games/cpu/tuning.ts`）**
+
+```ts
+export type CpuTuning = {
+  count: number;                                  // CPU の人数（初期 3。PO 判断）
+  names: Record<CpuTier, string[]>;               // 先頭が既定、残りは人間の名前と重なったときの予備
+  reaction: {
+    centerMs: Record<CpuTier, number>;            // 300 / 340 / 400
+    spread: number;                               // 0.10
+    foulRate: Record<CpuTier, number>;            // 0.08 / 0.03 / 0.03
+    missRate: number;                             // 0.01
+    minMs: number; maxMs: number;                 // 150 / 1200
+  };
+  rush: {
+    baseSuccess: Record<CpuTier, number>;         // 0.97 / 0.93 / 0.88
+    decayPerStage: number;                        // 0.03
+    minSuccess: number; maxSuccess: number;       // 例 0.05 / 0.99
+    submitWindow: [number, number];               // [0.35, 0.9]
+    score: { default: { success: [number, number]; fail: [number, number] }; byMicro: Record<string, { success: [number, number]; fail: [number, number] }> };
+  };
+  adapt: { enabled: boolean; fromRound: number; weight: number; ratio: Record<CpuTier, number> }; // true / 2 / 0.7 / 0.92・1.0・1.12
+};
+export const CPU_TUNING: CpuTuning;
+// 違反の一覧（空なら妥当）。tuning.ts の validateTuning と同じ書き方
+export const validateCpuTuning = (t: CpuTuning): string[];
+```
+
+- `validateCpuTuning` が見ること：確率がすべて 0〜1、`minMs > MIN_HUMAN_MS`、`maxMs < GO_TIMEOUT_MS`、`minMs < maxMs`、速い ≦ ふつう ≦ 遅い（`centerMs`）、強い ≧ 弱い（`baseSuccess`）、`submitWindow` が 0〜1 で小さい順、`count` が 1〜3 の整数（人間と合わせて 4 人まで＝結果画面の幅の前提）、`names` の各段が空でなく 10 文字以内で互いに重ならない、`byMicro` のキーが `MICRO_IDS` にある、スコアの範囲が 0〜100000 で小さい順。
+
+### 15.6 画面との境目（Client が守ること）
+
+1. おためしの画面は `useTrial` だけを使う。`useRoom`・`useRoomMetrics`・`createTransport` を呼ばない・import しない（AC-T9・AC-T10）。
+2. ゲームの View は本物と同じものを、本物と同じ props で呼ぶ（`state`・`me`・`players`・`online`・`isHost`・`now`・`send = (a) => dispatch({ type: 'game', action: a })`）。`ErrorBoundary` も同じ。
+3. CPU の札は `<CpuContext.Provider value={handle.cpuIds}>` の中でだけ出る。`PlayerName` は「`id` が文脈の集合にある」ときだけ札とロボットのアバターを出し、**名前の文字列（「CPU」「ロボ」など）や ID の形では判定しない**。本物の部屋は Provider を置かない（既定は空の集合）。
+4. おためしでは `rules_open` も送らない（AC-T10 の「T1・T2 の分だけ」）。`GameArea` を切り出す場合は、ルールを開いたときの処理を差し込みにして、おためしでは渡さない。
+5. 結果画面の順位・「優勝！」の表示は `trialRank(state, me)` を使う（View の順位と同じ基準）。
+
+### 15.7 テストの方針
+
+通信のテストと同じく、**実時間・`Date.now()`・`vi.useFakeTimers` を使わない**。時計は `src/__tests__/sim/network.ts` の `SimClock`、乱数は `setRandomSource(rng(seed))`（各テストの後に `setRandomSource(null)` で戻す）。
+
+| # | テスト | ファイル | 見ること |
+| --- | --- | --- | --- |
+| ① | CPU の判断（単体） | `cpu.test.ts` | 反射神経：`ms` が常に `minMs`〜`maxMs`（≧ 100）、ラウンドごとにばらつく、1,000 回でフライングが 1 回以上・押し忘れが 1% 前後、フライングの `at` が必ず `state.until` より前。ラッシュ：成功率がステージとともに下がる、`at` が `startAt`〜`startAt + duration` の中でばらつく、スコアが範囲内。同じ入力・同じシードで同じ出力（純粋）。`cpuKey` が同じ局面で同じ値、提出済み・脱落済みで null |
+| ② | 調整値 | `cpu-tuning.test.ts` | `validateCpuTuning(CPU_TUNING)` が空。わざと壊した値（確率 1.2・`minMs` 90・速い＞遅い・未知のミニゲーム ID など）で違反が出る |
+| ③ | `TrialRoom` の通し | `trial.test.ts` | `SimClock` で反射神経を 5 ラウンド最後まで回し `phase: 'over'`。人間が操作しなくても止まらない。ラッシュ：人間が脱落 → `resultMs` 後に `over`／CPU 全員脱落かつ人間 1 位 → `over`／CPU 全員脱落でも人間が 2 位 → 続き、1 位に並んだら `over`。CPU の操作が `reduceRoom` を通る（`trialRegistry(me).reaction === GAMES.reaction`、`rush` の `rules`・`View`・`schedule` が `GAMES.rush` と同じ）。`chat`・`kick`・`setOption` の `dispatch` で状態が変わらない。`resume()` で過ぎたタイマーが即実行される（タブ復帰。AC-T12）。`dispose()` 後はタイマーが 1 つも残らない（`SimClock` の予約が 0） |
+| ④ | **AC-T6：強さのシミュレーション** | `trial-sim.test.ts` | 下の「人間役」で、シード固定で各 1,000 回。**ふつうの人間役の 1 位が 30〜50%、最下位が 30% 以下**。速い・遅い人間役で 1 位が 0% でも 100% でもない（目安：5〜90% に収める。値は調整値で直す）。ラッシュは**全試行の 99% 以上が 25 ステージまでに終わる**（CPU が 20 ステージ前後で全員脱落）。結果の数字は `console` に出さず、外れたときだけ失敗のメッセージに分布を入れる |
+| ⑤ | AC-T9：通信しない | `trial.test.ts`（静的＋実行） | 静的：`src/room/trialRoom.ts`・`src/room/useTrial.ts`・`src/games/cpu/**`・`src/components/Trial.tsx` のソースに `lib/transport`・`room/engine`・`useRoom'`・`useRoomMetrics`・`@supabase` の import がない（`security-static.test.ts` と同じ読み方）。実行：`globalThis.WebSocket`・`BroadcastChannel`・`fetch` を数えるだけの関数に差し替え（時計の偽装ではない）、`TrialRoom` でゲームを 1 回通して 0 回 |
+| ⑥ | 計測の追加 | `metrics.test.ts`・`analytics.test.ts` に追記 | §15.8 の完了条件 |
+| ⑦ | AC-T14：なりすまし | Security が `security-trial.test.ts` に書く | §15.9 Security の票 |
+
+**人間役（シミュレーション用。テストの中だけに置く）**
+
+```ts
+// 決まった腕前の人間を、CPU と同じく「局面ごとに 1 回判断する」純粋関数で表す。乱数は random()
+type HumanModel = {
+  reaction: { centerMs: number; spread: number; foulRate: number; missRate: number };  // ふつう：340ms・0.12・0.04・0.01
+  rush: { successAt: (stage: number) => number; submitRatio: number };                 // ふつう：0.95 − 0.025×(stage−1)（下限 0.1）・0.6
+};
+// 速い：260ms・成功率 +0.04 ／遅い：480ms・成功率 −0.08（仮定。腕前に合わせる仕組みが効くかを見るための両端）
+```
+
+- 人間役は `TrialRoom.dispatch` から人間として操作する（View と同じ入口）。1,000 回 × 2 ゲーム × 3 段で、`SimClock` ならタイマーを進めるだけなので数秒の見込み。**テスト全体で 10 秒を超えるなら**、④の 1,000 回は `init`/`reduce`/`schedule` を直接回す小さな駆動関数（`trialRegistry` の定義をそのまま使う）で行い、`TrialRoom` を通す回数は 50 回に減らす（Backend の判断でよい。§13 に書く）。
+- 人間役の数字は仮定。実機の人間の分布は公開後の `trial_over.rank`（T5）で見て、調整値を直す。
+
+### 15.8 計測（02 §14 への追加）
+
+| # | 追加 | 送る端末・時点 | 項目（値） | 使う指標（07 §5.6） |
+| --- | --- | --- | --- | --- |
+| 1 | ページ表示の `url` に `/trial`・`/trial/reaction`・`/trial/rush` | `#/trial`・`#/trial/<id>` を開いたとき | `routePath` が `#/trial/reaction`→`/trial/reaction`、`#/trial/rush`→`/trial/rush`、それ以外の `#/trial…`→`/trial`。`?s=` の印は今までどおり付けてよい | T1・T4 |
+| 2 | **`trial_over`**（新しいイベント） | おためしで 1 ゲームを最後まで遊んだとき（反射神経の 5 ラウンド後・ラッシュの `over`）。途中でやめたら送らない。同じゲーム（`startedAt`）で 1 回 | `game`：`reaction` / `rush` だけ。`rank`：1〜4 の整数（`trialRank`。外れたら送らない） | T1・T4・**T5** |
+| 3 | `room_create` に **`after_trial`**（真偽） | 今までどおり | 7 日以内にこの端末で `trial_over` を送った（＝遊び切った）か。`localStorage` に「最後におためしを遊び切った日」を**日付だけ**置く（`after_practice` と同じ作り。キーは `metricsStore` の命名に合わせて `sukima:m:lastTrial`） | **T2** |
+| 4 | `room_create` に **`from_trial`**（真偽） | 今までどおり | この部屋を、おためしの結果画面の「友達と本物の勝負をする」から作ったか。押した瞬間にタブの中（モジュール変数＋`sessionStorage`）に印を立て、`room_create` を送ったら消す（`room_join.via = 'code'` の作りと同じ） | T3 |
+
+- **おためしでは部屋のイベントを送らない**：`TrialRoom` は計測を import せず、`Trial.tsx` は `useRoomMetrics` を呼ばない。`room_create`・`game_start`・`room_enjoyed`・`room_join`・`invite_share`・`room_error`・`rules_open` は出ない（AC-T10）。**北極星（§14.4）の「3 人以上」は人間の参加者だけで数える**（07 §5.6。今は CPU が本物の部屋に入らないので、数え方の式は変えない。将来 CPU を本物の部屋に入れるときは `observeRoom` から CPU を除く）。
+- **PdM 案の `src: trial` を `from_trial` に変えた理由**：`src` は「どの外の入口（`?s=` の印）から来たか」で、X の動画（`?s=x`）からおためしに来て部屋を作った人の `src` を `trial` で上書きすると、SNS からの流入がどれだけ部屋になったか（NORTH_STAR §3 の最優先の効果）が見えなくなる。別の真偽にすれば `src=x` かつ `from_trial=true` と両方残る。URL の `?s=trial` も受け付けない（外から偽の印を付けられないように。`parseSrc` の許可一覧に足さない）。
+- 送らない条件（§14.5）・1 時間 60 件・二段目の検査はそのまま効く。二段目の検査の表に `trial_over`（`game` は `reaction`/`rush`、`rank` は 1〜4 の整数）と `after_trial`・`from_trial`（真偽）を足し、`url` の形（`URL_RE`）に `/trial`・`/trial/reaction`・`/trial/rush` を足す。
+- **量**【仮定】：おためし 1 回でページ表示 1〜2＋`trial_over` 1〜3（もう一度を含む）。1 日 100 人が遊んでも月 1 万件前後で、Umami の無料枠（月 10 万）の 1 割。
+- **説明文（`#/privacy`）**：「送るもの」に「CPU と遊ぶおためしを最後まで遊んだことと、その順位」を足す。「端末の中に保存するもの」の日付に「おためしを遊んだ日」が入る（今の文「最後に遊んだ日付」で読めるかを PdM・Security が確認）。
+
+```ts
+// src/lib/metrics.ts（追加分）
+export type TrialGame = 'reaction' | 'rush';
+//   MetricEvent に追加：
+//   | { name: 'trial_over'; data: { game: TrialGame; rank: 1 | 2 | 3 | 4 } }
+//   room_create の data に after_trial: boolean; from_trial: boolean を追加
+export const routePath = (hash: string): '/' | '/practice' | '/r' | '/trial' | '/trial/reaction' | '/trial/rush' | null;
+export const trialOverEvent = (game: string, rank: number): MetricEvent | null;   // 一覧外の game・1〜4 の整数でない rank は null
+// src/lib/analytics.ts（Client 用の入口。trackPracticeOver と同じ作り）
+export const trackTrialOver = (game: string, rank: number, now?: number): void;   // 最後に遊んだ日を更新してから送る
+export const markRoomFromTrial = (): void;                                           // 結果画面の主ボタンで呼ぶ
+```
+
+### 15.9 作業票
+
+#### Backend（約 2 人日）
+
+| # | 内容 | 完了の条件 |
+| --- | --- | --- |
+| T-B1 | `src/games/cpu/tuning.ts`：`CPU_TUNING`・`validateCpuTuning`（§15.5）。`reaction/logic.ts` の `GO_TIMEOUT_MS` を export に変える（値は変えない） | ② が通る |
+| T-B2 | `src/games/cpu/{index,reaction,rush}.ts`：`cpuKey`・`estimateSkill`・`decideCpu`、`trialStopped`・`withTrialStop`（§15.4・§15.5）。純粋関数、乱数は `random()` だけ | ① が通る。`Math.random`・`Date.now` の直書きがない |
+| T-B3 | `src/room/trialRoom.ts`：`TrialRoom`・`TrialHandle`・`trialRegistry`・`trialRank`・`isTrialGame`、CPU の ID・名前の割り当て（§15.4） | ③ が通る。`lib/transport`・`room/engine`・計測を import しない（⑤ の静的テスト） |
+| T-B4 | `src/room/useTrial.ts`：`useTrial(gameId, me, name): TrialHandle`。`useRoom` と同じ作り（`useSyncExternalStore`、`realClock`、`visibilitychange`・`pageshow` で `resume()`、アンマウントで `dispose()`） | typecheck が通る。⑤ の静的テストの対象に入る |
+| T-B5 | AC-T6 のシミュレーション（④）と AC-T9 の実行テスト（⑤）。調整値の初期値は ④ が通るように直してよい（07 §5.5 の数字は仮定） | ④⑤ が通る。直した値と分布の結果を §13 に書く |
+| T-B6 | **（Security の設計レビューの後）** §15.8 の計測：`routePath`・`URL_RE`・`trialOverEvent`・`trackTrialOver`・`markRoomFromTrial`・`room_create` の `after_trial`・`from_trial`・二段目の検査の表 | テスト：`routePath('#/trial')`=`/trial`、`'#/trial/rush'`=`/trial/rush`、`'#/trial/xxx'`=`/trial`／`trialOverEvent('wolf', 1)`・`('rush', 5)`・`('rush', 1.5)` が null／`?s=trial` が `other`／`after_trial` が 7 日の境界で切り替わる／`from_trial` は印を立てた直後の 1 回だけ真で、リロード後の再送で数え直さない／表にない値の `trial_over` を `track` に直接渡すと 0 件 |
+| T-B7 | §13 に実装で決めた点を書き足す、CLAUDE.md の「構成」に `src/games/cpu/`・`trialRoom.ts`・`useTrial.ts` を足す依頼をオーケストレーターに出す | — |
+
+#### Client（約 1.5 人日）
+
+| # | 内容 | 完了の条件 |
+| --- | --- | --- |
+| T-C1 | `App.tsx`：`#/trial`・`#/trial/<id>`。`isTrialGame` で判定し、不明な ID は `#/trial` に置き換える（例外を出さない） | AC-T13。`#/trial/wolf`・`#/trial/__proto__` で `#/trial` |
+| T-C2 | `Trial.tsx`：入口（名前を聞かない。保存済みの名前か「あなた」）→ ゲームを選ぶ → ロビー（メンバー 4 人・「はじめる」・AC-T11 の 1 行）→ ゲーム（本物と同じ View。§15.6）→ 結果（主ボタン「友達と本物の勝負をする」、「もう一度（CPU と）」＝`restart()`、「別のゲームを試す」） | AC-T1・T3・T8・T11。`useRoom`・`useRoomMetrics` を import しない（⑤） |
+| T-C3 | `cpu.tsx`：`CpuContext`・`PlayerName`。`reaction/View.tsx`・`rush/View.tsx`・`Members`・結果の名前を `PlayerName` に置き換える | AC-T2。本物の部屋の見た目が変わらない（Provider がないとき札が出ない）。札の判定に名前の文字列・ID の形を使わない |
+| T-C4 | 結果画面の主ボタン：`markRoomFromTrial()` の後、J-06 の部屋作りの関数に遊んでいたゲーム ID を渡す。名前が未保存なら名前だけ聞く | AC-T7。押した後に `TrialRoom` が `dispose` される（タイマーが残らない） |
+| T-C5 | トップの「ひとりで」の入口に「CPU と遊んでみる」（J-19 の並びに合わせる） | AC-T1 |
+| T-C6 | 幅 360px で 4 人の表示（メンバー一覧・反射神経の順位表・ラッシュの結果）、リロード・タブ移動・途中でトップに戻る | AC-T12 |
+| T-C7 | **（T-B6 の後）** 結果が出たら `trackTrialOver(game, trialRank(...))` を 1 ゲーム 1 回。ページ表示は今の仕組み（`routePath`）で自動。`#/privacy` の説明文に §15.8 の 1 行 | AC-T10。`trial_over` 以外の部屋のイベント・`rules_open` がおためしから出ない |
+
+#### Security（約 0.5 人日。設計 1 回・実装後 1 回）
+
+| # | 内容 | 完了の条件 |
+| --- | --- | --- |
+| T-S1 | **設計レビュー**：§15.8 の計測の追加（`trial_over` の項目・`after_trial` の日付の保存・`from_trial` の印・`/trial` の URL・説明文の追記）。D-59 の計測の追加と一緒に見てよい | `docs/dev/05-security-report.md` に結果。必須の指摘があれば CTO が本節に反映してから T-B6 に入る |
+| T-S2 | **AC-T14 の再現テスト**（`src/__tests__/security-trial.test.ts`）：疑似ネットワークの本物の部屋に、名前「CPU」「せっかちロボ」・ID `cpu-1`・`players` に余分な `cpu: true` を付けた状態や join を送り、① engine の `RoomHandle` に `cpuIds` 相当の値が生まれない ② 静的に、`src/components/**` と `src/games/**/View.tsx` が `player.cpu` のような状態の項目や名前の文字列で CPU を判定していない（札は `CpuContext` だけ）③ `TrialRoom` の CPU の ID・名前が通信に出る経路がない（⑤と合わせて） | テストが通る。05 に結果 |
+| T-S3 | 実装後の確認：AC-T9（⑤のテストが十分か）、計測の送信内容に名前・ID が入らないこと（`trial_over` は `game`・`rank` だけ）、`?s=trial` を受け付けないこと | 05 に結果 |
+
+#### Designer（約 0.5 人日）
+
+| # | 内容 | 完了の条件 |
+| --- | --- | --- |
+| T-D1 | CPU の札とロボットのアバター（絵文字で足りるか、小さな絵にするか）、3 段の性格の見分け方 | `design/` に案。幅 360px で 4 人の名前＋札が 1 行に収まる |
+| T-D2 | おためしの入口・結果画面（主ボタン「友達と本物の勝負をする」を「もう一度」より目立たせる）・AC-T11 の 1 行の置き場所 | 07 §5.3 の優先順が画面で分かる。本物の部屋の見た目と同じ部品を使う |
+
+### 15.10 工数の見立て【仮定】
+
+| 担当 | 人日 | 07 §5.8 との差 |
+| --- | --- | --- |
+| CTO（本節） | 0.5 | 同じ |
+| Backend | 2（T-B1〜B5 で 1.5、計測 T-B6 で 0.5） | 07 の上限側。調整値を AC-T6 に合わせる試行が読めない |
+| Client | 1.5 | 07 の上限側（View の名前の置き換えと `GameArea` の切り出しが増えた） |
+| Designer | 0.5 | 同じ |
+| Security | 0.5 | 同じ |
+| **合計** | **約 5 人日** | 07 の M（3〜4 人日）より 1 日ほど多い。計測（T-B6・T-C7）は Security のレビュー待ちで後ろにずらせるので、遊べるところまでは約 4 人日 |
+
+- 順番：T-B1〜B3 → （T-B4 と T-C1・C3・T-D1 は並行）→ T-C2・C4〜C6 → T-B5 で強さを合わせる → T-S1 の後に T-B6・T-C7 → T-S2・S3。
+
+### 15.11 リスク
+
+| # | リスク | 起きやすさ／影響 | 手当て |
+| --- | --- | --- | --- |
+| 1 | `Room.tsx` から `GameArea` を切り出すときに本物の部屋の画面を壊す | 中／大 | 切り出しは props の受け渡しだけにし、中身を変えない。レビューでは本物の部屋の差分を重点的に見る。切り出さずに `Trial.tsx` に同じ呼び出しを書く道も許している |
+| 2 | 強さが実機の人間に合わない（スマホのタッチの遅れ・慣れ） | 高／中 | 値は全部 `CPU_TUNING`。公開後 2〜4 週の `trial_over.rank`（T5）で 1 位が 30〜50% かを見て直す。腕前に合わせる仕組みで両端を吸収する |
+| 3 | 乱数の入口（`random.ts`）は 1 つなので、CPU の判断がゲームの乱数と同じ列を使う | 低／小 | 本番では無害（`Math.random`）。テストはシードを決めて最後に戻す。録画モード（デモ）では `?rec=1#/trial/rush` で CPU 戦も同じ展開を再現できる（SNS の録画に使える。おまけ） |
+| 4 | 裏のタブでタイマーが遅れ、戻ったときに CPU の操作が局面に間に合わない | 中／小 | 遅れた操作は `reduceRoom` が捨てる（押し忘れ扱い）。`resume()` で張り直して止まらないことをテスト（③）。続きの復元はしない（AC-T12） |
+| 5 | ラッシュで、CPU が全員脱落しても人間が 1 位でないため続く | 中／小 | 07 §5.5 の「CPU が全員脱落したら優勝」を「人間が 1 位に並んだら優勝」と読んだ（順位のルールを変えないため）。ひとりで続くのは通常数ステージ。PdM の確認事項 |
+| 6 | 「CPU」の札をなりすまされる | 低／中 | 札は `CpuContext` の中の ID だけ。本物の部屋に Provider を置かない。Security の T-S2 で静的・動的に確かめる |
+| 7 | おためしで満足して友達を呼ばない（ひとり用で完結する） | 中／大（事業） | 技術では防げない。T2（`after_trial` の部屋 ÷ `trial_over`）が 3% 未満なら導線か体験を見直す（07 §5.6） |
+| 8 | 将来「本物の部屋に CPU を入れる」ときに、この作りが使えない | —／中 | 今はやらない（07 §5.8）。やるときは CPU の印を状態に入れ、検証・北極星の数え方・なりすましを設計し直す（`types.ts` の変更を伴う）。CPU の判断の純粋関数（`src/games/cpu/`）はそのまま使える |
+
+### 15.12 PO 判断事項・確認事項
+
+| # | 決めること | 推奨 | 理由 |
+| --- | --- | --- | --- |
+| 1 | CPU の人数（07 §5.10-1） | 3 人に固定 | 4 人で順位が散る。`CPU_TUNING.count` で変えられる |
+| 2 | 腕前に合わせる方式と画面の表記（07 §5.10-2） | 採る・小さく書く | `CPU_TUNING.adapt.enabled` で切れる。切ると AC-T6 の両端（とても速い・遅い人）の条件が通らない見込み |
+| 3 | 計測の追加（`/trial`・`trial_over`・`after_trial`・`from_trial`）を D-59 の追加と一緒に Security のレビューに回す（07 §5.10-4） | 一緒に回す | 費用 0 円。月の件数の増え方は無料枠の 1 割程度【仮定】 |
+| 4 | PdM 案の `room_create.src = 'trial'` を `from_trial`（真偽）に変える | 変える（**PdM の確認**） | SNS からの流入の数え方（`src`）を壊さないため（§15.8） |
+| 5 | ラッシュの「優勝」は「CPU が全員脱落し、かつ人間が順位 1 位」とする（1 位でなければ追い越すまで続く） | そうする（**PdM の確認**） | 順位のルール（AC-T3）を変えずに、「生き残ったのに 2 位」を出さないため（§15.4） |
+
+- 公開・PO の操作の手順（11）に足すものはない（新しい環境変数・外部サービスなし）。
