@@ -23,6 +23,8 @@
 - `src/room/useRoom.ts` — engine を作って購読する薄いフック（ブラウザイベントの配線だけ）
 - `src/games/<id>/{logic.ts, View.tsx}` — 各ゲーム。`src/games/registry.ts` に登録する
 - `src/games/micro/` — 瞬間ミニゲーム（ラッシュ・ひとり用チャレンジで使用）。テンポ・難易度の数値は `tuning.ts` に集め、各ファイルに直書きしない（`validateTuning` の妥当性テストあり）
+- `src/games/cpu/` — おためし部屋の CPU の判断（純粋関数）と強さの調整値（`CPU_TUNING`・`validateCpuTuning`）
+- `src/room/trialRoom.ts`・`useTrial.ts` — おためし部屋：端末の中だけで `reduceRoom` を回す小さなホスト（通信の部品を import しない）。CPU の印は `cpuIds` だけが持ち、`types.ts` は変えない
 - `src/components/` — 画面（Home / Room / Practice など）
 - `src/__tests__/` — テスト。`sim/` は疑似ネットワーク（`network.ts`：遅延・欠落・切断・スリープをシード付き乱数と仮想時刻で再現）と複数端末の組み立て（`harness.ts`）。通信のテストは実時間・`Date.now()`・`vi.useFakeTimers` を使わず、決定的に書く
 

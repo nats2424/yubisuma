@@ -9,6 +9,8 @@ import { isOnlineMode } from '../lib/transport';
 import { MAX_ROOM_PLAYERS } from '../room/logic';
 import { TUNING } from '../games/micro/tuning';
 import GameIcon from './GameIcon';
+import { CpuAvatar } from './cpu';
+import { CPU_TIERS } from '../games/cpu/tuning';
 import { Brand, DemoBanner } from './Layout';
 
 export default function Home() {
@@ -110,15 +112,36 @@ export default function Home() {
             </button>
           </form>
           {error && <p className="error">{error}</p>}
-          <a className="practice-card" href="#/practice">
-            <span>
-              ひとりでミニゲームに挑戦
-              <small>ライフ{TUNING.lives.default}つで、どこまで行ける？</small>
-            </span>
-            <span className="practice-arrow" aria-hidden>
-              →
-            </span>
-          </a>
+          {/* ひとりで遊ぶ入口（J-19・J-37）。記録に挑む「ひとり用」と、みんなで遊ぶ雰囲気を試す「おためし部屋」を並べる。
+              「部屋を作る」より目立たせない */}
+          <div className="divider">
+            <span>ひとりで</span>
+          </div>
+          <div className="solo-group">
+            <a className="practice-card" href="#/practice">
+              <span>
+                ひとりでミニゲームに挑戦
+                <small>ライフ{TUNING.lives.default}つで、どこまで行ける？</small>
+              </span>
+              <span className="practice-arrow" aria-hidden>
+                →
+              </span>
+            </a>
+            <a className="practice-card trial-card" href="#/trial">
+              <span className="bots" aria-hidden>
+                {CPU_TIERS.map((t) => (
+                  <CpuAvatar key={t} tier={t} className="" />
+                ))}
+              </span>
+              <span>
+                CPU と遊んでみる
+                <small>友達がいなくても OK・登録不要</small>
+              </span>
+              <span className="practice-arrow" aria-hidden>
+                →
+              </span>
+            </a>
+          </div>
         </section>
 
         {CATEGORIES.map((cat) => (

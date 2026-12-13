@@ -1,4 +1,5 @@
-import { Panel, nameOf } from '../../components/ui';
+import { PlayerName } from '../../components/cpu';
+import { Panel } from '../../components/ui';
 import Hearts from '../micro/Hearts';
 import MicroStage from '../micro/MicroStage';
 import StageTrack from '../micro/StageTrack';
@@ -17,15 +18,19 @@ export default function RushView({ state: s, me, players, send, now }: GameViewP
       <Panel title="ゲームオーバー">
         <ol className="ranking">
           {rank.map((id) => (
-            <li key={id} className={s.cleared[id] === top ? 'first' : ''}>
+            <li key={id} className={[s.cleared[id] === top ? 'first' : '', id === me ? 'me' : ''].filter(Boolean).join(' ')}>
               <span>
                 {s.cleared[id] === top && top > 0 && '🏆 '}
-                {nameOf(players, id)}
+                <PlayerName players={players} id={id} />
               </span>
-              <span className="mono">{s.cleared[id]}ステージ クリア</span>
+              {/* おためし（.trial）では 360px に 4 人を収めるため「クリア」を省き、下の注記で補う。本物の部屋の見た目は変えない */}
+              <span className="mono">
+                {s.cleared[id]}ステージ<span className="rush-clear-word"> クリア</span>
+              </span>
             </li>
           ))}
         </ol>
+        <p className="hint trial-only">クリアしたステージ数の順。</p>
       </Panel>
     );
   }
@@ -64,9 +69,9 @@ export default function RushView({ state: s, me, players, send, now }: GameViewP
       <Panel title={`残り ${alive(s).length}人`}>
         <ul className="tally">
           {rank.map((id) => (
-            <li key={id} className={s.lives[id] > 0 ? '' : 'out'}>
+            <li key={id} className={[s.lives[id] > 0 ? '' : 'out', id === me ? 'me' : ''].filter(Boolean).join(' ')}>
               <span>
-                {nameOf(players, id)}
+                <PlayerName players={players} id={id} />
                 {s.phase === 'result' && s.lastFailed.includes(id) && <span className="tag bad">ミス</span>}
                 {s.phase === 'play' && s.lives[id] > 0 && id in s.round.results && <span className="tag good">済</span>}
               </span>

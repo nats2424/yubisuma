@@ -1,0 +1,153 @@
+// おためし部屋（J-37）の CPU の調整値を 1 か所に集めたもの（設計 docs/dev/02-architecture.md §15.5）。
+// 強さ・確率・時間はすべて仮定の初期値。AC-T6 のシミュレーション（src/__tests__/trial-sim.test.ts）と
+// 公開後の trial_over.rank の分布を見て直す。値を変えたら `npm test`（validateCpuTuning・シミュレーション）で確かめる。
+// 「大きくすると CPU が強い / 弱い」を各値の横に書いている。
+import { MICRO_IDS } from '../micro/core';
+import { GO_TIMEOUT_MS, MIN_HUMAN_MS } from '../reaction/logic';
+
+export type CpuTier = 'fast' | 'normal' | 'slow';
+export const CPU_TIERS: readonly CpuTier[] = ['fast', 'normal', 'slow'];
+
+export type ScoreRange = { success: [number, number]; fail: [number, number] };
+
+export type CpuTuning = {
+  count: number; // CPU の人数（PO 判断 D-76。推奨の 3 人で仮置き）。1〜3
+  names: Record<CpuTier, string[]>; // 先頭が既定、残りは人間の名前と重なったときの予備
+  reaction: {
+    centerMs: Record<CpuTier, number>; // 1 ラウンド目のタイムの中心。大きくすると弱い
+    spread: number; // ばらつき（中心 × (1 ± spread)）
+    foulRate: Record<CpuTier, number>; // 1 ラウンドあたりのフライングの確率。大きくすると弱い
+    missRate: number; // 押し忘れの確率。大きくすると弱い
+    minMs: number; // 出すタイムの下限（MIN_HUMAN_MS より上）
+    maxMs: number; // 出すタイムの上限（GO_TIMEOUT_MS より十分下）
+  };
+  rush: {
+    baseSuccess: Record<CpuTier, number>; // 1 ステージ目の成功確率。大きくすると強い
+    decayPerStage: number; // 1 ステージごとに下がる成功確率。大きくすると早く脱落する
+    minSuccess: number; // 成功確率の下限
+    maxSuccess: number; // 成功確率の上限
+    submitWindow: [number, number]; // 結果を送る時刻（制限時間に対する割合の範囲）
+    score: { default: ScoreRange; byMicro: Record<string, ScoreRange> }; // 送るスコアの「それらしい範囲」
+  };
+  // 腕前に合わせる（PO 判断 D-77。推奨の「採る」で仮置き）
+  adapt: {
+    enabled: boolean;
+    fromRound: number; // 何ラウンド目・何ステージ目から合わせるか
+    weight: number; // 0〜1。大きいほど人間の腕前に強く寄せる
+    // 反射神経：人間のタイムの中央値に掛ける倍率（CPU の段ごと）。小さくすると強い
+    ratio: Record<CpuTier, number>;
+  };
+};
+
+export const CPU_TUNING: CpuTuning = {
+  count: 3,
+  names: {
+    fast: ['せっかちロボ', 'すばやロボ', 'いそぎロボ'],
+    normal: ['きっちりロボ', 'まじめロボ', 'ふつうロボ'],
+    slow: ['のんびりロボ', 'ゆったりロボ', 'まったりロボ'],
+  },
+  reaction: {
+    centerMs: { fast: 300, normal: 340, slow: 400 },
+    spread: 0.1,
+    foulRate: { fast: 0.08, normal: 0.03, slow: 0.03 },
+    missRate: 0.01,
+    minMs: 150,
+    maxMs: 1200,
+  },
+  rush: {
+    baseSuccess: { fast: 0.97, normal: 0.93, slow: 0.88 },
+    // 07 §5.5 の仮定は 0.03。AC-T6 のシミュレーションで、ふつうの人間役の 1 位が 30% を割ったので 0.0375 に上げた（02 §13）
+    decayPerStage: 0.0375,
+    minSuccess: 0.05,
+    maxSuccess: 0.99,
+    submitWindow: [0.35, 0.9],
+    score: {
+      default: { success: [300, 900], fail: [0, 299] },
+      // 各ミニゲームの View が出すスコアの形（micro/action.tsx・brain.tsx）に合わせた目安
+      byMicro: {
+        mash: { success: [25, 45], fail: [5, 24] },
+        stop: { success: [880, 1000], fail: [0, 870] },
+        whack: { success: [6, 12], fail: [0, 5] },
+        dodge: { success: [4000, 6000], fail: [300, 3999] },
+        balloon: { success: [100, 280], fail: [0, 0] },
+        count: { success: [1000, 4000], fail: [0, 0] },
+        color: { success: [3, 8], fail: [0, 2] },
+        math: { success: [3, 7], fail: [0, 2] },
+        odd: { success: [1000, 4000], fail: [0, 0] },
+        timing: { success: [2750, 3000], fail: [0, 2749] },
+      },
+    },
+  },
+  adapt: {
+    enabled: true,
+    fromRound: 2,
+    // 07 §5.5 の仮定は weight 0.7・倍率 0.92 / 1.0 / 1.12。AC-T6 のシミュレーションで、ふつうの人間役の 1 位が 17%・
+    // 遅い人間役の 1 位が 2% だったので、寄せ方を強め、倍率を全体に遅い側へずらした（02 §13）
+    weight: 0.9,
+    ratio: { fast: 1.0, normal: 1.08, slow: 1.18 },
+  },
+};
+
+const isProb = (v: number) => Number.isFinite(v) && v >= 0 && v <= 1;
+const isRange = (r: unknown, lo: number, hi: number): boolean =>
+  Array.isArray(r) && r.length === 2 && r.every((v) => typeof v === 'number' && Number.isFinite(v) && v >= lo && v <= hi) && r[0] <= r[1];
+
+// 違反の説明（日本語）の配列。空なら妥当（micro/tuning.ts の validateTuning と同じ書き方）
+export function validateCpuTuning(t: CpuTuning): string[] {
+  const errors: string[] = [];
+  const prob = (path: string, v: number) => {
+    if (!isProb(v)) errors.push(`${path} は 0〜1 にしてください（今は ${v}）`);
+  };
+
+  // 人間と合わせて 4 人まで（結果画面を幅 360px で崩さない前提）
+  if (!Number.isInteger(t.count) || t.count < 1 || t.count > 3) errors.push(`count は 1〜3 の整数にしてください（今は ${t.count}）`);
+
+  const seen = new Set<string>();
+  for (const tier of CPU_TIERS) {
+    const list = t.names[tier];
+    if (!Array.isArray(list) || list.length === 0) {
+      errors.push(`names.${tier} が空です`);
+      continue;
+    }
+    for (const n of list) {
+      if (!n.trim() || n.length > 10) errors.push(`names.${tier} の「${n}」は 1〜10 文字にしてください`);
+      if (seen.has(n)) errors.push(`names の「${n}」が重なっています`);
+      seen.add(n);
+    }
+  }
+
+  const r = t.reaction;
+  for (const tier of CPU_TIERS) {
+    prob(`reaction.foulRate.${tier}`, r.foulRate[tier]);
+    if (!(Number.isFinite(r.centerMs[tier]) && r.centerMs[tier] > 0)) errors.push(`reaction.centerMs.${tier} は正の数にしてください`);
+  }
+  if (!(r.centerMs.fast <= r.centerMs.normal && r.centerMs.normal <= r.centerMs.slow)) errors.push('reaction.centerMs は 速い ≦ ふつう ≦ 遅い にしてください');
+  prob('reaction.spread', r.spread);
+  prob('reaction.missRate', r.missRate);
+  if (!(r.minMs > MIN_HUMAN_MS)) errors.push(`reaction.minMs は ${MIN_HUMAN_MS} より大きくしてください（今は ${r.minMs}）`);
+  if (!(r.maxMs < GO_TIMEOUT_MS)) errors.push(`reaction.maxMs は ${GO_TIMEOUT_MS} より小さくしてください（今は ${r.maxMs}）`);
+  if (!(r.minMs < r.maxMs)) errors.push('reaction.minMs は maxMs より小さくしてください');
+
+  const u = t.rush;
+  for (const tier of CPU_TIERS) prob(`rush.baseSuccess.${tier}`, u.baseSuccess[tier]);
+  if (!(u.baseSuccess.fast >= u.baseSuccess.normal && u.baseSuccess.normal >= u.baseSuccess.slow)) errors.push('rush.baseSuccess は 速い ≧ ふつう ≧ 遅い にしてください');
+  prob('rush.decayPerStage', u.decayPerStage);
+  prob('rush.minSuccess', u.minSuccess);
+  prob('rush.maxSuccess', u.maxSuccess);
+  if (!(u.minSuccess <= u.maxSuccess)) errors.push('rush.minSuccess は maxSuccess 以下にしてください');
+  if (!isRange(u.submitWindow, 0, 1)) errors.push('rush.submitWindow は 0〜1 の小さい順の 2 つにしてください');
+  const ranges: [string, ScoreRange][] = [['default', u.score.default], ...Object.entries(u.score.byMicro)];
+  for (const [id, sr] of ranges) {
+    if (id !== 'default' && !MICRO_IDS.includes(id)) errors.push(`rush.score.byMicro の「${id}」はミニゲームの ID にありません`);
+    if (!isRange(sr?.success, 0, 100000) || !isRange(sr?.fail, 0, 100000)) errors.push(`rush.score の「${id}」は 0〜100000 の小さい順の範囲にしてください`);
+  }
+
+  const a = t.adapt;
+  if (!Number.isInteger(a.fromRound) || a.fromRound < 2) errors.push(`adapt.fromRound は 2 以上の整数にしてください（今は ${a.fromRound}）`);
+  prob('adapt.weight', a.weight);
+  for (const tier of CPU_TIERS) {
+    if (!(Number.isFinite(a.ratio[tier]) && a.ratio[tier] > 0)) errors.push(`adapt.ratio.${tier} は正の数にしてください`);
+  }
+  if (!(a.ratio.fast <= a.ratio.normal && a.ratio.normal <= a.ratio.slow)) errors.push('adapt.ratio は 速い ≦ ふつう ≦ 遅い にしてください');
+  return errors;
+}

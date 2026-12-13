@@ -191,3 +191,18 @@
 1. CLAUDE.md に「乱数は `games/random.ts` を通す」を追記（オーケストレーター、2026-12-13 対応済み）
 2. 保存済みの名前がない新しいブラウザで撮ると名前の確認画面が一度出る。録画スクリプトで押す前提か確認（SNS Marketer）
 3. ホストが引き継がれると展開の再現性が崩れるので、録画では最初のホストのタブを閉じない旨を README に（Client）
+
+---
+
+## おためし部屋（J-37）のレビュー（2026-12-13）
+
+- 対象：`90b3733..HEAD -- src`（19 ファイル）
+- 判定：**Approve**（必須の指摘なし）。テスト 416 件通過
+- 確認：通信しない（静的・実行テスト）。本物の部屋への影響なし（Provider がないと札は出ない＝AC-T14 は構造で守られる、CSS は `.trial` 限定）。CPU は純粋関数・random.ts 経由・人間と同じアクション。dispose・裏タブ・アンマウントの後始末。入力（未対応 ID・`__proto__`）の扱い
+
+### 推奨（次の作業で対応）
+1. 計測で `#/trial` がトップ（`/`）として数えられる。T-B6（Security のレビュー後）で `/trial` を足す（Backend・Security）
+2. AC-T14 の画面側のテスト（Provider なしで「CPU」を名乗る人を描く／Room.tsx が CpuContext.Provider を使わない静的テスト）（Security）
+3. AC-T9 の静的テストの対象に `src/components/cpu.tsx` を足す（Backend）
+4. 使っていない `TrialHandle.switchGame` を設計書で「予備」と明記するか消す（CTO）
+5. `Trial.tsx` の `autoStart`（モジュール変数）は StrictMode を入れるときに見直す旨をコメントに（Client）
