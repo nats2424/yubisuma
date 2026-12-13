@@ -169,4 +169,16 @@ describe('計測', () => {
     const ev = { name: 'room_create', data: { src: 'yt-long', rehost: 'no', was_guest: false, after_practice: false } };
     expect(checkEvent(ev, new Set())).not.toBeNull();
   });
+
+  it('ig・note の印を認める', () => {
+    expect(parseSrc('?s=ig')).toBe('ig');
+    expect(parseSrc('?s=note')).toBe('note');
+    expect(parseSrc('?s=notes')).toBe('other');
+    expect(isAllowedUrl(pageUrl('/', 'ig'))).toBe(true);
+    expect(isAllowedUrl(pageUrl('/practice', 'note'))).toBe(true);
+    for (const src of ['ig', 'note']) {
+      const ev = { name: 'room_create', data: { src, rehost: 'no', was_guest: false, after_practice: false } };
+      expect(checkEvent(ev, new Set())).not.toBeNull();
+    }
+  });
 });

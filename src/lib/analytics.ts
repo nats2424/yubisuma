@@ -87,7 +87,7 @@ type Schema = { required: Record<string, Check>; optional?: Record<string, Check
 const SCHEMAS: Record<MetricEvent['name'], Schema> = {
   room_create: {
     required: {
-      src: oneOf('stream', 'x', 'tiktok', 'guide', 'yt-bio', 'yt-long', 'none', 'other'),
+      src: oneOf('stream', 'x', 'tiktok', 'guide', 'yt-bio', 'yt-long', 'ig', 'note', 'none', 'other'),
       rehost: oneOf('7d', '28d', 'no'),
       was_guest: bool,
       after_practice: bool,
@@ -132,7 +132,7 @@ export const checkEvent = (e: unknown, gameIds: ReadonlySet<string>): { name: st
 };
 
 // url は '/'・'/practice'・'/r' と許可した印（?s=）だけ（部屋コードやハッシュを送らない）
-const URL_RE = /^\/(practice|r)?(\?s=(stream|x|tiktok|guide|yt-bio|yt-long|other))?$/;
+const URL_RE = /^\/(practice|r)?(\?s=(stream|x|tiktok|guide|yt-bio|yt-long|ig|note|other))?$/;
 export const isAllowedUrl = (url: unknown): url is string => typeof url === 'string' && URL_RE.test(url);
 
 // ---- 送信の部品 ----
