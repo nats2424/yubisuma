@@ -136,6 +136,7 @@
 | D-72 | **Instagram リールを 4 週目に始めるか** | PO の週の SNS の時間が 1 時間 50 分以下なら始める | plan.md S-15 | ⏳ |
 | D-73 | **開発の裏話の記事を note に月 1 本**（作り手 WATTO の名義）。「下書きに AI を使っています」と書くか、「AI の役割チームで作っている話」を題材にしてよいか | 出す（AI の扱いは PO の好み） | plan.md §8・S-16 | ⏳ |
 | D-74 | **合成音声や AI の絵を使った投稿は、規定上は不要でも全 SNS で AI ラベルをオンにする** | オンにする | plan.md §2.5・S-17 | ⏳ |
+| D-75 | **YouTube のチャンネル名**（表示名の決まりは「SUKIMA｜PATTO」） | そろえる | marketing/sns/plan.md §1.3 | ✅ **「SUKIMA」のまま**（PO、2026-12-13）。ハンドルは `@patto_works`。X などの表示名は「SUKIMA｜PATTO」 |
 
 ## I. ブランドの最終案から（2026-11-22、`docs/strategy/brand/05-strategy-manager-final.md` のブランドシート）
 
