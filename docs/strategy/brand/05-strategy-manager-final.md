@@ -8,7 +8,7 @@
 
 ## ブランドシート（PO 用・1 枚）
 
-見本画像：`design/brand/sheet-visual.png`（見た目の 1 枚）・`design/brand/card-watto.png`・`design/brand/card-patto.png`（名前のカード）
+見本画像：`design/brand/patto/sheet-visual.png`（PATTO 版。2026-12-13 に差し替え）、SNS の素材一式は `design/brand/patto/`（旧 WATTO のラフ `design/brand/card-watto.png` などは記録として残す）
 
 | # | 項目 | 案（★推奨） | 返し方 |
 | --- | --- | --- | --- |
