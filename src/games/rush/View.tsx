@@ -63,6 +63,8 @@ export default function RushView({ state: s, me, players, send, now }: GameViewP
             {s.lastFailed.includes(me) ? (s.lives[me] > 0 ? 'ミス！' : 'ゲームオーバー') : meAlive ? 'クリア！' : '観戦中'}
           </p>
           <p className="micro-hint">残り {alive(s).length}人</p>
+          {/* 押して進める画面だと誤解されないよう、待てば次へ進むことを書く（次のステージの前に 3・2・1 が出る） */}
+          {alive(s).length > 0 && <p className="micro-hint rush-next">まもなく STAGE {s.stage + 1}（自動で進みます）</p>}
         </div>
       )}
 

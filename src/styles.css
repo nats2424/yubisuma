@@ -1942,6 +1942,76 @@ input:focus {
   text-align: center;
 }
 
+/* ready（ラウンド前のカウントダウン中）：押す場所に見えないよう、影を消し点線の枠にして指の形も出さない */
+.reaction-pad.ready {
+  cursor: default;
+  box-shadow: none;
+  border-style: dashed;
+  background: #4a443e;
+  gap: 6px;
+}
+
+.reaction-sub-of {
+  font-size: 13px;
+  opacity: 0.8;
+}
+
+/* 大きな「3・2・1」。数字が変わるたびに弾ませて、待てば進むことを伝える */
+.reaction-count {
+  font-family: var(--font-pop);
+  font-size: clamp(88px, 30vw, 132px);
+  line-height: 1;
+  color: var(--yellow);
+  -webkit-text-stroke: 7px var(--ink);
+  paint-order: stroke fill;
+  font-variant-numeric: tabular-nums;
+  animation: reaction-count-pop 0.3s ease-out;
+}
+
+.reaction-count.small {
+  display: inline-block;
+  font-size: 40px;
+  -webkit-text-stroke: 5px var(--ink);
+  margin-left: 8px;
+  vertical-align: middle;
+}
+
+@keyframes reaction-count-pop {
+  from {
+    transform: scale(1.5);
+    opacity: 0.3;
+  }
+}
+
+/* 「まだ押さないで」：カウントダウン中に触らせないための一番目立つ注意 */
+.reaction-hold {
+  font-size: 20px;
+  font-weight: 900;
+  color: var(--ink);
+  background: var(--yellow);
+  border: 3px solid var(--ink);
+  border-radius: 999px;
+  padding: 4px 18px;
+}
+
+/* wait（赤）：「緑になったらタップ」を白い帯で大きく */
+.reaction-cue {
+  font-size: clamp(18px, 6vw, 24px);
+  font-weight: 900;
+  color: var(--wait);
+  background: #fff;
+  border: 3px solid var(--ink);
+  border-radius: 999px;
+  padding: 6px 20px;
+  margin-top: 6px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .reaction-count {
+    animation: none;
+  }
+}
+
 /* ラウンドの進み具合（終わった回は塗り、今の回は黄色で大きく） */
 .reaction-dots {
   display: flex;
@@ -2158,7 +2228,10 @@ input:focus {
 }
 
 .reaction-next {
-  margin: 0;
+  margin: 4px 0 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   text-align: center;
   font-weight: 900;
   color: var(--muted);

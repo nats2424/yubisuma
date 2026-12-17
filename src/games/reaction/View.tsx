@@ -1,4 +1,4 @@
-import { Fragment, useLayoutEffect, useRef } from 'react';
+import { Fragment, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { PlayerName } from '../../components/cpu';
 import { Panel, Spectating } from '../../components/ui';
 import type { GamePlayer, GameViewProps } from '../types';
@@ -41,6 +41,28 @@ function RoundDots({ round }: { round: number }) {
   );
 }
 
+// 次へ進むまでの残り秒（切り上げ）。遅延で 0 以下になっても「1」で止める（0 は「もう押せる」と誤解されるため）
+const secondsLeft = (until: number, t: number) => Math.max(1, Math.ceil((until - t) / 1000));
+
+// ready・result の間だけ細かく再描画してカウントダウンを進める（go の計測中に余計な描画をしない）
+function useCountdownTick(active: boolean) {
+  const [, setTick] = useState(0);
+  useEffect(() => {
+    if (!active) return;
+    const id = setInterval(() => setTick((t) => t + 1), 100);
+    return () => clearInterval(id);
+  }, [active]);
+}
+
+// 大きな「3・2・1」。数字が変わるたびに key で付け直して、弾むアニメーションをやり直す
+function BigCount({ sec, className = '' }: { sec: number; className?: string }) {
+  return (
+    <span className={`reaction-count ${className}`} key={sec} aria-label={`あと${sec}秒`}>
+      {sec}
+    </span>
+  );
+}
+
 // ラウンドごとの結果。対面で画面を見せ合って盛り上がれるよう、1 位を大きく真ん中に出す
 function RoundResult({
   s,
@@ -48,12 +70,14 @@ function RoundResult({
   players,
   playing,
   total,
+  t,
 }: {
   s: ReactionState;
   me: string;
   players: GamePlayer[];
   playing: boolean;
   total: Record<string, number>;
+  t: number;
 }) {
   // 順位付け（同タイムは同順位・フライングと押し忘れは順位なし）は logic.ts の純粋関数に任せる
   const rows = roundRanking(s);
@@ -121,13 +145,19 @@ function RoundResult({
           <span>（{PENALTY_MS}ms 扱い）</span>
         </p>
       )}
-      <p className="reaction-next">{last ? 'まもなく最終結果' : `まもなく ROUND ${s.round + 1}`}</p>
+      {/* 次へ進むまでの残り秒。「押して進める画面」ではなく、待てば自動で進むことを伝える */}
+      <p className="reaction-next">
+        <span>{last ? '最終結果まで' : `ROUND ${s.round + 1} まで`}</span>
+        <BigCount sec={secondsLeft(s.until, t)} className="small" />
+      </p>
     </section>
   );
 }
 
-export default function ReactionView({ state: s, me, players, send }: GameViewProps<ReactionState, ReactionAction>) {
+export default function ReactionView({ state: s, me, players, send, now }: GameViewProps<ReactionState, ReactionAction>) {
   const goSeenAt = useRef<number | null>(null);
+  useCountdownTick(s.phase === 'ready' || s.phase === 'result');
+  const t = now();
   const playing = s.order.includes(me);
   const mine = s.current[me];
 
@@ -140,7 +170,8 @@ export default function ReactionView({ state: s, me, players, send }: GameViewPr
     if (!playing || mine !== undefined) return;
     if (s.phase === 'go' && goSeenAt.current !== null) {
       send({ type: 'tap', ms: performance.now() - goSeenAt.current });
-    } else if (s.phase === 'wait' || s.phase === 'ready') {
+    } else if (s.phase === 'wait') {
+      // ready（カウントダウン中）のタップは送らない。押して進める画面だと思って触っただけでフライングにしないため
       send({ type: 'early' });
     }
   };
@@ -169,7 +200,7 @@ export default function ReactionView({ state: s, me, players, send }: GameViewPr
 
   // ラウンドの結果は押すパッドを出さず、画面の真ん中に大きく出す（誤タップもしない）
   if (s.phase === 'result') {
-    return <RoundResult s={s} me={me} players={players} playing={playing} total={total} />;
+    return <RoundResult s={s} me={me} players={players} playing={playing} total={total} t={t} />;
   }
 
   const padState = s.phase === 'go' ? 'go' : s.phase === 'wait' ? 'wait' : 'ready';
@@ -178,31 +209,39 @@ export default function ReactionView({ state: s, me, players, send }: GameViewPr
       ? 'フライング！'
       : typeof mine === 'number'
         ? `${mine}ms`
-        : s.phase === 'ready'
-          ? `ROUND ${s.round}`
-          : s.phase === 'wait'
-            ? '待って…'
-            : '押せ！';
-  // 'ready' は次のラウンドの区切り。何ラウンド目か・まもなく始まることを見せる
+        : s.phase === 'wait'
+          ? '待って…'
+          : '押せ！';
+  // 'ready' は次のラウンドの区切り。押す場所ではなく「3・2・1」のカウントダウンだけを見せる
   const showReady = s.phase === 'ready' && mine === undefined;
+  const readySec = secondsLeft(s.until, t);
 
   return (
     <div className="stack">
       {playing ? (
-        <button className={`reaction-pad ${padState}${mine !== undefined ? ' done' : ''}`} onPointerDown={onTap}>
+        <button
+          className={`reaction-pad ${padState}${mine !== undefined ? ' done' : ''}`}
+          onPointerDown={onTap}
+          aria-disabled={s.phase === 'ready' || mine !== undefined}
+        >
           <span className="reaction-round">
             {s.round}/{ROUNDS}
           </span>
-          {showReady && <span className="reaction-sub">全{ROUNDS}ラウンド</span>}
-          <span className="reaction-text">{padText}</span>
-          {showReady && (
+          {showReady ? (
             <>
+              <span className="reaction-sub">
+                {s.round === 1 ? 'まもなくスタート' : `ROUND ${s.round}`}
+                <span className="reaction-sub-of"> / 全{ROUNDS}ラウンド</span>
+              </span>
+              <BigCount sec={readySec} />
               <RoundDots round={s.round} />
-              <span className="reaction-sub">{s.round === 1 ? 'まもなくスタート' : '次のラウンド、まもなく'}</span>
-              <span className="reaction-sub small">緑になったらタップ・早押しはフライング</span>
+              <span className="reaction-hold">まだ押さないで</span>
+              <span className="reaction-sub small">赤の画面が緑になったらタップ</span>
             </>
+          ) : (
+            <span className="reaction-text">{padText}</span>
           )}
-          {s.phase === 'wait' && mine === undefined && <span className="reaction-sub">緑になったらタップ</span>}
+          {s.phase === 'wait' && mine === undefined && <span className="reaction-cue">緑になったらタップ！</span>}
         </button>
       ) : (
         <>
@@ -210,6 +249,7 @@ export default function ReactionView({ state: s, me, players, send }: GameViewPr
             <p className="reaction-result-label">
               ROUND {s.round}
               <span className="reaction-result-of"> / 全{ROUNDS}</span>
+              <BigCount sec={readySec} className="small" />
             </p>
           )}
           <Spectating />
