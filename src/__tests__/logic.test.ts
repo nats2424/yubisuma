@@ -93,6 +93,23 @@ describe('reaction', () => {
     // 人間離れした反応はフライング扱い
     expect(reaction.reduce({ ...s, phase: 'go', current: {} }, { type: 'tap', ms: 20 }, 'a', 0).current.a).toBe('foul');
   });
+
+  it('ignores early taps during ready (before start and between rounds), fouls only during wait', () => {
+    const s = reaction.init(P.slice(0, 2), 0);
+    expect(s.phase).toBe('ready');
+    // 始まる前のタップは無視（状態を変えない）
+    expect(reaction.reduce(s, { type: 'early' }, 'a', 0)).toBe(s);
+    // ラウンドの区切り（2 ラウンド目の ready）でも無視
+    const between = { ...s, round: 2, phase: 'ready' as const, current: {} };
+    expect(reaction.reduce(between, { type: 'early' }, 'a', 0)).toBe(between);
+    // result 中も無視
+    const result = { ...s, phase: 'result' as const, current: {} };
+    expect(reaction.reduce(result, { type: 'early' }, 'a', 0)).toBe(result);
+    // wait 中はフライング
+    const wait = reaction.reduce(s, { type: 'advance' }, 'system', 0);
+    expect(wait.phase).toBe('wait');
+    expect(reaction.reduce(wait, { type: 'early' }, 'a', 0).current.a).toBe('foul');
+  });
 });
 
 describe('majority', () => {
