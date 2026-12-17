@@ -65,7 +65,9 @@ export const reduce = (s: ReactionState, a: ReactionAction, by: string, now: num
 
   if (!s.order.includes(by) || by in s.current) return s;
   if (a.type === 'early') {
-    if (s.phase !== 'wait' && s.phase !== 'ready') return s;
+    // フライングは「赤で待つ」(wait) 中だけ。ready（ラウンドの区切り・始まる前）のタップは
+    // 何をすればいいか分からず押したものなので罰しない（PO 実機フィードバック 2026-12-17）
+    if (s.phase !== 'wait') return s;
     return { ...s, current: { ...s.current, [by]: 'foul' } };
   }
   if (s.phase !== 'go') return s;
