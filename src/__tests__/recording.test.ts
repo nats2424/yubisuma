@@ -113,6 +113,19 @@ describe('お題・ミニゲームの順の指定', () => {
     expect(new Set(s.questions.map((q) => q.q)).size).toBe(5);
   });
 
+  // SNS 用お題（D-83）。topic は問題文との完全一致なので、URL には問題文全体（「？」込み）を入れる
+  it('多数派：SNS 用お題「お年玉をあげる側」が問題文全体の指定で先頭に出る（部分一致では出ない）', () => {
+    const q = 'お年玉をあげる側になって思うのは？';
+    expect(QUESTIONS.find((x) => x.q === q)).toEqual({ q, a: '大人になった', b: '財布が痛い' });
+    startRecordingMode(`?rec=1&seed=1&topic=${encodeURIComponent(q)}`, false);
+    expect(majorityInit(players, 0, { rounds: 5 }).questions[0]).toEqual({ q, a: '大人になった', b: '財布が痛い' });
+    // URLSearchParams は「？」を生のままでも読める（エンコードしない URL でも通る）
+    startRecordingMode(`?rec=1&seed=1&topic=${q}`, false);
+    expect(majorityInit(players, 0, { rounds: 5 }).questions[0].q).toBe(q);
+    // 「お年玉」だけでは一致しない（前方一致ではない）
+    expect(QUESTIONS.some((x) => x.q === 'お年玉')).toBe(false);
+  });
+
   it('ラッシュ：指定した順に出し、長さを超えたら先頭に戻る', () => {
     const ids = enabledMicroIds().slice(0, 3);
     startRecordingMode(`?rec=1&seed=1&micro=${ids.join(',')}`, false);
