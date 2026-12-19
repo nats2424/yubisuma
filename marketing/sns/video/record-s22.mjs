@@ -2,6 +2,7 @@
 // 使い方: node record-s22.mjs <出力フォルダ> [seed]
 import { chromium } from '/tmp/tools/node_modules/playwright-core/index.mjs';
 import fs from 'node:fs';
+import { startRec } from './cdp-rec.mjs';
 const out = process.argv[2] ?? '/tmp/s22';
 const seed = process.argv[3] ?? '7';
 fs.mkdirSync(out, { recursive: true });
@@ -9,7 +10,7 @@ const BASE = process.env.BASE ?? 'http://localhost:5173/';
 const TOPIC = 'お年玉をあげる側になって思うのは？'; // 問題文と完全一致（全角の「？」まで）
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const b = await chromium.launch({ executablePath: '/usr/bin/chromium', args: ['--no-sandbox'] });
-const ctx = await b.newContext({ viewport: { width: 360, height: 640 }, recordVideo: { dir: out, size: { width: 360, height: 640 } } });
+const ctx = await b.newContext({ viewport: { width: 360, height: 640 }, deviceScaleFactor: 2 });
 const names = ['ユウキ', 'ミサキ', 'ケンジ', 'ハルカ'];
 const q = (n) => `?rec=1&seed=${seed}&topic=${encodeURIComponent(TOPIC)}&name=${encodeURIComponent(n)}`;
 const t0 = Date.now(); const pages = []; const born = [];
@@ -22,6 +23,7 @@ for (let i = 1; i < 4; i++) { const p = await ctx.newPage(); born.push(Date.now(
 await host.waitForTimeout(1200);
 await host.locator('button.game-option', { hasText: '多数派' }).click();
 await host.waitForTimeout(500);
+const recs = await Promise.all(pages.map((p, i) => startRec(p, out, i))); // 録画はスタートの直前から
 await host.getByRole('button', { name: /スタート/ }).click();
 await Promise.all(pages.map((p) => p.locator('.ab-option').first().waitFor({ timeout: 15000 })));
 // ホストのロビーのスクロール位置が残ると、最初の絵が途中から始まるので先頭に戻す
@@ -40,11 +42,12 @@ await Promise.all([
 ]);
 await Promise.all(pages.map((p) => p.locator('.ab-option.majority').first().waitFor({ timeout: 15000 }))).catch(async (e) => { for (const [i, p] of pages.entries()) await p.screenshot({ path: `${out}/fail${i}.png` }); throw e; });
 const revealAt = Date.now() - t0;
-await sleep(14000);
-for (const [i, p] of pages.entries()) await p.screenshot({ path: `${out}/end${i}.png` });
-fs.writeFileSync(`${out}/events.json`, JSON.stringify({ born, startAt, revealAt }, null, 1));
-const paths = await Promise.all(pages.map((p) => p.video().path()));
+await sleep(7000);
+const res = await Promise.all(recs.map((r) => r.stop()));
+const born2 = res.map((r) => r.bornMs - t0);
+fs.writeFileSync(`${out}/events.json`, JSON.stringify({ born: born2, startAt, revealAt }, null, 1));
+const paths = res.map((r) => r.path);
 await ctx.close();
 fs.writeFileSync(`${out}/videos.json`, JSON.stringify(paths));
 await b.close();
-console.log(JSON.stringify({ born, startAt, revealAt }));
+console.log(JSON.stringify({ born: born2, startAt, revealAt }));
