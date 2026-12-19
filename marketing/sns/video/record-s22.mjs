@@ -2,6 +2,7 @@
 // 使い方: node record-s22.mjs <出力フォルダ> [seed]
 import { chromium } from '/tmp/tools/node_modules/playwright-core/index.mjs';
 import fs from 'node:fs';
+import { startCast, finishCast } from './screencast.mjs';
 const out = process.argv[2] ?? '/tmp/s22';
 const seed = process.argv[3] ?? '7';
 fs.mkdirSync(out, { recursive: true });
@@ -9,18 +10,22 @@ const BASE = process.env.BASE ?? 'http://localhost:5173/';
 const TOPIC = 'お年玉をあげる側になって思うのは？'; // 問題文と完全一致（全角の「？」まで）
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const b = await chromium.launch({ executablePath: '/usr/bin/chromium', args: ['--no-sandbox'] });
-const ctx = await b.newContext({ viewport: { width: 360, height: 640 }, recordVideo: { dir: out, size: { width: 360, height: 640 } } });
+const ctx = await b.newContext({ viewport: { width: 360, height: 640 }, deviceScaleFactor: 2 });
 const names = ['ユウキ', 'ミサキ', 'ケンジ', 'ハルカ'];
 const q = (n) => `?rec=1&seed=${seed}&topic=${encodeURIComponent(TOPIC)}&name=${encodeURIComponent(n)}`;
-const t0 = Date.now(); const pages = []; const born = [];
-const host = await ctx.newPage(); born.push(Date.now() - t0); pages.push(host);
+const t0 = Date.now(); const pages = []; const born = []; const casts = [];
+const host = await ctx.newPage(); pages.push(host);
 await host.goto(BASE + q(names[0]) + '#/');
+casts.push(await startCast(host, out, 0)); born.push(casts[0].startedAt - t0);
 await host.getByRole('button', { name: '部屋を作る' }).click();
 await host.waitForURL(/#\/r\//);
 const code = host.url().split('/r/')[1];
-for (let i = 1; i < 4; i++) { const p = await ctx.newPage(); born.push(Date.now() - t0); pages.push(p); await p.goto(BASE + q(names[i]) + '#/r/' + code); await p.waitForTimeout(600); }
+for (let i = 1; i < 4; i++) { const p = await ctx.newPage(); pages.push(p); await p.goto(BASE + q(names[i]) + '#/r/' + code); casts.push(await startCast(p, out, i)); born.push(casts[i].startedAt - t0); await p.waitForTimeout(600); }
 await host.waitForTimeout(1200);
 await host.locator('button.game-option', { hasText: '多数派' }).click();
+await host.waitForTimeout(500);
+// 動画の最後の「URL を送れば全員すぐ」の絵に、ゲーム名とメンバーが見えるよう先頭に戻す
+await host.evaluate(() => window.scrollTo(0, 0));
 await host.waitForTimeout(500);
 await host.getByRole('button', { name: /スタート/ }).click();
 await Promise.all(pages.map((p) => p.locator('.ab-option').first().waitFor({ timeout: 15000 })));
@@ -43,8 +48,8 @@ const revealAt = Date.now() - t0;
 await sleep(14000);
 for (const [i, p] of pages.entries()) await p.screenshot({ path: `${out}/end${i}.png` });
 fs.writeFileSync(`${out}/events.json`, JSON.stringify({ born, startAt, revealAt }, null, 1));
-const paths = await Promise.all(pages.map((p) => p.video().path()));
+const paths = [];
+for (const c of casts) paths.push(await finishCast(c));
 await ctx.close();
-fs.writeFileSync(`${out}/videos.json`, JSON.stringify(paths));
 await b.close();
 console.log(JSON.stringify({ born, startAt, revealAt }));
