@@ -101,6 +101,20 @@ export const submitMicro = (round: MicroRound, by: string, result: unknown): Mic
   };
 };
 
+// 3秒ぴったりの判定表示。成否（success）は clear 以上、perfect / close は表示だけで、スコア・ライフには影響しない。
+// perfect は「画面の誤差表示が 0.00秒 になる」範囲だけ（見た目と判定を食い違わせないため diff < perfectMs）
+export type TimingGrade = 'perfect' | 'close' | 'clear' | 'miss';
+export const gradeTiming = (
+  diffMs: number,
+  p: { perfectMs: number; closeMs: number; toleranceMs: number } = TUNING.micro.timing.params,
+): TimingGrade => {
+  const d = Math.abs(diffMs);
+  if (d < p.perfectMs) return 'perfect';
+  if (d <= p.closeMs) return 'close';
+  if (d <= p.toleranceMs) return 'clear';
+  return 'miss';
+};
+
 export const allSubmitted = (round: MicroRound, order: string[]) => order.every((id) => id in round.results);
 
 export const resultOf = (round: MicroRound, id: string): MicroResult => round.results[id] ?? { score: 0, success: false };
