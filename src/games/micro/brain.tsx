@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { randInt, rng } from './core';
+import { gradeTiming, randInt, rng, type TimingGrade } from './core';
 import { useElapsed, useTimeUp, type MicroProps } from './hooks';
 import { TUNING } from './tuning';
 
@@ -204,6 +204,8 @@ export function Odd({ seed, duration, onDone }: MicroProps) {
   );
 }
 
+const GRADE_LABEL: Record<TimingGrade, string> = { perfect: 'ぴったり！', close: 'おしい！', clear: 'クリア', miss: 'ミス' };
+
 // 3秒ぴったり：途中から時間が見えなくなる
 export function Timing({ duration, onDone }: MicroProps) {
   const TARGET = TIMING.targetMs;
@@ -216,11 +218,13 @@ export function Timing({ duration, onDone }: MicroProps) {
     const diff = Math.abs(elapsed - TARGET);
     onDone({ score: Math.max(0, Math.round(TARGET - diff)), success: diff <= TIMING.toleranceMs });
   };
+  const grade = tapped === null ? null : gradeTiming(tapped - TARGET);
   const shown = tapped ?? elapsed;
   return (
     <div className="micro-stage center-col" onPointerDown={tap}>
       <p className="micro-big mono">{tapped !== null || elapsed < TIMING.visibleMs ? (shown / 1000).toFixed(2) : '?.??'}</p>
       {tapped !== null && <p>{tapped > TARGET ? '+' : '−'}{(Math.abs(tapped - TARGET) / 1000).toFixed(2)}秒</p>}
+      {grade !== null && <p className="micro-big">{GRADE_LABEL[grade]}</p>}
       <p className="muted">画面のどこでもタップ</p>
     </div>
   );
