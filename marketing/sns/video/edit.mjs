@@ -1,0 +1,168 @@
+// 編集：素材 mp4 と設定（json）から、投稿用の縦動画 mp4 を 1 本作る（ffmpeg）。
+// 使い方: node edit.mjs <設定.json> [出力.mp4]      （出力を省くと設定の output）
+// 例:     node edit.mjs edit.example.json
+//
+// 設定 json（パスは json のあるフォルダからの相対）
+//  output     出力 mp4（既定 final/<json の名前>.mp4）
+//  size       [720,1280]（既定）または [1080,1920]。レイアウトは 1080×1920 を基準に比率で決める
+//  fps        既定 30
+//  aiBadge    右上の「AI生成」表示（既定 true）。AI 生成素材を 1 つでも使う動画は必ず true
+//  endcard    最後に公式エンドカードを付けるか（既定 true）。長さは endcardSec（既定 1.5 秒）
+//  clips      つなぐ順の配列。2 種類
+//    通常   { src, start?, dur? }                        素材を 9:16 に切り出して使う（音があれば残す）
+//    ゲーム { kind:"game", src, popAt, before?, after?, crop?, scale? }
+//             ゲーム画面の録画（おばあちゃん視点の 1 タブ分）を画面の真ん中に置く。popAt（録画の中の秒）＝風船が割れる瞬間。
+//             popAt の before 秒前（既定 1.6）から after 秒後（既定 0.5）までだけ見せて、次のクリップ（リアクション）へ切る。
+//             割れる瞬間を見せてから切るので、次の clip が「割れた → 反応」の因果になるよう並べる。
+//             crop: "w:h:x:y"（録画の余白を落とす）、scale: 画面幅に対する枠の幅の割合（既定 0.74）。無音（音は付けない）
+//  captions   [{ text, at, dur }]  at は本編（エンドカード前）の秒。1 画面 1 行（\n で 2 行まで）。中央下・白文字・黒縁取り・背景色なし
+//  captionY   テロップの下端の位置（下からの px、1920 基準。既定 380＝投稿アプリの UI を避ける）
+//
+// 道具：ffmpeg（libass 付き）。FFMPEG 環境変数 → npm の ffmpeg-static → PATH の ffmpeg の順に探す。
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { spawnSync } from 'node:child_process';
+import { createRequire } from 'node:module';
+import { fileURLToPath } from 'node:url';
+
+const here = path.dirname(fileURLToPath(import.meta.url));
+const repo = path.resolve(here, '../../..');
+const cfgPath = process.argv[2];
+if (!cfgPath) { console.error('使い方: node edit.mjs <設定.json> [出力.mp4]'); process.exit(2); }
+const cfgDir = path.dirname(path.resolve(cfgPath));
+const cfg = JSON.parse(fs.readFileSync(cfgPath, 'utf8'));
+const fail = (m) => { console.error(`エラー: ${m}`); process.exit(1); };
+
+// ---- 道具の場所 ----
+function findFfmpeg() {
+  if (process.env.FFMPEG) return process.env.FFMPEG;
+  for (const base of [here, process.cwd(), '/tmp/tools']) {
+    try { return createRequire(path.join(base, 'x.js'))('ffmpeg-static'); } catch { /* 次へ */ }
+  }
+  return 'ffmpeg';
+}
+const FFMPEG = findFfmpeg();
+const FONT_DIR = process.env.FONTS ?? path.join(here, 'fonts');
+const FONT = 'Dela Gothic One';
+const probe = spawnSync(FFMPEG, ['-hide_banner', '-filters'], { encoding: 'utf8' });
+if (probe.error) fail(`ffmpeg が見つからない（${FFMPEG}）。README の「道具」を見る`);
+if (!/\bass\b/.test(probe.stdout)) fail('この ffmpeg には字幕（libass）の機能がない。ffmpeg-static か、libass 付きの ffmpeg を使う');
+if (!fs.existsSync(path.join(FONT_DIR, 'DelaGothicOne-Regular.ttf'))) fail(`フォントがない: ${FONT_DIR}/DelaGothicOne-Regular.ttf`);
+
+// ---- 設定の読み取り ----
+const [W, H] = cfg.size ?? [720, 1280];
+if (Math.abs(W / H - 9 / 16) > 0.001) fail('size は 9:16（720×1280 か 1080×1920）');
+const FPS = cfg.fps ?? 30;
+const K = W / 1080; // 1080 基準の寸法を出力の大きさに直す
+const AI = cfg.aiBadge ?? true;
+const END = cfg.endcard ?? true;
+const END_SEC = cfg.endcardSec ?? 1.5;
+const BG = '0xfff4e0', INK = '0x1c1a17';
+const rel = (p) => path.resolve(cfgDir, p);
+const out = path.resolve(process.argv[3] ?? (cfg.output ? rel(cfg.output) : path.join(here, 'final', `${path.basename(cfgPath, '.json')}.mp4`)));
+if (!Array.isArray(cfg.clips) || cfg.clips.length === 0) fail('clips が空');
+
+// 素材の長さと音の有無（ffprobe が無いので ffmpeg -i の出力を読む）
+function info(file) {
+  if (!fs.existsSync(file)) fail(`素材がない: ${file}`);
+  const r = spawnSync(FFMPEG, ['-hide_banner', '-i', file], { encoding: 'utf8' }).stderr;
+  const m = /Duration: (\d+):(\d+):([\d.]+)/.exec(r);
+  if (!m) fail(`長さを読めない: ${file}`);
+  return { dur: +m[1] * 3600 + +m[2] * 60 + +m[3], audio: /Stream #.*Audio:/.test(r) };
+}
+
+// ---- クリップを切り出し範囲に直す ----
+const clips = cfg.clips.map((c, i) => {
+  const file = rel(c.src ?? fail(`clips[${i}] に src がない`));
+  const meta = info(file);
+  let start, dur;
+  if (c.kind === 'game') {
+    if (typeof c.popAt !== 'number') fail(`clips[${i}]（game）に popAt（割れる瞬間の秒）がない`);
+    start = Math.max(0, c.popAt - (c.before ?? 1.6));
+    dur = Math.min(meta.dur, c.popAt + (c.after ?? 0.5)) - start;
+  } else {
+    start = c.start ?? 0;
+    dur = Math.min(meta.dur - start, c.dur ?? Infinity);
+  }
+  if (!(dur > 0.05)) fail(`clips[${i}] の長さが 0 以下（start/dur/popAt が素材 ${meta.dur.toFixed(2)} 秒の外）`);
+  return { ...c, file, start, dur, audio: meta.audio && c.kind !== 'game' };
+});
+const MAIN = clips.reduce((a, c) => a + c.dur, 0);
+
+// ---- フィルタ ----
+const args = [];
+let f = '';
+clips.forEach((c, i) => {
+  args.push('-i', c.file);
+  const E = c.start + c.dur;
+  const trim = `trim=start=${c.start.toFixed(3)}:end=${E.toFixed(3)},setpts=PTS-STARTPTS`;
+  if (c.kind === 'game') {
+    // おばあちゃん視点の 1 画面を真ん中に。枠は画面の 74% 幅（既定）、高さは 54% まで（下のテロップと重ねない）に収める。録画は縮めて見やすくする
+    const crop = c.crop ? `crop=${c.crop},` : '';
+    const boxW = Math.round(W * (c.scale ?? 0.74)), boxH = Math.round(H * 0.54);
+    f += `[${i}:v]${trim},${crop}scale=${boxW}:${boxH}:force_original_aspect_ratio=decrease:flags=lanczos,fps=${FPS},setsar=1,format=yuv420p[g${i}];`;
+    f += `color=c=${BG}:s=${W}x${H}:r=${FPS}:d=${c.dur.toFixed(3)},format=yuv420p[bg${i}];`;
+    // 影（墨の四角）→ 枠 → 録画。影は録画と同じ大きさの墨の四角を少しずらして置く
+    f += `[g${i}]split[ga${i}][gb${i}];`;
+    f += `[gb${i}]drawbox=x=0:y=0:w=iw:h=ih:color=${INK}:t=fill[sh${i}];`;
+    f += `[bg${i}][sh${i}]overlay=x=(W-w)/2+${Math.round(14 * K)}:y=(H-h)/2+${Math.round(14 * K)}:shortest=1[bs${i}];`;
+    f += `[bs${i}][ga${i}]overlay=x=(W-w)/2:y=(H-h)/2:shortest=1,fps=${FPS}[v${i}];`;
+  } else {
+    f += `[${i}:v]${trim},scale=${W}:${H}:force_original_aspect_ratio=increase:flags=lanczos,crop=${W}:${H},fps=${FPS},setsar=1,format=yuv420p[v${i}];`;
+  }
+  f += c.audio
+    ? `[${i}:a]atrim=start=${c.start.toFixed(3)}:end=${E.toFixed(3)},asetpts=PTS-STARTPTS,aresample=44100,aformat=channel_layouts=stereo[a${i}];`
+    : `anullsrc=r=44100:cl=stereo,atrim=duration=${c.dur.toFixed(3)},asetpts=PTS-STARTPTS[a${i}];`;
+});
+const n = clips.length;
+f += `${clips.map((_, i) => `[v${i}][a${i}]`).join('')}concat=n=${n}:v=1:a=1[mv][ma];`;
+
+// テロップと「AI生成」（ASS）。PlayRes を 1080×1920 にして、出力が 720 でも同じ比率で描く
+const ts = (s) => { const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), x = (s % 60).toFixed(2).padStart(5, '0'); return `${h}:${String(m).padStart(2, '0')}:${x}`; };
+const vis = (t) => [...t].reduce((a, c) => a + (c.charCodeAt(0) < 256 ? 0.6 : 1), 0);
+const capY = cfg.captionY ?? 380;
+// 白文字・黒縁取り・影なし・背景色なし（BorderStyle 1 = 縁取りのみ。3 にすると背景の箱が付くので使わない）
+const sty = (name, size, outline, align, mv, mr) => `Style: ${name},${FONT},${size},&H00FFFFFF,&H00FFFFFF,&H00000000,&H00000000,0,0,0,0,100,100,0,0,1,${outline},0,${align},60,${mr},${mv},1`;
+let ass = '[Script Info]\nScriptType: v4.00+\nPlayResX: 1080\nPlayResY: 1920\nWrapStyle: 2\nScaledBorderAndShadow: yes\n\n[V4+ Styles]\n' +
+  'Format: Name,Fontname,Fontsize,PrimaryColour,SecondaryColour,OutlineColour,BackColour,Bold,Italic,Underline,StrikeOut,ScaleX,ScaleY,Spacing,Angle,BorderStyle,Outline,Shadow,Alignment,MarginL,MarginR,MarginV,Encoding\n' +
+  `${sty('Cap', 68, 9, 2, capY, 60)}\n${sty('AI', 34, 5, 9, 230, 170)}\n\n[Events]\nFormat: Layer,Start,End,Name,Style,MarginL,MarginR,MarginV,Effect,Text\n`;
+for (const [i, c] of (cfg.captions ?? []).entries()) {
+  if (typeof c.text !== 'string' || typeof c.at !== 'number' || typeof c.dur !== 'number') fail(`captions[${i}] は { text, at, dur } が要る`);
+  if (c.at + c.dur > MAIN + 0.01) console.warn(`注意: captions[${i}] が本編 ${MAIN.toFixed(2)} 秒より後ろまで続く`);
+  const lines = c.text.split('\n');
+  if (lines.length > 2) fail(`captions[${i}] は 2 行まで`);
+  const size = Math.min(68, Math.floor(900 / Math.max(...lines.map(vis)))); // 長い文は縮めて、画面の幅に収める
+  ass += `Dialogue: 1,${ts(c.at)},${ts(c.at + c.dur)},,Cap,0,0,0,,{\\fs${size}}${lines.join('\\N')}\n`;
+}
+if (AI) ass += `Dialogue: 2,${ts(0)},${ts(MAIN)},,AI,0,0,0,,AI生成\n`;
+const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'sukima-edit-'));
+fs.writeFileSync(path.join(tmp, 'sub.ass'), ass);
+// ass フィルタのパスは : や ' をエスケープする必要があるので、tmp 内の相対名にして cwd を tmp にする
+f += `[mv]ass=sub.ass:fontsdir=${FONT_DIR.replace(/([\\:',])/g, '\\$1')}[tv];`;
+
+if (END) {
+  // 公式エンドカード。元画像の「※プレイは自動操作による再現です」は、この動画では不要なので消す。
+  // 注記の行（y 1428〜1504）を、同じ x の空き（y 1596〜）の点柄で上書きする。点柄は 28px 周期なので 168px（=28×6）ずらすとつながる
+  const card = path.join(repo, 'design/brand/patto/video-endcard-1080x1920.png');
+  if (!fs.existsSync(card)) fail(`エンドカードがない: ${card}`);
+  const clean = path.join(tmp, 'endcard-clean.png');
+  const r = spawnSync(FFMPEG, ['-loglevel', 'error', '-y', '-i', card, '-filter_complex',
+    '[0:v]split[a][b];[b]crop=480:76:48:1596[p];[a][p]overlay=48:1428', '-frames:v', '1', clean], { stdio: 'inherit' });
+  if (r.status !== 0) fail('エンドカードの加工に失敗');
+  args.push('-loop', '1', '-framerate', String(FPS), '-t', String(END_SEC), '-i', clean);
+  f += `[${n}:v]scale=${W}:${H}:flags=lanczos,fps=${FPS},setsar=1,format=yuv420p[ev];`;
+  f += `anullsrc=r=44100:cl=stereo,atrim=duration=${END_SEC},asetpts=PTS-STARTPTS[ea];`;
+  f += `[tv][ma][ev][ea]concat=n=2:v=1:a=1[v][a]`;
+} else {
+  f += `[tv]null[v];[ma]anull[a]`;
+}
+fs.writeFileSync(path.join(tmp, 'filter.txt'), f);
+fs.mkdirSync(path.dirname(out), { recursive: true });
+const run = spawnSync(FFMPEG, ['-loglevel', process.env.LL ?? 'error', '-y', ...args.map((a) => a), '-filter_complex_script', path.join(tmp, 'filter.txt'),
+  '-map', '[v]', '-map', '[a]', '-c:v', 'libx264', '-preset', 'slow', '-crf', '19', '-pix_fmt', 'yuv420p', '-r', String(FPS),
+  '-c:a', 'aac', '-b:a', '160k', '-movflags', '+faststart', '-map_metadata', '-1', '-metadata', 'title=', out], { cwd: tmp, stdio: 'inherit' });
+if (run.status !== 0) fail('ffmpeg が失敗した（LL=info で詳しく見る）');
+fs.rmSync(tmp, { recursive: true, force: true });
+const mb = (fs.statSync(out).size / 1048576).toFixed(1);
+console.log(`できた: ${out}（${W}×${H}・${(MAIN + (END ? END_SEC : 0)).toFixed(1)} 秒・${mb}MB）`);

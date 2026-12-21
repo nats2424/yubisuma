@@ -1,0 +1,16 @@
+{
+  "output": "final/example.mp4",
+  "size": [720, 1280],
+  "aiBadge": true,
+  "endcard": true,
+  "clips": [
+    { "src": "materials/example/granny-intro.mp4", "start": 0, "dur": 4 },
+    { "kind": "game", "src": "materials/example/granny-game.mp4", "popAt": 6.0, "before": 1.6, "after": 0.5 },
+    { "src": "materials/example/granny-react.mp4", "start": 0, "dur": 3 }
+  ],
+  "captions": [
+    { "text": "おばあちゃん、まだ行く…！", "at": 0.4, "dur": 3.2 },
+    { "text": "割れた！", "at": 4.4, "dur": 1.6 },
+    { "text": "あらまあ、びっくり", "at": 6.1, "dur": 2.6 }
+  ]
+}
