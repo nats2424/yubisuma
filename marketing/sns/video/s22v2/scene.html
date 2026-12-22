@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="ja"><meta charset="utf-8">
+<!-- S-2-2 台本 v2 の画面。render.mjs が window.draw(秒) を 1 コマずつ呼んで撮る（実時間のアニメーションは使わない＝何度撮っても同じ絵になる）。
+     中身は x 40〜920・y 1590 までに置く（右端と下は投稿アプリの UI に被るため）。文字に背景の箱・帯は付けない -->
+<style>
+@font-face { font-family: Dela; src: url(../fonts/DelaGothicOne-Regular.ttf); }
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { width: 1080px; height: 1920px; overflow: hidden; font-family: Dela; }
+.scene { position: absolute; inset: 0; overflow: hidden; display: none; }
+.dots::after { content: ''; position: absolute; inset: 0; background: radial-gradient(#1c1a171c 5px, transparent 5.5px) 0 0/56px 56px; }
+.t { position: absolute; left: 480px; white-space: nowrap; text-align: center; color: #fff; line-height: 1.25;
+     transform: translate(-50%, -50%); z-index: 3; }
+.t em { font-style: normal; color: #ffd23f; }
+.art { position: absolute; z-index: 2; }
+#rays { position: absolute; left: 480px; top: 1130px; width: 3200px; height: 3200px; margin: -1600px; background: repeating-conic-gradient(#ffd23f 0 12deg, #ffc21a 12deg 24deg); }
+.half { position: absolute; inset: 0; overflow: hidden; }
+#A, #A2 { background: #ff5b3a; clip-path: polygon(0 0, 100% 0, 100% 790px, 0 910px); }
+#B, #B2 { background: #4a74f5; clip-path: polygon(0 910px, 100% 790px, 100% 100%, 0 100%); }
+.cut { position: absolute; left: -40px; top: 838px; width: 1160px; height: 24px; background: #1c1a17; transform: rotate(-6.34deg); z-index: 2; }
+#count { position: absolute; left: 480px; top: 857px; width: 270px; height: 270px; transform: translate(-50%, -50%); z-index: 4; }
+#game { background: #fff4e0; }
+#frame { position: absolute; left: 60px; top: 440px; width: 840px; height: 1120px; border: 8px solid #1c1a17; border-radius: 44px; overflow: hidden; box-shadow: 14px 14px 0 #1c1a17; background: #fff4e0; z-index: 2; }
+#frame img { position: absolute; left: 0; top: 0; width: 824px; transform-origin: 50% 82%; }
+#comment { background: #ff5b3a; }
+/* 小さい表示は、縁取りをすると字がつぶれるので墨色だけ */
+.small { position: absolute; left: 480px; transform: translate(-50%, -50%); font-size: 33px; letter-spacing: 1px; white-space: nowrap; color: #1c1a17; z-index: 9; }
+#legal { top: 118px; }
+#end img { width: 1080px; height: 1920px; display: block; }
+</style>
+
+<svg width="0" height="0" style="position:absolute"><defs>
+  <!-- ぽち袋 -->
+  <g id="pochi" stroke="#1c1a17" stroke-width="12" stroke-linejoin="round" stroke-linecap="round">
+    <rect x="16" y="16" width="300" height="440" rx="20" fill="#1c1a17"/>
+    <rect x="0" y="0" width="300" height="440" rx="20" fill="#fff"/>
+    <path d="M0 96 V20 a20 20 0 0 1 20-20 H280 a20 20 0 0 1 20 20 V96 L150 150 Z" fill="#ff5b3a"/>
+    <circle cx="150" cy="290" r="74" fill="#ffd23f"/>
+    <path d="M150 238 V342 M104 268 q46 40 92 0 M104 316 q46 -40 92 0" fill="none"/>
+  </g>
+  <!-- ネクタイ（大人） -->
+  <g id="tie" stroke="#1c1a17" stroke-width="12" stroke-linejoin="round" stroke-linecap="round">
+    <path d="M20 250 V120 L110 40 H250 L340 120 V250 Z" fill="#1f4fa0"/>
+    <path d="M110 40 L180 120 L250 40 L225 14 H135 Z" fill="#fff"/>
+    <path d="M110 40 L96 110 L142 120 L180 84 L218 120 L264 110 L250 40 L180 84 Z" fill="#fff"/>
+    <path d="M158 84 H202 L194 116 L216 214 L180 248 L144 214 L166 116 Z" fill="#ffd23f"/>
+  </g>
+  <!-- 財布（ばんそうこう付き） -->
+  <g id="wallet" stroke="#1c1a17" stroke-width="12" stroke-linejoin="round" stroke-linecap="round">
+    <path d="M40 60 L300 10 L316 80" fill="#8fd9a8"/>
+    <rect x="10" y="60" width="340" height="210" rx="28" fill="#a8632f"/>
+    <path d="M350 130 H262 a35 35 0 0 0 0 70 H350 Z" fill="#c98148"/>
+    <circle cx="268" cy="165" r="9" fill="#1c1a17"/>
+    <g transform="rotate(-28 125 165)"><rect x="50" y="138" width="150" height="54" rx="27" fill="#ffe0b8"/><path d="M103 138 V192 M147 138 V192" fill="none" stroke-width="7"/></g>
+  </g>
+</defs></svg>
+
+<div class="scene" id="title"><div id="rays"></div>
+  <div class="t" id="t1" style="top:480px;font-size:104px">お年玉を<br><em>あげる側</em>になって、<br>思うのは？</div>
+  <svg class="art" id="bag" style="left:290px;top:830px" width="400" height="600" viewBox="-20 -20 360 500"><use href="#pochi"/></svg></div>
+
+<div class="scene" id="options">
+  <div class="half dots" id="A"></div><div class="half dots" id="B"></div><div class="cut"></div>
+  <svg class="art" id="ia" style="left:300px;top:200px" width="360" height="270" viewBox="0 0 360 270"><use href="#tie"/></svg>
+  <div class="t" id="ta" style="top:590px;font-size:138px">大人になった</div>
+  <svg class="art" id="ib" style="left:300px;top:1300px" width="360" height="280" viewBox="0 0 360 285"><use href="#wallet"/></svg>
+  <div class="t" id="tb" style="top:1150px;font-size:150px">財布が痛い</div>
+  <svg id="count" viewBox="0 0 270 270"><circle cx="135" cy="135" r="118" fill="#fff" stroke="#1c1a17" stroke-width="14"/><circle id="ring" cx="135" cy="135" r="98" fill="none" stroke="#ffd23f" stroke-width="20" transform="rotate(-90 135 135)" pathLength="100" stroke-dasharray="100"/><text id="num" x="135" y="186" text-anchor="middle" font-size="140" fill="#1c1a17"></text></svg></div>
+
+<div class="scene dots" id="game">
+  <div class="t" id="r1" style="top:236px;font-size:84px"><span id="r1a">デモでは</span><span id="r1b"><em>3対1</em>で</span></div>
+  <div class="t" id="r2" style="top:357px;font-size:92px">「大人になった」</div>
+  <div id="frame"><img id="shot"></div>
+  <div id="legal2" class="small" style="top:1622px">※プレイは自動操作による再現です</div></div>
+
+<div class="scene dots" id="comment">
+  <div class="t" id="c1" style="top:400px;font-size:88px">お年玉を<br>渡す側になって、</div>
+  <div class="t" id="c2" style="top:710px;font-size:112px">やっと<br><em>大人になった</em></div>
+  <div class="t" id="c3" style="top:930px;font-size:88px">気がしました</div>
+  <svg class="art" id="ct" style="left:250px;top:1080px" width="460" height="345" viewBox="0 0 360 270"><use href="#tie"/></svg>
+  <svg class="art" id="cb" style="left:600px;top:1210px" width="230" height="345" viewBox="-20 -20 360 500"><use href="#pochi"/></svg></div>
+
+<div class="scene" id="close">
+  <div class="half dots" id="A2"></div><div class="half dots" id="B2"></div><div class="cut"></div>
+  <svg class="art" style="left:330px;top:215px" width="300" height="225" viewBox="0 0 360 270"><use href="#tie"/></svg>
+  <div class="t" style="top:530px;font-size:84px">大人になった</div>
+  <div class="t" id="q" style="top:850px;font-size:116px"><em>あなたはどっち？</em></div>
+  <div class="t" style="top:1170px;font-size:84px">財布が痛い</div>
+  <svg class="art" style="left:330px;top:1270px" width="300" height="237" viewBox="0 0 360 285"><use href="#wallet"/></svg></div>
+
+<div class="scene" id="end"><img src="../../../../design/brand/patto/video-endcard-1080x1920.png"></div>
+<div id="legal" class="small">音声は合成音声です　VOICEVOX:あんこもん</div>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const clamp = (x) => Math.min(1, Math.max(0, x));
+// 少し行きすぎて戻る「ポン」と出る動き。t0 から d 秒で 0→1
+const pop = (t, t0, d = 0.28) => { const x = clamp((t - t0) / d) - 1; return t < t0 ? 0 : 1 + 2.7 * x ** 3 + 1.7 * x ** 2; };
+const show = (el, s, extra = '') => { el.style.visibility = s > 0 ? 'visible' : 'hidden'; el.style.transform = `${el.classList.contains('t') ? 'translate(-50%,-50%) ' : ''}scale(${Math.max(s, 0.01)}) ${extra}`; };
+// 文字の縁取り。-webkit-text-stroke は角が尖って字の横に黒い点が飛ぶので、影を円周に並べて丸い縁にする
+const R = 11;
+document.querySelectorAll('.t').forEach((e) => { e.style.textShadow = Array.from({ length: 40 }, (_, i) => `${(R * Math.cos(i * Math.PI / 20)).toFixed(2)}px ${(R * Math.sin(i * Math.PI / 20)).toFixed(2)}px 0 #1c1a17`).join(','); });
+const names = ['title', 'options', 'game', 'comment', 'close', 'end'];
+let cfg, shots;
+window.setup = async (c, n) => {
+  cfg = c;
+  // ゲーム録画の各コマを先に読み込んでおく（読み込み待ちのコマが動画に混ざらないように）
+  shots = await Promise.all(Array.from({ length: n }, async (_, i) => { const im = new Image(); im.src = `${c.framesUrl}/${String(i + 1).padStart(4, '0')}.jpg`; await im.decode(); return im.src; }));
+  await document.fonts.load('40px Dela', 'お年玉'); await document.fonts.ready;
+};
+window.draw = async (t) => {
+  const s = cfg.scenes, at = [s.title, s.options, s.result, s.comment, s.close, s.end];
+  const k = at.findLastIndex((x) => t >= x - 1e-6), u = t - at[k];
+  names.forEach((n, i) => { $(n).style.display = i === k ? 'block' : 'none'; });
+  $('legal').style.display = k === 5 ? 'none' : 'block';
+  if (k === 0) { // 0 コマ目から題が読めるように、題は出し切った状態で始める（サムネイルにもなる）
+    $('rays').style.transform = `rotate(${u * 8}deg)`;
+    show($('t1'), 1 + 0.03 * Math.sin(Math.min(u, 0.3) / 0.3 * Math.PI));
+    show($('bag'), 1, `rotate(${-6 + 5 * Math.sin(u * 3.2)}deg) translateY(${-14 * Math.abs(Math.sin(u * 3.2))}px)`);
+  }
+  if (k === 1) {
+    const b = cfg.voice[2].at;
+    show($('ta'), pop(t, s.options - 0.12)); show($('ia'), pop(t, s.options - 0.12));
+    show($('tb'), pop(t, b - 0.05)); show($('ib'), pop(t, b - 0.05), `rotate(${t > b ? 2.5 * Math.sin((t - b) * 9) : 0}deg)`);
+    const i = cfg.countdown.findLastIndex((x) => t >= x - 1e-6);
+    $('count').style.display = i < 0 ? 'none' : 'block';
+    if (i >= 0) { const v = (t - cfg.countdown[i]) / ((cfg.countdown[i + 1] ?? s.result) - cfg.countdown[i]); $('num').textContent = cfg.countdown.length - i; $('ring').style.strokeDashoffset = 100 * clamp(v); $('count').style.transform = `translate(-50%,-50%) scale(${1 + 0.18 * (1 - clamp(v / 0.2))})`; }
+  }
+  if (k === 2) {
+    const im = $('shot'), i = Math.min(shots.length - 1, Math.round(u * cfg.fps));
+    if (im.src !== shots[i]) { im.src = shots[i]; await im.decode(); }
+    const r = t - cfg.revealAt;
+    // 結果が出たら、2 つの答えの枠へゆっくり寄る（左右とも切れない範囲）
+    const z = 1 + 0.06 * clamp(r / 1.2);
+    im.style.transform = `translateY(-330px) scale(${z})`;
+    $('r1a').style.visibility = 'visible';
+    // 3対1 は結果が出るまで出さない（先に字幕で結果を言ってしまわないように）
+    $('r1b').style.visibility = r >= 0 ? 'visible' : 'hidden';
+    show($('r2'), pop(t, cfg.voice[3].at + 1.45));
+  }
+  if (k === 3) {
+    const v = cfg.voice[4].at;
+    show($('c1'), 1); show($('c2'), pop(t, v + 1.85)); show($('c3'), pop(t, v + 2.8, 0.2));
+    show($('cb'), 1, `rotate(${10 + 4 * Math.sin(u * 3)}deg)`);
+    show($('ct'), 1, `translateY(${-10 * Math.abs(Math.sin(u * 3))}px)`);
+  }
+  if (k === 4) show($('q'), pop(t, s.close - 0.1));
+  // 描画が終わってから撮るために 1 コマ待つ
+  await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+};
+</script></html>

@@ -6,6 +6,7 @@ Issue #19（2026-12-19）で、Issue #17 の初版を作り直した。AI（Clau
 | --- | --- |
 | `S-2-1-fukuramasero.mp4` | S-2-1「ふくらませろ！」9.8 秒・1080×1920・自前合成の「パン」音のみ・ループ前提。**PO の確認待ち** |
 | `S-2-2-draft-no-voice-DO-NOT-POST.mp4` | S-2-2 の声の直前までの版 14.4 秒。**作り手の一言と声は未確定のため仮表示。公開しない**（D-84）。画面上部に「仮・公開不可」の表示あり |
+| `final/S-2-2-otoshidama-v2.mp4` | **S-2-2 の台本 v2（Issue #40）**。15.6 秒・声あり（VOICEVOX:あんこもん）。**もち → PO の確認待ち。未投稿**。横の `-frames.png` は 0.5 秒おきのフレームシート。作り方は下の「S-2-2 台本 v2」 |
 | `record-s21.mjs` / `record-s22.mjs` | Playwright で 4 タブを操作して録画（`?rec=1` の録画モード。dev サーバーが `http://localhost:5173` にあること） |
 | `screencast.mjs` | 高解像度の録画（2 倍＝720×1280 でスクリーンショットを連続で撮り、25fps の mp4 にする） |
 | `compose.mjs` + `s21.json` / `s22.json` | 台本どおりに「注目する 1 人を大きく・4 人を下に小さく」並べ、字幕・名前・注記を重ねる。最後の 0.5 秒で冒頭にクロスフェードしてループさせる |
@@ -41,6 +42,31 @@ node compose.mjs /tmp/s22 S-2-2-draft-no-voice-DO-NOT-POST.mp4 s22.json
 - S-2-1 の締めのロビーを 2.4 秒に短縮し、ゆっくり寄せて動かした
 - S-2-2 は結果画面の静止をやめ、一言の枠（3.4 秒）の間も人と寄りを切り替える（`pieces` の `zoom` / `zx` / `zy`）
 - 効果音は `s21.json` の `sfx`（[出力の秒, 音量, 高さ]）。撮り直したら割れる時刻に合わせ直す
+
+## S-2-2 台本 v2（`s22v2/`、Issue #40）
+
+前の 2 版が「声と字幕が別のことを言う」「問いと答えがつながらない」で却下されたので、**問い → 選択肢 → ゲーム画面で結果 → 一言 → あなたはどっち？** の 1 本道に作り直した。声と字幕は、どの場面でも同じ文にする。
+
+| ファイル | 中身 |
+| --- | --- |
+| `s22v2/config.json` | 場面の秒・声の文と読み・話速・結果が出る秒 |
+| `s22v2/record.mjs` | ゲームの録画（1 台分・1080×1920）。3 対 1 になったかをゲームの表示で確かめる |
+| `s22v2/make-voice.mjs` | VOICEVOX から声を書き出す（`s22v2/voice/*.wav`） |
+| `s22v2/scene.html`・`render.mjs` | 画面と書き出し。動画とフレームシートが `final/` に出る |
+
+```
+npm run dev -- --port 5173 &
+docker run -d --rm -p 127.0.0.1:50021:50021 voicevox/voicevox_engine:cpu-latest   # 声を作り直すときだけ
+cd marketing/sns/video/s22v2
+node make-voice.mjs            # 声を作り直すときだけ
+node record.mjs /tmp/s22v2
+node render.mjs /tmp/s22v2     # NO_VOICE=1 を付けると声なし版
+```
+
+- **声の差し替え**：`voice/` の wav を同じ名前で置き換えて `render.mjs` を回す。枠をはみ出すと注意が出るので、`config.json` の `at`・`until`・`scenes` を直す
+- **字幕を直すときは 2 か所**：`scene.html` の文字と `config.json` の `caption`・`kana`。声と字幕をずらさないため、必ず両方直す
+- 結果は実話に見せない：字幕と声で「デモでは」と言い、回答者の名前は「例1〜例4」、画面の下に「※プレイは自動操作による再現です」
+- VOICEVOX のエンジンは GitHub Actions でも Docker で動く（2026-12-22 に確認）。あんこもんは「VOICEVOX:あんこもん」のクレジットで商用・非商用とも可（エンジンに入っている規約の文と [音源利用規約](https://zunko.jp/con_ongen_kiyaku.html) で同日に確認）
 
 ## 編集パイプライン（`edit.mjs`）：素材 mp4 ＋ 設定 → 投稿用 mp4
 

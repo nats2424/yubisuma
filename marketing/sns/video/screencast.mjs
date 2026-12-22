@@ -25,7 +25,8 @@ export async function startCast(page, dir, i) {
   return c;
 }
 
-export async function finishCast(c) {
+// fps は出力のコマ数（既定 25）。30fps の動画に入れるときは 30 を渡す（コマの重複でカクつかせないため）
+export async function finishCast(c, fps = 25) {
   const endAt = Date.now();
   c.running = false;
   await c.loop;
@@ -39,7 +40,7 @@ export async function finishCast(c) {
   list += `file '${c.frames.at(-1).name}'\n`;
   fs.writeFileSync(`${c.dir}/list${c.i}.txt`, list);
   const out = `${c.dir}/cfr${c.i}.mp4`;
-  const r = spawnSync(FFMPEG, ['-loglevel', 'error', '-y', '-f', 'concat', '-safe', '0', '-i', `${c.dir}/list${c.i}.txt`, '-vf', 'fps=25', '-c:v', 'libx264', '-crf', '14', '-pix_fmt', 'yuv420p', out], { stdio: 'inherit' });
+  const r = spawnSync(FFMPEG, ['-loglevel', 'error', '-y', '-f', 'concat', '-safe', '0', '-i', `${c.dir}/list${c.i}.txt`, '-vf', `fps=${fps}`, '-c:v', 'libx264', '-crf', '14', '-pix_fmt', 'yuv420p', out], { stdio: 'inherit' });
   if (r.status !== 0) throw new Error('ffmpeg 失敗');
   fs.rmSync(c.fdir, { recursive: true, force: true });
   return out;
