@@ -565,9 +565,9 @@ describe('静的', () => {
       expect(code).not.toMatch(/<script[^>]*umami|script\.js|data-website-id/i);
       expect(code).not.toMatch(/sendBeacon|XMLHttpRequest|new WebSocket\(|new Image\(/);
     }
-    // fetch( と送り先の URL は analytics.ts だけ（Supabase の通信は supabase-js の中）
+    // fetch( と送り先の URL は analytics.ts と、多数派の匿名集計（communityStats.ts。Supabase 自身の関数だけを呼ぶ）だけ
     const fetchers = sources.filter(([, c]) => /\bfetch\s*\(/.test(c.replace(/\/\/.*$/gm, ''))).map(([p]) => p);
-    expect(fetchers).toEqual(['../lib/analytics.ts']);
+    expect(fetchers).toEqual(['../lib/analytics.ts', '../lib/communityStats.ts']);
     const umamiFiles = sources.filter(([, c]) => /umami\.is/.test(c)).map(([p]) => p);
     expect(umamiFiles).toEqual(['../lib/analytics.ts']);
     expect(UMAMI_ENDPOINT).toBe('https://gateway.umami.is/api/send');

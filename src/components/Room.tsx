@@ -806,6 +806,7 @@ function GameArea({ room, state }: { room: RoomHandle; state: RoomState }) {
           players={game.players}
           online={online}
           isHost={isHost}
+          shareStats
           now={now}
           send={(action: unknown) => dispatch({ type: 'game', action })}
         />

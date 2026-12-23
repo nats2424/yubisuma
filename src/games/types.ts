@@ -13,6 +13,8 @@ export type GameViewProps<S, A> = {
   players: GamePlayer[];
   online: Set<string>;
   isHost: boolean;
+  // 本物の部屋（Room.tsx）だけが true。おためし部屋（CPU）の結果を匿名集計に混ぜないための印。省略は false
+  shareStats?: boolean;
   send: (action: A) => void;
   // ルーム共通時計（ホスト基準）の現在時刻
   now: () => number;

@@ -1,11 +1,33 @@
+import { useEffect, useRef, useState } from 'react';
 import { Countdown, Panel, Spectating, nameOf } from '../../components/ui';
 import type { GameViewProps } from '../types';
+import { communityStatsEnabled, getMajorityStats, reportMajority } from '../../lib/communityStats';
+import { reportFor, sharePercent, type TopicStat } from './community';
 import { type Choice, type MajorityAction, type MajorityState } from './logic';
 
-export default function MajorityView({ state: s, me, players, send, now }: GameViewProps<MajorityState, MajorityAction>) {
+export default function MajorityView({ state: s, me, players, send, now, isHost, shareStats }: GameViewProps<MajorityState, MajorityAction>) {
   const q = s.questions[s.round - 1];
   const playing = s.order.includes(me);
   const mine = s.answers[me];
+  // みんなの傾向（匿名集計）。失敗・未設定・基準未満のときは何も出さず、遊びには影響しない
+  const [stats, setStats] = useState<Record<string, TopicStat>>({});
+  useEffect(() => {
+    if (!communityStatsEnabled()) return;
+    let alive = true;
+    void getMajorityStats(s.questions.map((x) => x.q)).then((r) => alive && setStats(r));
+    return () => {
+      alive = false;
+    };
+  }, [s.questions]);
+  // 報告はホスト端末だけが、ラウンドごとに 1 回（再描画・ホスト交代で二重に送らない）
+  const reported = useRef(new Set<number>());
+  useEffect(() => {
+    if (!shareStats || !isHost || s.phase !== 'reveal' || reported.current.has(s.round)) return;
+    reported.current.add(s.round);
+    const r = reportFor(s);
+    if (r) reportMajority(r);
+  }, [shareStats, isHost, s]);
+  const share = s.phase === 'reveal' ? sharePercent(stats[q.q] ?? { a: 0, b: 0, reports: 0 }) : null;
   const ranking = [...s.order].sort((a, b) => s.scores[b] - s.scores[a]);
 
   if (s.phase === 'over') {
@@ -66,6 +88,11 @@ export default function MajorityView({ state: s, me, players, send, now }: GameV
             );
           })}
         </div>
+        {share && (
+          <p className="hint">
+            SUKIMA で遊んだ人の傾向：{q.a} {share.a}% ／ {q.b} {share.b}%
+          </p>
+        )}
         {s.phase === 'answer' && (
           <p className="notice">
             回答 {Object.keys(s.answers).length}/{s.order.length}
