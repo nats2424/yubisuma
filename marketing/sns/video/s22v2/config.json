@@ -1,7 +1,7 @@
 {
   "output": "../final/S-2-2-otoshidama-v2.mp4",
   "fps": 30,
-  "scenes": { "title": 0, "options": 3, "result": 7, "comment": 9.5, "close": 13, "end": 14.1, "total": 15.6 },
+  "scenes": { "title": 0, "options": 3, "result": 7, "comment": 9.5, "close": 13, "invite": 14.1, "end": 16.4, "total": 17.9 },
   "countdown": [4.9, 5.6, 6.3],
   "revealAt": 7.55,
   "voiceSettings": { "speaker": 113, "speed": 1.2, "pauseScale": 0.5 },
@@ -11,6 +11,7 @@
     { "file": "voice/3-option-b.wav", "at": 3.95, "until": 4.9, "caption": "財布が痛い", "kana": "サイフガ'/イタ'イ" },
     { "file": "voice/4-result.wav", "at": 7.05, "until": 9.5, "caption": "デモでは3対1で「大人になった」", "kana": "デ'モデワ/サンタイイチ'デ、オトナニ'/ナ'ッタ" },
     { "file": "voice/5-comment.wav", "at": 9.55, "until": 13.05, "caption": "お年玉を渡す側になって、やっと大人になった気がしました", "kana": "オトシダマオ'/ワタスガワニ'/ナ'ッテ、ヤット'/オトナニ'/ナ'ッタ/キガ'/シマ'_シタ" },
-    { "file": "voice/6-close.wav", "at": 13.05, "until": 14.1, "caption": "あなたはどっち？", "kana": "アナ'タワ/ド'ッチ？" }
+    { "file": "voice/6-close.wav", "at": 13.05, "until": 14.1, "caption": "あなたはどっち？", "kana": "アナ'タワ/ド'ッチ？" },
+    { "file": "voice/7-invite.wav", "at": 14.15, "until": 16.4, "caption": "友達とURLひとつで遊べます", "kana": "トモダ_チト'/ユウアアルエル_ヒト'ツデ/アソベマ'_ス" }
   ]
 }

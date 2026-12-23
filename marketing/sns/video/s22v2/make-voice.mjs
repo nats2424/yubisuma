@@ -1,5 +1,6 @@
 // 声を VOICEVOX のエンジンから書き出す。文・読み・話速は config.json の voice / voiceSettings。
-// 使い方: VOICEVOX のアプリ（またはエンジン）を起動して  node make-voice.mjs
+// 使い方: VOICEVOX のアプリ（またはエンジン）を起動して  node make-voice.mjs [ファイル名の一部]
+//   名前の一部（例: 7-invite）を渡すと、その文だけ作る（確認済みのほかの声を変えないため）
 //   エンジンだけなら: docker run --rm -p 127.0.0.1:50021:50021 voicevox/voicevox_engine:cpu-latest
 import fs from 'node:fs';
 import path from 'node:path';
@@ -13,7 +14,7 @@ const post = async (p, body) => {
   if (!r.ok) throw new Error(`${p}: ${r.status} ${await r.text()}`);
   return r;
 };
-for (const v of cfg.voice) {
+for (const v of cfg.voice.filter((x) => x.file.includes(process.argv[2] ?? ''))) {
   const enc = encodeURIComponent;
   const q = await (await post(`/audio_query?speaker=${speaker}&text=${enc(v.caption)}`)).json();
   // 区切りとアクセントを kana で決める（自動の読みだと「あげる／側に」が切れて聞こえるため）

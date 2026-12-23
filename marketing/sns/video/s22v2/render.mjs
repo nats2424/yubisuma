@@ -1,4 +1,4 @@
-// S-2-2 台本 v2 の動画とフレームシートを作る。
+// S-2-2 台本 v2 の動画と、フレームシート（0.5 秒おき）・中央寄せの確認シート（各場面に中心線）を作る。
 // 使い方: node render.mjs <録画フォルダ（record.mjs の出力）>     声なし版: NO_VOICE=1 node render.mjs <録画フォルダ>
 // 声の差し替え：voice/ の wav を同じ名前で置き換えて（または config.json の voice[].file を直して）もう一度回すだけ。
 //   wav がないものは無音のまま作る。枠（until）をはみ出したら注意を出すので、at・until・scenes を直す。
@@ -68,5 +68,8 @@ const ass = '[Script Info]\nPlayResX: 1080\nPlayResY: 1920\n[V4+ Styles]\nFormat
   + Array.from({ length: Math.ceil(TOTAL * 2) }, (_, i) => `Dialogue: 0,${ts(i / 2)},${ts(i / 2 + 0.5)},S,${(i / 2).toFixed(1)}秒\n`).join('');
 fs.writeFileSync(path.join(tmp, 's.ass'), ass);
 ff(['-i', out, '-vf', `fps=2:round=up:start_time=0,ass=${path.join(tmp, 's.ass')}:fontsdir=${path.resolve(here, '../fonts')},scale=270:-1:flags=lanczos,tile=${COLS}x${rows}:padding=8:color=white`, '-frames:v', '1', out.replace('.mp4', '-frames.png')]);
+// ---- 中央寄せの確認シート：各場面の終わりぎわ（要素が出そろったコマ）に、画面の中心線（緑）を重ねる ----
+const ends = [scenes.options, scenes.result, scenes.comment, scenes.close, scenes.invite, scenes.end, TOTAL].map((e) => Math.round((e - 0.2) * fps));
+ff(['-i', out, '-vf', `select='${ends.map((f) => `eq(n,${f})`).join('+')}',drawbox=x=538:y=0:w=4:h=1920:color=lime:t=fill,drawbox=x=0:y=958:w=1080:h=4:color=lime:t=fill,scale=270:-1:flags=lanczos,tile=${ends.length}x1:padding=8:color=white`, '-fps_mode', 'vfr', '-frames:v', '1', out.replace('.mp4', '-center-check.png')]);
 fs.rmSync(tmp, { recursive: true, force: true });
 console.log(`できた: ${out}（${TOTAL} 秒・${(fs.statSync(out).size / 1048576).toFixed(1)}MB）`);
