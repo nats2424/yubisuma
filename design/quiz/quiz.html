@@ -34,26 +34,45 @@
   .menu { display: grid; grid-template-columns: auto auto; gap: 4px 20px; align-items: center; font-size: 24px; } .menu b { font-size: 38px; font-weight: 900; text-align: right; color: #d92c1e; line-height: 1.35; }
   .chat.big em { font-size: 18px; font-weight: 700; } .chat.big small { font-size: 20px; font-weight: 700; color: #1c1a17; } .chat.big span { font-size: 21px; font-weight: 700; }
   .v3 .poster.sale s { font-size: 38px; }
+  /* 第 4 版。図を主役にするため、枠いっぱいに描く */
+  .v4 .fig { padding: 0; overflow: hidden; } .v4 .q { padding: 4px 0 12px; } .v4 .opt { cursor: pointer; } .v4 .opt.picked { background: #ffd23f; }
+  .why { display: none; font-size: 18px; line-height: 1.5; margin-top: 16px; } .answer .why { display: block; }
   .scatter { display: grid; grid-template-columns: repeat(4, 62px); text-align: center; font-size: 40px; line-height: 58px; }
 </style>
 <body>
 <script src="questions.js"></script>
 <script src="questions-v3.js"></script>
+<script src="figures-v4-illusion.js"></script>
+<script src="figures-v4-world.js"></script>
+<script src="questions-v4.js"></script>
 <script>
-  // ?answer を付けると、正解の印と答え用の図で表示する。?set=v2 で第 2 版（何も付けなければ第 3 版）
+  // ?answer を付けると、正解の印と答え用の図で表示する。?set=v2 で第 2 版、?set=v4 で第 4 版（何も付けなければ第 3 版）
+  // 第 4 版は答えのボタンを押すと、その場で答えの図が動く
   const params = new URLSearchParams(location.search);
   const answer = params.has('answer');
   const v2 = params.get('set') === 'v2';
-  document.body.className = v2 ? '' : 'v3';
-  document.body.innerHTML = (v2 ? QUIZ : QUIZ_V3).map(({ id, q, fig, figAnswer, options, a }) => {
-    const shown = (answer && figAnswer) || fig;
+  const v4 = params.get('set') === 'v4';
+  document.body.className = v2 ? '' : v4 ? 'v4' : 'v3';
+  document.body.innerHTML = (v2 ? QUIZ : v4 ? QUIZ_V4 : QUIZ_V3).map(({ id, q, fig, figAnswer, options, a, why }) => {
+    const shown = v4 ? fig(answer ? 1 : 0) : (answer && figAnswer) || fig;
     return `
     <section class="card${answer ? ' answer' : ''}" id="${id}">
       <div class="q">${q}</div>
       ${shown ? `<div class="fig">${shown}</div>` : ''}
       ${options.map((o, i) => `<div class="opt${i === a ? ' ok' : ''}" style="${o.css ?? ''}">${o.t ?? o}</div>`).join('')}
+      ${v4 ? `<div class="why">${why}</div>` : ''}
     </section>`;
   }).join('');
+  if (v4 && !answer) document.body.addEventListener('click', (e) => {
+    const opt = e.target.closest('.opt'), card = e.target.closest('.card');
+    if (!opt || card.classList.contains('answer')) return;
+    const x = QUIZ_V4.find((y) => y.id === card.id), start = performance.now();
+    opt.classList.add('picked');
+    card.classList.add('answer');
+    card.querySelectorAll('.opt')[x.a].classList.add('ok');
+    const step = (now) => { const t = Math.min(1, Math.max(0.001, (now - start) / V4_MS)); card.querySelector('.fig').innerHTML = x.fig(t); if (t < 1) requestAnimationFrame(step); };
+    requestAnimationFrame(step);
+  });
 </script>
 </body>
 </html>
