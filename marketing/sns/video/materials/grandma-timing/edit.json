@@ -1,0 +1,177 @@
+{
+  "output": "../../final/S-grandma-timing.mp4",
+  "size": [
+    1080,
+    1920
+  ],
+  "aiBadge": true,
+  "endcard": true,
+  "captionY": 400,
+  "note": "※回数はシミュレーションに基づく目安。映像は再現（合成）です",
+  "clips": [
+    {
+      "src": "01-intro.mp4",
+      "start": 0,
+      "dur": 1.8,
+      "need": "スマホを持つおばあちゃんを\n孫・息子夫婦が囲む"
+    },
+    {
+      "kind": "game",
+      "src": "game-p031.mp4",
+      "popAt": 5.27,
+      "before": 0.6,
+      "after": 0.6,
+      "crop": "1080:1290:0:215",
+      "shadow": false
+    },
+    {
+      "kind": "game",
+      "src": "game-m012.mp4",
+      "popAt": 4.89,
+      "before": 0.6,
+      "after": 0.7,
+      "crop": "1080:1290:0:215",
+      "shadow": false
+    },
+    {
+      "src": "02-close.mp4",
+      "start": 0,
+      "dur": 1.7,
+      "need": "家族が「おしい！」と惜しがる"
+    },
+    {
+      "kind": "game",
+      "src": "game-p008.mp4",
+      "popAt": 5.09,
+      "before": 0.6,
+      "after": 0.7,
+      "crop": "1080:1290:0:215",
+      "shadow": false
+    },
+    {
+      "kind": "game",
+      "src": "game-m003.mp4",
+      "popAt": 4.97,
+      "before": 0.8,
+      "after": 0.9,
+      "crop": "1080:1290:0:215",
+      "shadow": false
+    },
+    {
+      "src": "03-retry.mp4",
+      "start": 0,
+      "dur": 6,
+      "need": "座り直すおばあちゃん\n母が背中をさする"
+    },
+    {
+      "kind": "game",
+      "src": "game-000.mp4",
+      "popAt": 5.01,
+      "before": 2.0,
+      "after": 1.2,
+      "crop": "1080:1290:0:215",
+      "shadow": false
+    },
+    {
+      "src": "04-joy.mp4",
+      "start": 0,
+      "dur": 3.8,
+      "need": "家族が総立ちで拍手\nおばあちゃんは照れ笑い・孫が抱きつく"
+    },
+    {
+      "src": "05-peek.mp4",
+      "start": 0,
+      "dur": 2,
+      "need": "家族でスマホを覗き込む"
+    },
+    {
+      "src": "06-handover.mp4",
+      "start": 0,
+      "dur": 6,
+      "need": "おばあちゃんが孫にスマホを渡す\n（次はあなたの番ね）"
+    }
+  ],
+  "captions": [
+    {
+      "text": "おばあちゃんが3秒ぴったりを\n出すには何回？",
+      "at": 0,
+      "dur": 3,
+      "pos": "top"
+    },
+    {
+      "text": "1回目　+0.31秒",
+      "at": 2.45,
+      "dur": 0.55
+    },
+    {
+      "text": "3秒ぴったり！（0.00秒だけが成功）",
+      "at": 3,
+      "dur": 6,
+      "pos": "top"
+    },
+    {
+      "text": "2回目　−0.12秒",
+      "at": 3.65,
+      "dur": 2.35
+    },
+    {
+      "text": "3回目　+0.08秒",
+      "at": 6.65,
+      "dur": 0.65
+    },
+    {
+      "text": "4回目　−0.03秒",
+      "at": 8.15,
+      "dur": 0.85
+    },
+    {
+      "text": "早送り　20回目…",
+      "at": 9,
+      "dur": 6,
+      "pos": "top"
+    },
+    {
+      "text": "反応の速さの差は、若い人と\n60歳前後で平均約0.02秒だけ",
+      "sub": "出典 Woodsほか 2015（研究の平均値）",
+      "at": 9,
+      "dur": 5,
+      "size": 80
+    },
+    {
+      "text": "44回目…",
+      "at": 15,
+      "dur": 2.05,
+      "pos": "top"
+    },
+    {
+      "text": "44回目、0.00秒",
+      "at": 17.05,
+      "dur": 4.95,
+      "pos": "top"
+    },
+    {
+      "text": "計算上の目安：約44回\n（31〜61回）",
+      "at": 22,
+      "dur": 2,
+      "pos": "top"
+    },
+    {
+      "text": "0.00秒が出る確率は1回あたり約1.6%。\n半数の人は44回目までに出る計算です",
+      "sub": "シミュレーションに基づく目安",
+      "at": 22,
+      "dur": 2,
+      "reveal": 0.7,
+      "size": 50
+    },
+    {
+      "text": "あなたは、何回でできる？",
+      "at": 24,
+      "dur": 3.5
+    },
+    {
+      "text": "3秒ぴったり！ SUKIMA\nURLを送るだけ・登録なし",
+      "at": 27.5,
+      "dur": 2.5
+    }
+  ]
+}
