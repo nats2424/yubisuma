@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="ja">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>クイズ大会の試作（見た目の確認用）</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@500;700;900&display=block" rel="stylesheet">
+<style>
+  /* 色と線は src/styles.css のトークン（ライト）に合わせる */
+  * { box-sizing: border-box; margin: 0; }
+  body { background: #fff; color: #1c1a17; font-family: 'Noto Sans JP', sans-serif; font-weight: 700; }
+  svg { display: block; } svg text { font-family: inherit; font-weight: 700; fill: #1c1a17; }
+  .card { width: 360px; padding: 16px; background: #fff4e0; }
+  .q { font-size: 23px; line-height: 1.45; font-weight: 900; text-align: center; padding: 10px 0 14px; }
+  .q .huge { font-size: 33px; } .q .tiny { font-size: 10px; font-weight: 500; color: #5d564c; }
+  .fig { display: flex; justify-content: center; background: #fff; border: 2.5px solid #1c1a17; border-radius: 12px; padding: 12px 8px; margin-bottom: 16px; }
+  .opt { display: flex; align-items: center; justify-content: center; min-height: 54px; margin-top: 12px; font-size: 21px; background: #fff; border: 2.5px solid #1c1a17; border-radius: 14px; box-shadow: 3px 3px 0 #1c1a17; }
+  .answer .opt { opacity: .3; } .answer .opt.ok { opacity: 1; outline: 5px solid #1f9d57; outline-offset: 2px; }
+  .cal { display: grid; grid-template-columns: repeat(7, 40px); text-align: center; line-height: 29px; font-size: 16px; font-weight: 500; }
+  .cal b { font-size: 13px; border-bottom: 2px solid #1c1a17; }
+  .poster { width: 100%; text-align: center; line-height: 1.25; display: grid; gap: 2px; }
+  .poster b { font-size: 26px; } .poster strong { font-size: 58px; font-weight: 900; color: #d92c1e; }
+  .poster small { font-size: 9px; font-weight: 500; color: #5d564c; } .poster s { font-size: 22px; }
+  .poster.sale { background: #ffd23f; padding: 8px 0; }
+  .lift { display: grid; grid-template-columns: 48px 48px; gap: 9px 22px; } .lift span { height: 42px; line-height: 38px; text-align: center; font-size: 20px; border: 2.5px solid #1c1a17; border-radius: 50%; width: 42px; }
+  .note { font-size: 24px; line-height: 1.6; padding: 6px 0; }
+  .trees { display: grid; grid-template-columns: repeat(4, 58px); text-align: center; font-size: 38px; line-height: 54px; } .trees .hit { background: #ffd23f; border-radius: 10px; }
+  .chat { width: 100%; padding: 0 8px; font-weight: 500; } .chat em { display: block; text-align: center; font-size: 12px; font-style: normal; }
+  .chat p { display: flex; align-items: end; gap: 6px; margin-top: 10px; } .chat .me { justify-content: end; } .chat span { background: #ffecc9; padding: 8px 14px; border-radius: 16px; font-size: 18px; } .chat .me span { background: #bfe8c9; } .chat small { font-size: 11px; color: #5d564c; }
+  .ticket { transform: rotate(180deg); width: 190px; border: 2.5px dashed #1c1a17; text-align: center; padding: 8px; display: grid; background: #ffecc9; } .ticket b { font-size: 84px; line-height: 1.15; font-weight: 700; } .ticket small { font-size: 10px; font-weight: 500; } 
+  .dots div { display: flex; } .dots i { width: 15px; height: 14px; line-height: 14px; font-style: normal; font-size: 13px; text-align: center; }
+  .tally { display: grid; grid-template-columns: 70px auto; align-items: center; font-size: 20px; gap: 2px 14px; } .tally b { font-size: 42px; line-height: 1.3; letter-spacing: 6px; font-weight: 500; }
+  .sign { display: grid; grid-template-columns: 110px 130px; align-items: center; background: #1f6f45; color: #fff; padding: 8px 20px; border-radius: 8px; font-size: 20px; } .sign b { font-size: 40px; line-height: 1.25; text-align: right; font-weight: 900; } .sign small { display: inline-block; width: 26px; text-align: left; font-size: 11px; font-weight: 500; padding-left: 3px; }
+  /* 第 3 版。小さい字は手がかりに使わないので、読ませる字はどれも 18px 以上にする */
+  .menu { display: grid; grid-template-columns: auto auto; gap: 4px 20px; align-items: center; font-size: 24px; } .menu b { font-size: 38px; font-weight: 900; text-align: right; color: #d92c1e; line-height: 1.35; }
+  .chat.big em { font-size: 18px; font-weight: 700; } .chat.big small { font-size: 20px; font-weight: 700; color: #1c1a17; } .chat.big span { font-size: 21px; font-weight: 700; }
+  .v3 .poster.sale s { font-size: 38px; }
+  /* 第 4 版。図を主役にするため、枠いっぱいに描く */
+  .v4 .fig { padding: 0; overflow: hidden; } .v4 .q { padding: 4px 0 12px; } .v4 .opt { cursor: pointer; } .v4 .opt.picked { background: #ffd23f; }
+  .why { display: none; font-size: 18px; line-height: 1.5; margin-top: 16px; } .answer .why { display: block; }
+  .scatter { display: grid; grid-template-columns: repeat(4, 62px); text-align: center; font-size: 40px; line-height: 58px; }
+</style>
+<body>
+<script src="questions.js"></script>
+<script src="questions-v3.js"></script>
+<script src="figures-v4-illusion.js"></script>
+<script src="figures-v4-world.js"></script>
+<script src="questions-v4.js"></script>
+<script>
+  // ?answer を付けると、正解の印と答え用の図で表示する。?set=v2 で第 2 版、?set=v4 で第 4 版（何も付けなければ第 3 版）
+  // 第 4 版は答えのボタンを押すと、その場で答えの図が動く
+  const params = new URLSearchParams(location.search);
+  const answer = params.has('answer');
+  const v2 = params.get('set') === 'v2';
+  const v4 = params.get('set') === 'v4';
+  document.body.className = v2 ? '' : v4 ? 'v4' : 'v3';
+  document.body.innerHTML = (v2 ? QUIZ : v4 ? QUIZ_V4 : QUIZ_V3).map(({ id, q, fig, figAnswer, options, a, why }) => {
+    const shown = v4 ? fig(answer ? 1 : 0) : (answer && figAnswer) || fig;
+    return `
+    <section class="card${answer ? ' answer' : ''}" id="${id}">
+      <div class="q">${q}</div>
+      ${shown ? `<div class="fig">${shown}</div>` : ''}
+      ${options.map((o, i) => `<div class="opt${i === a ? ' ok' : ''}" style="${o.css ?? ''}">${o.t ?? o}</div>`).join('')}
+      ${v4 ? `<div class="why">${why}</div>` : ''}
+    </section>`;
+  }).join('');
+  if (v4 && !answer) document.body.addEventListener('click', (e) => {
+    const opt = e.target.closest('.opt'), card = e.target.closest('.card');
+    if (!opt || card.classList.contains('answer')) return;
+    const x = QUIZ_V4.find((y) => y.id === card.id), start = performance.now();
+    opt.classList.add('picked');
+    card.classList.add('answer');
+    card.querySelectorAll('.opt')[x.a].classList.add('ok');
+    const step = (now) => { const t = Math.min(1, Math.max(0.001, (now - start) / V4_MS)); card.querySelector('.fig').innerHTML = x.fig(t); if (t < 1) requestAnimationFrame(step); };
+    requestAnimationFrame(step);
+  });
+</script>
+</body>
+</html>
