@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="ja">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>クイズ大会の試作（第 5 版）</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@500;700;900&display=block" rel="stylesheet">
+<style>
+  /* 色と線は src/styles.css のトークン（ライト）に合わせる */
+  * { box-sizing: border-box; margin: 0; }
+  body { background: #fff; color: #1c1a17; font-family: 'Noto Sans JP', sans-serif; font-weight: 700; }
+  svg { display: block; } svg text { font-family: inherit; font-weight: 700; }
+  .card { width: 360px; padding: 16px; background: #fff4e0; }
+  .q { font-size: 23px; line-height: 1.45; font-weight: 900; text-align: center; padding: 10px 0 14px; }
+  .fig { display: flex; justify-content: center; background: #fff; border: 2.5px solid #1c1a17; border-radius: 12px; padding: 12px 8px; margin-bottom: 16px; }
+  .opt { display: block; width: 100%; min-height: 54px; margin-top: 12px; font: inherit; font-size: 21px; color: inherit; background: #fff; border: 2.5px solid #1c1a17; border-radius: 14px; box-shadow: 3px 3px 0 #1c1a17; cursor: pointer; }
+  .answer .opt { opacity: .4; } .answer .opt.picked { opacity: 1; background: #ffd23f; } .answer .opt.ok { opacity: 1; outline: 5px solid #1f9d57; outline-offset: 2px; }
+  .why { display: none; font-size: 18px; line-height: 1.5; margin-top: 16px; } .answer .why { display: block; }
+</style>
+<body>
+<script src="questions-v5.js"></script>
+<script>
+  // ブラウザで開くと、選択肢を押して 1 問ずつ遊べる。データは自分たちで書いた固定の文だけなので innerHTML で組み立てる
+  document.body.innerHTML = QUIZ_V5.map(({ id, q, fig, options, a, why }) => `
+    <section class="card" id="${id}">
+      <div class="q">${q}</div>
+      ${fig ? `<div class="fig">${fig}</div>` : ''}
+      ${options.map((o, i) => `<button class="opt${i === a ? ' ok' : ''}">${o}</button>`).join('')}
+      <div class="why">${why}</div>
+    </section>`).join('');
+  document.body.addEventListener('click', (e) => {
+    const opt = e.target.closest('.opt'), card = e.target.closest('.card');
+    if (!opt || card.classList.contains('answer')) return;
+    opt.classList.add('picked');
+    card.classList.add('answer');
+  });
+</script>
+</body>
+</html>
