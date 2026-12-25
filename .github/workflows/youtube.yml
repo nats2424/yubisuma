@@ -1,0 +1,73 @@
+# YouTube への投稿。投稿の内容は marketing/sns/youtube/posts/<名前>.json
+# main に新しい JSON が入るか、手で実行すると動く。
+# 鍵は Environment「youtube」にだけ置き、PO が承認するまで使えないようにする。
+name: YouTube 投稿
+
+on:
+  push:
+    branches: [main]
+    paths: ['marketing/sns/youtube/posts/*.json']
+  workflow_dispatch:
+    inputs:
+      name:
+        description: 投稿の名前（posts/ の JSON のファイル名から .json を除いたもの）
+        required: true
+        default: test-unlisted
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    # 承認する前に PO が中身を読めるよう、鍵なしで検証と一覧表示だけをする
+    runs-on: ubuntu-latest
+    outputs:
+      names: ${{ steps.pick.outputs.names }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - id: pick
+        env:
+          EVENT: ${{ github.event_name }}
+          INPUT_NAME: ${{ inputs.name }}
+          BEFORE: ${{ github.event.before }}
+        run: |
+          set -euo pipefail
+          if [ "$EVENT" = workflow_dispatch ]; then
+            [[ "$INPUT_NAME" =~ ^[a-z0-9][a-z0-9-]*$ ]] || { echo '::error::名前は英小文字・数字・ハイフンだけ'; exit 1; }
+            names="$INPUT_NAME"
+          else
+            # 新しく足された JSON だけを出す（文字を直しただけで 2 本目が出ないように）。test- は手で実行する
+            files=$(git diff --no-renames --diff-filter=A --name-only "$BEFORE" "$GITHUB_SHA" -- 'marketing/sns/youtube/posts/*.json')
+            names=""
+            while IFS= read -r f; do
+              n=$(basename "$f" .json)
+              [[ -z "$f" || "$n" == test-* ]] && continue
+              [[ "$n" =~ ^[a-z0-9][a-z0-9-]*$ ]] || { echo '::error::名前は英小文字・数字・ハイフンだけ'; exit 1; }
+              names="$names $n"
+            done <<< "$files"
+            names="${names# }"
+          fi
+          echo "names=$names" >> "$GITHUB_OUTPUT"
+      - if: steps.pick.outputs.names != ''
+        env:
+          NAMES: ${{ steps.pick.outputs.names }}
+        run: node marketing/sns/youtube/upload.mjs check $NAMES
+
+  upload:
+    needs: check
+    if: needs.check.outputs.names != '' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment: youtube # Required reviewers に PO を入れる。承認されるまでここで止まる
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - env:
+          NAMES: ${{ needs.check.outputs.names }}
+          YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}
+          YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
+          YT_REFRESH_TOKEN: ${{ secrets.YT_REFRESH_TOKEN }}
+        run: node marketing/sns/youtube/upload.mjs upload $NAMES
