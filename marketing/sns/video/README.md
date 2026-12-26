@@ -131,4 +131,4 @@ node edit.mjs materials/granny-01/edit.json
 
 - 素材が短いと以降のテロップがずれるので、`edit.mjs` が注意を出す。使い始めの秒は `clips` の `start` で変える。
 - ゲーム画面は `record-timing.mjs` で撮り直せる（`npm run dev -- --port 5173` を動かしてから）。アプリの画面は書き換えず、狙った誤差が出た回だけを残す。自動操作の再現なので、「何回目で出た」の実測ではない。
-- `edit.mjs` に足した設定：`need`（素材待ち）・`note`（常時の注記）・`captions` の `pos`・`sub`・`reveal`・`size`・ゲーム画面の `shadow`・`endcardCenter`（エンドカードの中央寄せ）。説明は `edit.mjs` の先頭。
+- `edit.mjs` に足した設定：`need`（素材待ち）・`note`（常時の注記）・`captions` の `pos`・`sub`・`reveal`・`size`・`subSize`・ゲーム画面の `shadow`・`endcardCenter`（エンドカードの中央寄せ）。説明は `edit.mjs` の先頭。

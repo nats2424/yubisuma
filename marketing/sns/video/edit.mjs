@@ -16,7 +16,7 @@
 //             割れる瞬間を見せてから切るので、次の clip が「割れた → 反応」の因果になるよう並べる。
 //             crop: "w:h:x:y"（録画の余白を落とす）、scale: 画面幅に対する枠の幅の割合（既定 0.74）。shadow: false で影なし（録画の余白が地の色と同じとき）。無音（音は付けない）
 //  captions   [{ text, at, dur }]  at は本編（エンドカード前）の秒。1 画面 1 行（\n で 2 行まで）。中央下・白文字・黒縁取り・背景色なし
-//             任意 pos:"top"（上に置く。既定は下）、sub（下に小さく添える 1 行。出典など）、reveal（2 行目を出すまでの秒）、size（文字の大きさ。1080 基準。省くと自動）
+//             任意 pos:"top"（上に置く。既定は下）、sub（下に小さく添える 1 行。出典など）、subSize（sub の文字の大きさ。既定 42。変えても主テロップの位置は動かない）、reveal（2 行目を出すまでの秒）、size（文字の大きさ。1080 基準。省くと自動）
 //  note       本編のあいだ、テロップの下に小さく出し続ける注記（例：シミュレーション・合成の断り）
 //  通常クリップの need  素材がまだ無いときの説明文。src が無ければ「素材待ち」の仮画面で尺だけ埋め、
 //             出力名に -DO-NOT-POST を付け、画面にも「仮・公開不可」を出す（仮の動画を誤って投稿しないため）。src が届けば自動で本番の書き出しになる
@@ -151,8 +151,12 @@ for (const [i, c] of (cfg.captions ?? []).entries()) {
   const size = c.size ?? Math.min(68, Math.floor(900 / Math.max(...lines.map(vis)))); // 長い文は縮めて、画面の幅に収める
   // 2 行目は場所を取ったまま透明にしておき、reveal 秒で出す（出た瞬間に 1 行目が動かないように）
   const reveal = c.reveal ? `{\\alpha&HFF&\\t(${Math.round(c.reveal * 1000)},${Math.round(c.reveal * 1000) + 1},\\alpha&H00&)}` : '';
-  const sub = c.sub ? `\\N{\\alpha&H00&\\fs42\\bord5}${c.sub}` : '';
-  ass += `Dialogue: 1,${ts(c.at)},${ts(c.at + c.dur)},,${c.pos === 'top' ? 'Top' : 'Cap'},0,0,0,,{\\fs${size}}${lines.join(`\\N${reveal}`)}${sub}\n`;
+  // 縁取りも文字に合わせて細くする（太いままだと小さい漢字がつぶれる）
+  const subSize = c.subSize ?? 42;
+  const sub = c.sub ? `\\N{\\alpha&H00&\\fs${subSize}\\bord${+(5 * subSize / 42).toFixed(1)}}${c.sub}` : '';
+  // 下のテロップは下端でそろえるので、sub を縮めた分だけ下の余白を足して、主テロップを元の高さに保つ（0 はスタイルの既定値を使う意味）
+  const mv = c.sub && c.pos !== 'top' && subSize !== 42 ? capY + 42 - subSize : 0;
+  ass += `Dialogue: 1,${ts(c.at)},${ts(c.at + c.dur)},,${c.pos === 'top' ? 'Top' : 'Cap'},0,0,${mv},,{\\fs${size}}${lines.join(`\\N${reveal}`)}${sub}\n`;
 }
 if (cfg.note) ass += `Dialogue: 1,${ts(0)},${ts(MAIN)},,Note,0,0,0,,${cfg.note}\n`;
 let at = 0;
