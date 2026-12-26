@@ -40,6 +40,14 @@ const ICONS: Record<string, ReactNode> = {
       <path {...ln} d="M24 8 L28 18 L39 15 L31 24 L39 33 L28 30 L24 40 L20 30 L9 33 L17 24 L9 15 L20 18 Z" fill="#fff" />
     </>
   ),
+  quiz: (
+    <>
+      <Disc fill="#ff9cc2" />
+      <path {...ln} d="M12 11 H36 V33 H27 L21 40 V33 H12 Z" fill="#fff" />
+      <path {...ln} d="M20 18.5 C20 14.5 28 14.5 28 18.5 C28 21.5 24 21.5 24 24.5" fill="none" />
+      <circle cx="24" cy="29" r="1.9" fill={INK} />
+    </>
+  ),
   daifugo: (
     <>
       <Disc fill="#4a74f5" />

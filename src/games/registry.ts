@@ -4,6 +4,8 @@ import * as daifugo from './daifugo/logic';
 import DaifugoView from './daifugo/View';
 import * as majority from './majority/logic';
 import MajorityView from './majority/View';
+import * as quiz from './quiz/logic';
+import QuizView from './quiz/View';
 import * as reaction from './reaction/logic';
 import * as rush from './rush/logic';
 import RushView from './rush/View';
@@ -127,6 +129,38 @@ export const GAME_LIST: GameDef[] = [
     schedule: rush.schedule,
     isOver: rush.isOver,
     View: RushView,
+  },
+  {
+    id: 'quiz',
+    name: 'クイズ大会',
+    emoji: '❓',
+    tagline: '思いこみを裏切る、意地悪な3択。ひっかかるのは誰だ',
+    oneLiner: 'ひっかからずに、正しい答えを選ぼう',
+    rules: [
+      '3択の意地悪クイズが10問（または5問）出ます。知識はいりません。思いこみにご用心。',
+      `1問${quiz.ANSWER_MS / 1000}秒。答えは1回だけで、あとから変えられません。全員が答えたらすぐ答え合わせ。`,
+      '正解が多い人の勝ち。同じ数なら、正解した問題に速く答えた人が上になります。',
+    ],
+    minPlayers: 2,
+    maxPlayers: 10,
+    minutes: '約2〜4分',
+    category: 'quick',
+    options: [
+      {
+        key: 'rounds',
+        label: '問題数',
+        choices: [
+          { value: 5, label: '5問' },
+          { value: 10, label: '10問' },
+        ],
+        default: quiz.ROUNDS,
+      },
+    ],
+    init: quiz.init,
+    reduce: quiz.reduce,
+    schedule: quiz.schedule,
+    isOver: quiz.isOver,
+    View: QuizView,
   },
   {
     id: 'daifugo',
