@@ -11,7 +11,7 @@ const here = path.dirname(fileURLToPath(import.meta.url));
 const FFMPEG = process.env.FFMPEG ?? '/tmp/tools/node_modules/ffmpeg-static/ffmpeg';
 const FPS = 30;
 // 長さは materials/grandma-timing/edit.json の dur 以上にする（余りは使われない）
-const LEN = { '01-intro': 3, '02-close': 1.7, '03-retry': 10, '04-joy': 3.8, '05-peek': 9.5, '06-handover': 5 };
+const LEN = { '01-intro': 3, '02-close': 1.7, '03-retry': 11.6, '04-joy': 3.8, '05-peek': 9.5, '06-handover': 5 };
 const out = path.resolve(process.argv[2] ?? path.join(here, '../materials/grandma-timing'));
 const names = process.argv.length > 3 ? process.argv.slice(3) : Object.keys(LEN);
 fs.mkdirSync(out, { recursive: true });

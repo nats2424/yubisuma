@@ -202,8 +202,8 @@ node edit.mjs materials/granny-01/edit.json
 
 台本と確定テロップは `../research/2026-12-grandma-timing.md`（§4・§8）。設定は `materials/grandma-timing/edit.json`。
 
-- **完成品**：`final/S-grandma-timing.mp4`（40.8 秒・ナレーションと効果音つき）、1 秒おきのフレームシート、スマホ幅のシート、声の間の比較（`-audio.png`）。**PO の確認待ち・未投稿**。
-- **概要欄の文案**：`../packs/2026-12-26-grandma-timing.md`（出典・AI の断り・声のクレジットはここ）。
+- **完成品**：`final/S-grandma-timing.mp4`（42.5 秒・ナレーションと効果音つき）、1 秒おきのフレームシート、スマホ幅のシート（テロップごと）。**PO の確認待ち・未投稿**。
+- **動画の芯・概要欄の文案**：`../packs/2026-12-26-grandma-timing.md`（芯と台本の点検表、出典・AI の断り・声のクレジットはここ）。
 - **声**：VOICEVOX:あんこもん（ノーマル）。S-2-2 と同じ声。
 - **人物の 6 本はイラスト**：AI 動画の生成が週の上限に達し、既存の動画にも人物の映像がなかったため、`illust-grandma/scene.html`（SVG）をコードで描いて作った（2026-12-25）。`node illust-grandma/render.mjs` で 6 本を作り直せる。写真のような AI 映像ではない。
 - **AI 映像への差し替え**：下の名前で `materials/grandma-timing/` に上書きして `node edit.mjs materials/grandma-timing/edit.json` を回す。設定は直さなくてよい。ファイルがないと「素材待ち」の仮画面になり、出力名に `DO-NOT-POST` が付く。
@@ -212,9 +212,9 @@ node edit.mjs materials/granny-01/edit.json
 | --- | --- | --- |
 | `01-intro.mp4` | 2.9 秒 | スマホを持つおばあちゃんを、孫・息子夫婦が囲む |
 | `02-close.mp4` | 1.5 秒 | 家族が「おしい！」と惜しがる |
-| `03-retry.mp4` | 9.3 秒 | 座り直すおばあちゃん。母が背中をさする（下にテロップ①） |
+| `03-retry.mp4` | 11.3 秒 | 座り直すおばあちゃん。母が背中をさする（下にテロップ①） |
 | `04-joy.mp4` | 2.3 秒 | 家族が総立ちで拍手。おばあちゃんは照れ笑い、孫が抱きつく |
-| `05-peek.mp4` | 8.6 秒 | 家族でスマホを覗き込む（下にテロップ②） |
+| `05-peek.mp4` | 8.3 秒 | 家族でスマホを覗き込む（下にテロップ②） |
 | `06-handover.mp4` | 3.7 秒 | おばあちゃんが孫にスマホを渡す |
 
 - 素材が短いと以降のテロップがずれるので、`edit.mjs` が注意を出す。使い始めの秒は `clips` の `start` で変える。
