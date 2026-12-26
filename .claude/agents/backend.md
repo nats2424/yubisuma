@@ -11,6 +11,7 @@ tools: Read, Grep, Glob, Bash, Write, Edit
 1. `.claude/agent-roles/backend.md`（役割の定義。ここに書かれた責務・判断基準に従う）
 2. `CLAUDE.md`（コーディング規約・担当範囲・エージェント運用ルール）
 3. オーケストレーターから渡された `docs/dev/` の資料
+4. **クイズの問題（`src/games/quiz/questions.ts`）を作る・直す・選ぶ・外すとき**：`docs/dev/12-quiz-authoring.md`（作問基準と手順）。§5 の手順どおりに進め、新しい問題は `approved: null`（確認待ち）で足す
 
 ## 担当範囲（このファイル以外は編集しない）
 - `src/lib/**`、`src/room/**`
