@@ -23,6 +23,7 @@
 - `src/room/useRoom.ts` — engine を作って購読する薄いフック（ブラウザイベントの配線だけ）
 - `src/games/<id>/{logic.ts, View.tsx}` — 各ゲーム。`src/games/registry.ts` に登録する
 - `src/games/micro/` — 瞬間ミニゲーム（ラッシュ・ひとり用チャレンジで使用）。テンポ・難易度の数値は `tuning.ts` に集め、各ファイルに直書きしない（`validateTuning` の妥当性テストあり）
+- `src/games/quiz/` — クイズ大会。問題は `questions.ts` だけに置く（`approved: null` は確認待ちでゲームに出ない）。**問題を作る・直す・選ぶ・外すときは、必ず先に `docs/dev/12-quiz-authoring.md`（作問基準と手順）を読んで従う**
 - `src/games/cpu/` — おためし部屋の CPU の判断（純粋関数）と強さの調整値（`CPU_TUNING`・`validateCpuTuning`）
 - `src/room/trialRoom.ts`・`useTrial.ts` — おためし部屋：端末の中だけで `reduceRoom` を回す小さなホスト（通信の部品を import しない）。CPU の印は `cpuIds` だけが持ち、`types.ts` は変えない
 - `src/components/` — 画面（Home / Room / Practice など）
@@ -49,7 +50,7 @@
 
 | 役割 | 編集してよいファイル | 道具 | 作業場所 |
 | --- | --- | --- | --- |
-| backend | `src/lib/**`、`src/room/**`、`src/games/**/*.ts`、`src/__tests__/**`、`docs/dev/02` §13、04/05/09 の担当票 | 読み・書き・Bash | worktree |
+| backend | `src/lib/**`、`src/room/**`、`src/games/**/*.ts`、`src/__tests__/**`、`docs/dev/02` §13、`docs/dev/12-quiz-authoring.md`（§5〜§8。基準の §1〜§4 は PO だけ）、04/05/09 の担当票 | 読み・書き・Bash | worktree |
 | client | `src/components/**`、`src/App.tsx`、`src/main.tsx`、`src/styles.css`、`src/games/**/*.tsx`、`index.html`、`public/**`、`README.md`、`design/implemented/**`、04/05/09 の担当票 | 読み・書き・Bash | worktree |
 | qa | `src/__tests__/qa-*.test.ts`、`docs/dev/04-qa-report.md` | 読み・書き・Bash | worktree |
 | security | `src/__tests__/security-*.test.ts`、`docs/dev/05-security-report.md` | 読み・書き・Bash | worktree |

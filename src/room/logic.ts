@@ -206,7 +206,8 @@ export const reduceRoom = (
       if (gamePlayers.length < def.minPlayers || gamePlayers.length > def.maxPlayers) return state;
       let gameState: unknown;
       try {
-        gameState = def.init(gamePlayers, now, resolveOptions(def, state.gameOptions?.[def.id]));
+        const prev = state.game?.id === def.id ? state.game.state : undefined;
+        gameState = def.init(gamePlayers, now, resolveOptions(def, state.gameOptions?.[def.id]), prev);
       } catch {
         // ゲーム側の不具合でルーム全体を止めない
         return state;
