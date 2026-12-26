@@ -55,6 +55,8 @@ export interface GameDef<S = any, A = any> {
   minPlayers: number;
   maxPlayers: number;
   minutes: string;
+  // 始める前に知っておくと慌てない数字（「10問・1問15秒」など）。トップ・ロビーに出す。設定で変わるので関数にする
+  pace?: (options: GameOptions) => string;
   category: GameCategory;
   options?: GameOption[];
   // prev は「もう一度」のときの、同じゲームの直前の状態（なければ undefined）。同じ問題を続けて出さないなどに使う。

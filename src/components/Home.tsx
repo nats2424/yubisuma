@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { goRoom } from '../App';
 import { CATEGORIES, gamesIn } from '../games/registry';
-import { CATEGORY_INFO } from '../games/types';
+import { CATEGORY_INFO, resolveOptions } from '../games/types';
 import { generateRoomCode, getSavedName, NAME_MAX, normalizeRoomCode, ROOM_CODE_LENGTH, saveName } from '../lib/identity';
 import { markJoinByCode } from '../lib/analytics';
 import { recordingConfig, isRecordingMode } from '../lib/recording';
@@ -160,6 +160,7 @@ export default function Home() {
                     <p className="meta">
                       {g.minPlayers === g.maxPlayers ? g.minPlayers : `${g.minPlayers}〜${g.maxPlayers}`}人 · {g.minutes}
                     </p>
+                    {g.pace && <p className="meta pace">{g.pace(resolveOptions(g, undefined))}</p>}
                   </div>
                 </li>
               ))}

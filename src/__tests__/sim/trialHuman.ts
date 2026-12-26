@@ -4,6 +4,7 @@
 // ファイル名が *.test.ts ではないので、vitest のテストとしては実行されない。
 import { cpuKey } from '../../games/cpu';
 import { random } from '../../games/random';
+import type { QuizState } from '../../games/quiz/logic';
 import type { ReactionState } from '../../games/reaction/logic';
 import type { RushState } from '../../games/rush/logic';
 import type { CpuTuning } from '../../games/cpu/tuning';
@@ -41,6 +42,12 @@ const decideHuman = (gameId: TrialGameId, state: unknown, model: HumanModel, now
     if (random() < m.missRate) return null;
     const ms = Math.round(m.centerMs * (1 + m.spread * (random() * 2 - 1)));
     return { at: now + ms, action: { type: 'tap', ms } };
+  }
+  if (gameId === 'quiz') {
+    const s = state as QuizState;
+    if (s.phase === 'reveal') return { at: now + 4000, action: { type: 'next', round: s.round } };
+    const q = s.questions[s.round - 1];
+    return { at: now + 5000, action: { type: 'answer', round: s.round, choice: random() < 0.5 ? q.answer : q.trap, ms: 5000 } };
   }
   const s = state as RushState;
   const success = random() < model.rush.successAt(s.stage);

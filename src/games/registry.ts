@@ -144,6 +144,7 @@ export const GAME_LIST: GameDef[] = [
     minPlayers: 2,
     maxPlayers: 10,
     minutes: '約2〜4分',
+    pace: (o) => `${o.rounds}問・1問${quiz.ANSWER_MS / 1000}秒`,
     category: 'quick',
     options: [
       {

@@ -772,6 +772,38 @@ input:focus {
   color: var(--text);
 }
 
+/* 始める前に知っておくと慌てない数字（問題数・1 問の秒数）。ロビーではひと言ルールの下に札で出す */
+.pace-chip {
+  align-self: flex-start;
+  width: fit-content;
+  margin: 0;
+  padding: 3px 12px;
+  font-size: 15px;
+  font-weight: 900;
+  color: var(--text);
+  background: var(--surface-2);
+  border: var(--stroke) solid var(--line);
+  border-radius: 999px;
+}
+
+/* 「接続できませんでした」の画面。次にすることを順番に見せる */
+.failed-steps {
+  margin: 0;
+  padding-left: 1.5em;
+  text-align: left;
+  font-size: 15px;
+  line-height: 1.6;
+}
+
+.failed-steps li + li {
+  margin-top: 6px;
+}
+
+.failed-trial {
+  width: 100%;
+  text-align: left;
+}
+
 .game-icon,
 .game-icon-fallback {
   flex: none;
@@ -3835,6 +3867,37 @@ button.card {
 }
 .trial-games .game-option {
   padding: 14px 8px;
+}
+/* 奇数個のときは、最後の 1 つを横いっぱいにして空きを作らない */
+.trial-games .game-option:last-child:nth-child(odd) {
+  grid-column: 1 / -1;
+}
+
+/* クイズの名前の並び。おためしでは CPU の札で名前が長くなるので、「・」でつながず 1 人ずつ折り返す */
+.trial .quiz-names {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 10px;
+  max-width: 100%;
+  vertical-align: middle;
+}
+.trial .quiz-names-sep {
+  display: none;
+}
+.trial .quiz-pick-names .quiz-names {
+  justify-content: flex-end;
+}
+.trial .quiz-award-main .quiz-names {
+  justify-content: center;
+}
+.trial .quiz-reveal .pn {
+  gap: 4px;
+}
+.trial .quiz-reveal .cpu-tag {
+  font-size: 10px;
+  line-height: 16px;
+  padding: 0 4px 0 5px;
 }
 
 /* 結果画面の「次の行動」：大きな一言 → 主ボタン → 補足の 1 行 → もう一度・別のゲーム */
