@@ -5,14 +5,17 @@
 // 芯は投稿パックだけに書く。設定には場所だけを持たせる（2 か所に書くと食い違うため）。
 //   "pack": "../../../packs/2026-12-26-grandma-timing.md"
 //   "pack": "../../../packs/week-03.md#S-3-1"   1 つのパックに動画が何本もあるとき。見出しに「動画の芯」と「S-3-1」の両方が入った節を読む
-// ここで分かるのは、書いてあるかどうかだけ。中身の良し悪しと、台本が芯に沿っているかは、人が読んで確かめる（README「動画の芯」）。
+// 「もちのレビュー」が OK でないときも止まる。ゲームによってターゲットが変わるので、芯が合っているかを人が確かめてから作るため（PO、2026-12-26）。
+// ここで分かるのは、書いてあるかどうかと OK の記入だけ。中身の良し悪しと、台本が芯に沿っているかは、人が読んで確かめる（README「動画の芯」）。
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-export const CORE_ITEMS = ['人', '興味', '刺激の仕方', '狙う行動', '一つのメッセージ'];
+export const CORE_ITEMS = ['ゲームと遊ぶ場面', '人', '興味', '刺激の仕方', '狙う行動', '一つのメッセージ'];
 
-/** 芯を { 項目: 中身 } で返す。足りなければ理由を書いて投げる */
+const REVIEW = 'もちのレビュー';
+
+/** 芯を { 項目: 中身 } で返す。足りないか、レビューが済んでいなければ理由を書いて投げる */
 export function readCore(cfgPath) {
   const { pack } = JSON.parse(fs.readFileSync(cfgPath, 'utf8'));
   const how = 'README「動画の芯」の表を投稿パックに書いてから、制作に入る';
@@ -30,10 +33,11 @@ export function readCore(cfgPath) {
   // 「（例：…）」や「未定」は、ひな形のまま・決めていない印なので、書けていない扱いにする
   const missing = CORE_ITEMS.filter((k) => !rows.get(k) || /^(（|未定|TBD|…|-+$)/.test(rows.get(k)));
   if (missing.length) throw new Error(`芯の「${missing.join('」「')}」が書けていない: ${full}。${how}`);
+  if (!/^OK/.test(rows.get(REVIEW) ?? '')) throw new Error(`芯の「${REVIEW}」が OK になっていない: ${full}。もちのレビューを受けてから、制作に入る（core-review.md）`);
   return Object.fromEntries(CORE_ITEMS.map((k) => [k, rows.get(k)]));
 }
 
-/** 芯がなければ、ここで終わる */
+/** 芯がないか、レビューが済んでいなければ、ここで終わる */
 export function requireCore(cfgPath) {
   try { return readCore(cfgPath); } catch (e) { console.error(`エラー: ${e.message}`); process.exit(1); }
 }
