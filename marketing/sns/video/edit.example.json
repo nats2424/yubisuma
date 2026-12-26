@@ -1,4 +1,5 @@
 {
+  "pack": "../packs/YYYY-MM-DD-name.md",
   "output": "final/example.mp4",
   "size": [720, 1280],
   "aiBadge": true,
