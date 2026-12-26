@@ -139,16 +139,17 @@ const SCENES = {
     const rub = wave(t, 0.8) * 46, py = 1068 - up * 40 + settle * 0.6;
     const R = lerp2([gx + 86, py + 46 - press * 8], [gx + 134, gy + 40], fix); // 眼鏡のつるに触れる。目は隠さない
     const ring = tapping && tp < 0.4 ? `<circle cx="${gx}" cy="${py - 30}" r="${95 + tp * 210}" fill="none" stroke="#ff5b3a" stroke-width="${14 * (1 - tp / 0.4)}"/>` : '';
-    return cam(1.02 + t * 0.012, wall('#ffd9c2')
-      + person({ who: 'son', x: 130, y: 640, s: 0.8, tilt: 5 + wave(t, 0.4) * 3, look: [0.9, 0.7], eyes: blink(t, 0.9, 3.4), mouth: 'hmm', brow: 'worry' })
-      + person({ who: 'mother', x: 868, y: 735, s: 1.12, tilt: -7 + wave(t, 0.4) * 2, look: [-1, 0.4], eyes: blink(t, 1.4, 3.1, 4.8), brow: 'up' })
+    // 声が長いので、「意外と差はないんです」で一段寄って止め絵に見せない。中心を机の高さに置き、テロップの下地（こたつ）を動かさない
+    return cam(1.02 + t * 0.006 + 0.1 * ease(t, 8.1, 8.6), wall('#ffd9c2')
+      + person({ who: 'son', x: 130, y: 640, s: 0.8, tilt: 5 + wave(t, 0.4) * 3, look: [0.9, 0.7], eyes: blink(t, 0.9, 3.4, 6.2, 8.9), mouth: 'hmm', brow: 'worry' })
+      + person({ who: 'mother', x: 868, y: 735, s: 1.12, tilt: -7 + wave(t, 0.4) * 2, look: [-1, 0.4], eyes: blink(t, 1.4, 3.1, 4.8, 7.4), brow: 'up' })
       + ring
-      + person({ who: 'grandma', x: gx, y: gy, s: 1.3, tilt: fix * -2, look: [0, lerp(0.7, 0.1, fix)], eyes: fix > 0.6 ? 'closed' : blink(t, 0.9, 4.4), mouth: 'firm', brow: t > 2.2 ? 'strong' : 'calm', glint, L: [gx - 86, py + 46], R: fix > 0.02 ? undefined : R, bend: 44, drop: 40 })
+      + person({ who: 'grandma', x: gx, y: gy, s: 1.3, tilt: fix * -2, look: [0, lerp(0.7, 0.1, fix)], eyes: fix > 0.6 ? 'closed' : blink(t, 0.9, 4.4, 7), mouth: 'firm', brow: t > 2.2 ? 'strong' : 'calm', glint, L: [gx - 86, py + 46], R: fix > 0.02 ? undefined : R, bend: 44, drop: 40 })
       + phone(gx, py + press * 6, 0, 1.12) + thumb(gx - 76, py + 36) + (fix > 0.02 ? '' : thumb(gx + 74, py + 36 - press * 10))
       + (fix > 0.02 ? `<g transform="translate(${gx} ${gy}) scale(1.3)">${arm({ who: 'grandma', x: gx, y: gy, s: 1.3 }, 1, R, 90, 60)}</g>` : '')
       // 母の腕はおばあちゃんの背中側へ回し、肩の後ろを上下にさする
       + `<g transform="translate(868 735) scale(1.12)">${arm({ who: 'mother', x: 868, y: 735, s: 1.12 }, -1, [gx + 172, gy + 285 + rub], -10, 40)}</g>`
-      + kotatsu() + mikan(150, 1190));
+      + kotatsu() + mikan(150, 1190), 540, 1190);
   },
   // 総立ちで拍手。孫が抱きつき、おばあちゃんは照れ笑い
   '04-joy': (t) => {
@@ -173,12 +174,13 @@ const SCENES = {
   // 顔を寄せて、スマホを覗き込む
   '05-peek': (t) => {
     const k = back(t, 0, 0.5), nod = Math.max(0, wave(t, 0.9, -0.1)) * 16;
-    return cam(1 + t * 0.015, wall('#bfe8d6', false)
-      + person({ who: 'son', x: lerp(150, 268, k), y: 660 + nod, s: 1.06, tilt: 9 * k, look: [0.7, 1], eyes: blink(t, 1.2, 2.4), mouth: 'firm' })
-      + person({ who: 'mother', x: lerp(950, 812, k), y: 655, s: 1.02, tilt: lerp(-4, -13, ease(t, 0.7, 1.2)), look: [-0.7, 1], eyes: blink(t, 0.9, 2.1), mouth: 'hmm', brow: 'worry' })
+    // 「半数の人は〜」で一段寄る（中心は上と同じく机の高さ）
+    return cam(1 + t * 0.006 + 0.1 * ease(t, 5.1, 5.6), wall('#bfe8d6', false)
+      + person({ who: 'son', x: lerp(150, 268, k), y: 660 + nod, s: 1.06, tilt: 9 * k, look: [0.7, 1], eyes: blink(t, 1.2, 2.4, 4.7, 7.3), mouth: 'firm' })
+      + person({ who: 'mother', x: lerp(950, 812, k), y: 655, s: 1.02, tilt: lerp(-4, -13, ease(t, 0.7, 1.2)), look: [-0.7, 1], eyes: blink(t, 0.9, 2.1, 5.9, 8.1), mouth: 'hmm', brow: 'worry' })
       + person({ who: 'kid', x: lerp(930, 800, k), y: 930, s: 0.94, tilt: -10 * k, look: [-0.9, 0.8], eyes: 'wide', mouth: 'oh', brow: 'up' })
-      + person({ who: 'grandma', x: 480, y: 850, s: 1.16, tilt: -2, look: [0.1, 0.9], eyes: blink(t, 1.6), L: [412, 1146], R: [558, 1146], bend: 46, drop: 40 })
-      + phone(485, 1104) + thumb(419, 1138) + thumb(551, 1138) + kotatsu(1205));
+      + person({ who: 'grandma', x: 480, y: 850, s: 1.16, tilt: -2, look: [0.1, 0.9], eyes: blink(t, 1.6, 4, 6.6), L: [412, 1146], R: [558, 1146], bend: 46, drop: 40 })
+      + phone(485, 1104) + thumb(419, 1138) + thumb(551, 1138) + kotatsu(1205), 540, 1210);
   },
   // おばあちゃんから孫へスマホを渡す。受け取った孫が構える
   '06-handover': (t) => {
