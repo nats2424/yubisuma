@@ -99,8 +99,8 @@ const thumb = (x, y) => `<circle cx="${x}" cy="${y}" r="27" fill="${SKIN}" ${st(
 const DOTS = `<pattern id="dots" width="56" height="56" patternUnits="userSpaceOnUse"><circle cx="28" cy="28" r="5" fill="${INK}" opacity=".08"/></pattern>`;
 const wall = (c, win = true) => `<rect x="-200" y="-200" width="1480" height="2320" fill="${c}"/><rect x="-200" y="-200" width="1480" height="2320" fill="url(#dots)"/>`
   + (win ? `<g ${st(10)}><rect x="330" y="455" width="420" height="330" rx="22" fill="#bfe3ff"/><path d="M330 700 q90 -60 190 -8 t230 -20 V763 a22 22 0 0 1 -22 22 H352 a22 22 0 0 1 -22 -22Z" fill="#fff"/><path d="M540 455 V785 M330 610 H750" fill="none"/></g>` : '');
-/** こたつ。テロップが載る下半分は柄を薄くして、字を読みやすくする */
-const kotatsu = (y = 1185) => `<path d="M-60 ${y + 40} H1140 V2100 H-60Z" fill="#3a5fd0" ${st(10)}/><g stroke="#4f74e6" stroke-width="16" fill="none">${[0, 1, 2, 3, 4, 5, 6, 7].map((i) => `<path d="M${-60 + i * 170} ${y + 60} V2100"/>`).join('')}${[1, 2, 3, 4].map((i) => `<path d="M-60 ${y + 60 + i * 165} H1140"/>`).join('')}</g>`
+/** こたつ。テロップが載る下半分は柄を薄くして、字を読みやすくする（線の色は、白文字とのコントラスト比 4.5:1 以上を保つ明るさまで） */
+const kotatsu = (y = 1185) => `<path d="M-60 ${y + 40} H1140 V2100 H-60Z" fill="#3a5fd0" ${st(10)}/><g stroke="#4669de" stroke-width="16" fill="none">${[0, 1, 2, 3, 4, 5, 6, 7].map((i) => `<path d="M${-60 + i * 170} ${y + 60} V2100"/>`).join('')}${[1, 2, 3, 4].map((i) => `<path d="M-60 ${y + 60 + i * 165} H1140"/>`).join('')}</g>`
   + `<rect x="-40" y="${y}" width="1160" height="58" rx="20" fill="#c98148" ${st(10)}/><path d="M10 ${y + 24} H400 M520 ${y + 32} H1040" stroke="#a8632f" stroke-width="6" stroke-linecap="round"/>`;
 const mikan = (x, y) => `<g transform="translate(${x} ${y})"><g fill="#ff9f2e" ${st(8)}><circle cx="-40" cy="-50" r="36"/><circle cx="38" cy="-50" r="36"/><circle cx="0" cy="-92" r="36"/></g><path d="M-6 -126 q8 -14 22 -12" fill="none" stroke="#1f9e6e" stroke-width="12" stroke-linecap="round"/><path d="M-92 -44 H92 Q80 4 40 4 H-40 Q-80 4 -92 -44Z" fill="#fff" ${st(9)}/></g>`;
 const rays = (a, b, t, cy = 860) => `<g transform="translate(540 ${cy}) rotate(${t * 8})">${Array.from({ length: 15 }, (_, i) => { const p = (d) => [1700 * Math.cos(d * Math.PI / 180), 1700 * Math.sin(d * Math.PI / 180)].map((v) => v.toFixed(1)).join(' '); return `<path d="M0 0 L${p(i * 24)} L${p(i * 24 + 12)}Z" fill="${b}"/>`; }).join('')}</g>`.replace('<g', `<rect width="1080" height="1920" x="0" y="0" fill="${a}"/><g`);
@@ -160,7 +160,8 @@ const SCENES = {
     const bits = Array.from({ length: 54 }, (_, i) => {
       // 紙吹雪：番号から位置を決める（乱数は使わない）
       const x = (i * 197) % 1080 + wave(t, 0.5, i * 0.13) * 30, y = ((i * 331) % 1500) + t * (260 + (i * 37) % 160) - 700 * (1 - k);
-      return `<rect x="-13" y="-8" width="26" height="16" rx="4" transform="translate(${x} ${y % 1700}) rotate(${i * 40 + t * 220})" fill="${['#ff5b3a', '#4a74f5', '#fff', '#1f9e6e', '#ff9cc4'][i % 5]}" ${st(4)}/>`;
+      // テロップの帯（y 390 より上）では消しておく。文字に重なると、その部分だけ読めなくなる
+      return `<rect opacity="${clamp((y % 1700 - 390) / 50)}" x="-13" y="-8" width="26" height="16" rx="4" transform="translate(${x} ${y % 1700}) rotate(${i * 40 + t * 220})" fill="${['#ff5b3a', '#4a74f5', '#fff', '#1f9e6e', '#ff9cc4'][i % 5]}" ${st(4)}/>`;
     }).join('');
     return cam(1 + 0.05 * k, rays('#ffd23f', '#ffc21a', t) + bits
       + person({ who: 'son', x: 215, y: sy, s: 1.04, tilt: 4 * wave(t, 1.25), eyes: 'happy', mouth: 'open', brow: 'up', L: [215 - cs, sy + 255], R: [215 + cs, sy + 255], bend: 90, drop: 90 })
