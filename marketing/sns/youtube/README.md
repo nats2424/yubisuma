@@ -20,7 +20,7 @@ JSON を 1 つ main に入れると、GitHub Actions（`.github/workflows/youtub
 
 - `video`：`marketing/sns/` から見たパス。名前に `DO-NOT-POST` が付いた動画は止まる
 - `publishAt`：公開日時。`+09:00` を必ず付ける。承認がこの時刻より後になると失敗する。省くと承認後すぐに公開する
-- `syntheticMedia`：合成音声や AI の絵を使ったら `true`（plan.md §2.5・§7.3）
+- `syntheticMedia`：合成音声や AI の絵・動画を使ったら `true`（plan.md §2.5・§7.3）。fal.ai の素材を使った動画は、先に `../video/README.md` の「ルート 3」の投稿前の確認を済ませる
 
 3. main に入ると、GitHub Actions が内容を確かめ、PO の承認待ちで止まる
 

@@ -150,6 +150,7 @@
 | D-90 | **X の返信を週 12 件・約 20 分で始めるか**（3 週目以降の PO の時間が上限ちょうどなので、TikTok を週 2 本に減らすか、返信を週 8 件にするか） | 週 8 件（約 13 分）から始め、効果を見て増やす | plan.md §11.4・§7.9、Issue #30 | ⏳ |
 | D-91 | **X Premium に加入するか**（費用・効果は要確認。記事は「前提級」と主張するが PATTO の実測はない） | 今は加入しない。自己紹介・型 1・4 の 15 本の数字がそろったら、数字つきで再提案（有料にする前に PO 承認。D-40 と同じ扱い） | plan.md §11.6、Issue #30 | ⏳ |
 | D-92 | **YouTube の投稿を自動化するか**（D-34 の「4 週間後に判断」を YouTube だけ前倒し） | GitHub Actions で投稿し、1 本ごとに PO が承認 | marketing/sns/youtube/README.md | ✅ GitHub Actions で行う（PO、2026-12-25）。ほかの SNS は D-34 のまま |
+| D-93 | **AI の実写風の動画素材を何で作るか・いくらまで使うか** | — | marketing/sns/video/README.md「ルート 3」、Issue #56 | ✅ fal.ai の API で作る。下書きは Veo 3.1 Lite、本番は Kling 3.0 Pro（どちらも音声なし）。最初に US$5 をチャージし、月 US$20 まで。台本・プロンプト・レビューはもち、生成の仕組みと編集は Claude、課金と公開の承認は PO（PO、2026-12-26）。Kling の fal.ai 経由の商用条件は未確認で、投稿前に確かめる |
 
 ## I. ブランドの最終案から（2026-11-22、`docs/strategy/brand/05-strategy-manager-final.md` のブランドシート）
 

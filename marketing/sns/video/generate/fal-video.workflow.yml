@@ -1,0 +1,98 @@
+# fal.ai で動画の素材を 1 本作る。設定は marketing/sns/video/generate/jobs/<名前>.json
+# お金がかかるので、手で実行したときだけ動く（push・Issue・@claude では動かない）。
+# 鍵は Environment「fal」にだけ置き、generate のジョブだけが読む。投稿はしない。
+name: 動画素材の生成（fal.ai）
+
+on:
+  workflow_dispatch:
+    inputs:
+      name:
+        description: 設定の名前（jobs/ の JSON のファイル名から .json を除いたもの）
+        required: true
+        default: example-draft
+      mode:
+        description: dry-run は見積もりだけ（0 円）。generate は生成する（課金あり）
+        type: choice
+        options: [dry-run, generate]
+        default: dry-run
+
+permissions:
+  contents: read
+
+concurrency:
+  group: fal-video # 同時に 2 本動かして、費用の確認が追いつかなくなるのを防ぐ
+  cancel-in-progress: false
+
+jobs:
+  check:
+    # 承認する前に PO が見積もりを読めるよう、鍵なしで検証と見積もりだけをする
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - env:
+          NAME: ${{ inputs.name }}
+        run: node marketing/sns/video/generate/generate.mjs check "$NAME"
+
+  generate:
+    needs: check
+    if: inputs.mode == 'generate' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    environment: fal # Required reviewers に PO を入れる。承認されるまでここで止まる
+    outputs:
+      generated: ${{ steps.run.outputs.generated }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - id: run
+        env:
+          NAME: ${{ inputs.name }}
+          FAL_KEY: ${{ secrets.FAL_KEY }}
+          OUT_DIR: ${{ runner.temp }}/fal
+        run: node marketing/sns/video/generate/generate.mjs run "$NAME"
+      - if: steps.run.outputs.generated == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: fal-video
+          path: ${{ runner.temp }}/fal
+          if-no-files-found: error
+
+  report:
+    # 書き込み権限を持つジョブには鍵を渡さない
+    needs: generate
+    if: needs.generate.outputs.generated == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: fal-video
+          path: marketing/sns/video
+      - env:
+          NAME: ${{ inputs.name }}
+          GH_TOKEN: ${{ github.token }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          set -euo pipefail
+          branch="fal/$NAME-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git switch -c "$branch"
+          git add marketing/sns/video/materials
+          git commit -m "Add generated clip: $NAME"
+          git push origin "$branch"
+          echo "ブランチ：$branch" >> "$GITHUB_STEP_SUMMARY"
+          body="fal.ai で作った素材です。まだ投稿していません。
+
+          - 設定：marketing/sns/video/generate/jobs/$NAME.json
+          - 見積もりとログ：$RUN_URL
+          - 使う前に、marketing/sns/video/README.md の「ルート 3」の投稿前の確認を済ませる"
+          # PR を作る許可がリポジトリの設定で切られていても、ブランチは残っているので失敗にしない
+          gh pr create --base main --head "$branch" --title "動画素材：$NAME" --body "$body" >> "$GITHUB_STEP_SUMMARY" \
+            || echo "PR は作れなかった。ここから手で作る：$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/compare/main...$branch" >> "$GITHUB_STEP_SUMMARY"

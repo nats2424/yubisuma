@@ -1,0 +1,6 @@
+{
+  "model": "veo3.1-lite",
+  "prompt": "Vertical realistic video. Close-up of a low wooden table in a cozy living room at night, warm lamp light, a hot pot gently steaming in the center. The hands of three adults rest around the table, waiting. No faces, no text, no logos, no visible phone screens. Slow push-in, natural handheld feel.",
+  "seconds": 4,
+  "output": "materials/example/example-draft.mp4"
+}

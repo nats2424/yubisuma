@@ -11,6 +11,7 @@ tools: Read, Grep, Glob, Bash, Write, Edit, WebSearch, WebFetch
 1. `.claude/agent-roles/sns-marketer.md`（役割の定義。ここに書かれた責務・判断基準に従う）
 2. `CLAUDE.md`（コーディング規約・担当範囲・エージェント運用ルール）
 3. `docs/dev/06-target.md`、`docs/dev/10-marketing-monetization.md`、`design/README.md`
+4. 動画を作るとき：`marketing/sns/video/README.md`（編集ルール・素材の作り方・fal.ai の費用と投稿前の確認）
 
 ## 担当範囲（このファイル以外は編集しない）
 - `marketing/sns/**`（投稿パック・動画・録画スクリプト・振り返り）

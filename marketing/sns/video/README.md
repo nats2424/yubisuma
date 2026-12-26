@@ -1,5 +1,7 @@
 # 動画の作り方（型 A：デモモードの自動録画＋字幕・第 2 版）
 
+> **AI 生成の実写風の素材を使うとき**は、下の「[ルート 3](#ルート-3falai-で実写風の素材を作るgenerate)」で素材を作り、「編集パイプライン」で仕上げる。生成の前（費用）と投稿の前（商用利用・AI 表示）に、それぞれ確認の表がある。
+
 Issue #19（2026-12-19）で、Issue #17 の初版を作り直した。AI（Claude）が GitHub Actions の中で実行した。
 
 | ファイル | 中身 |
@@ -91,7 +93,7 @@ Issue #26（2026-12-20）。AI 動画の素材・台本・レビューは「も�
 ### 素材の受け渡し
 
 - **置き場所**：`marketing/sns/video/materials/<企画名>/` に素材 mp4 を置く（例：`materials/granny-01/intro.mp4`）。設定 json は `materials/<企画名>/edit.json` に置いてよい（パスは json 基準）。ファイル名は半角英数とハイフン。
-- **素材の作り方**：縦 9:16 が望ましい（横長でも中央を切り出して使う）。720p 以上、30fps 前後、1 クリップ 3〜10 秒。
+- **素材の作り方**：AI で作るなら下の「ルート 3」（出力先が自動でこのフォルダになる）。縦 9:16 が望ましい（横長でも中央を切り出して使う）。720p 以上、30fps 前後、1 クリップ 3〜10 秒。
 - **容量の目安**：1 クリップ 10MB 以下、1 企画で 50MB 以下、リポジトリ全体で 200MB を超えない。大きい元素材は置かず、使う長さだけ書き出して置く。超えるときは Issue で相談する。
 - **完成品**：`marketing/sns/video/final/` に出す。公開の前に PO が確認する（`posted-log.md` に記録）。仮の動画は名前に `DO-NOT-POST` を付ける。
 - **もちが手元で回す**：
@@ -111,3 +113,92 @@ node edit.mjs materials/granny-01/edit.json
 - 合成の素材（テスト映像）で、通常クリップ→ゲーム→通常クリップ→エンドカード、テロップ・「AI生成」・注記消しを 720×1280 で確認した。
 - 1080×1920 の出力も、テスト映像で動くことを確認した。
 - 本物の AI 素材・本物のゲーム録画では未確認（テロップの位置・ゲーム枠の大きさは、実素材を見て調整する）。
+
+## ルート 3：fal.ai で実写風の素材を作る（`generate/`）
+
+Issue #56（2026-12-26、PO 決定。D-93）。設定 JSON を 1 つ書くと、GitHub Actions が fal.ai で mp4 を 1 本作り、**ブランチと PR で報告する。投稿はしない**。できた素材は `edit.mjs` で編集してから使う。
+
+**いまの状態（2026-12-26）**：鍵がまだ無いので、本物の fal.ai では一度も動かしていない（偽の応答を使ったテストだけ）。使い始めるには下の「最初の設定」が要る。
+
+| 担当 | やること |
+| --- | --- |
+| もち | 台本・プロンプト・できた素材のレビュー |
+| Claude | 設定 JSON・編集・仕組みの直し（鍵には触れない。生成の実行もできない） |
+| PO | チャージ・生成の承認・公開の承認 |
+
+### 手順
+
+1. `generate/jobs/<名前>.json` を作り、main に入れる（名前は英小文字・数字・ハイフン。見本は `generate/jobs/example-draft.json`）
+
+```json
+{
+  "model": "veo3.1-lite",
+  "prompt": "英語のプロンプト（2500 文字まで）",
+  "image": "materials/granny-01/ref.png",
+  "seconds": 6,
+  "output": "materials/granny-01/intro-draft.mp4"
+}
+```
+
+   - `image`（参照画像）は省ける。パスは `marketing/sns/video/` から。先に main に入れておく。Kling は画像の比率のまま出てくるので、**縦 9:16・720p 以上**の画像を使う
+   - リポジトリは公開なので、参照画像・プロンプト・できた動画は誰でも見られる。実在の人の写真は使わない。描いてはいけないものは `../plan.md` §2.2
+   - `output` がもうあると止まる（二重に払わないため）。作り直すときは `-v2` のように名前を変える
+2. 手元かドライランで見積もりを見る：`node marketing/sns/video/generate/generate.mjs check <名前>`（鍵は要らない。0 円）
+3. GitHub の Actions →「動画素材の生成（fal.ai）」→「Run workflow」。名前を入れ、`generate` を選ぶ（`dry-run` なら見積もりだけ）。main からだけ生成できる
+4. PO が「check」の見積もりを読み、「Review deployments」→ `fal` →「Approve and deploy」
+5. 素材の PR ができる。もちがレビューし、よければ main に入れて `edit.mjs` で編集する。`<名前>.gen.json` は生成の記録（モデル・秒数・見積もり）なので一緒に残す
+
+まず `veo3.1-lite` で構図と動きを決め、決まったものだけ `kling-v3-pro` で作る。
+
+### 費用の決まり（月 US$20 まで）
+
+| `model` | 用途 | 単価（音声なし） | 選べる秒数 | 1 本の例 |
+| --- | --- | --- | --- | --- |
+| `veo3.1-lite` | 下書き（720p） | US$0.03/秒 | 4・6・8 | 6 秒で US$0.18 |
+| `kling-v3-pro` | 本番 | US$0.112/秒 | 3〜10 | 5 秒で US$0.56、10 秒で US$1.12 |
+
+単価は 2026-12-26 に公式ページで確認した（[Veo 3.1 Lite](https://fal.ai/models/fal-ai/veo3.1/lite/llms.txt)・[Kling 3.0 Pro](https://fal.ai/models/fal-ai/kling-video/v3/pro/image-to-video/llms.txt)）。
+
+**仕組みで止めていること**：上の 2 モデル以外・1 回 10 秒を超える指定・音声ありは動かない。1 回の実行で作るのは 1 本だけ。見積もりは必ず生成の前にログに出る。失敗しても自動ではやり直さない。
+
+**人が守ること**（月の合計は、仕組みでは止まらない）：
+
+- [ ] **月のチャージの合計を US$20 までにする**。先払いなので、これが一番確実な上限になる。最初は US$5。自動でチャージする設定があれば切る
+- [ ] 生成の前に [fal.ai の Usage & Billing](https://fal.ai/dashboard/usage-billing) で今月の合計を見る。見積もりを足して US$20 を超えるなら、その月は作らない
+- [ ] 月の初めに公式ページの単価を見る。変わっていたら `generate/generate.mjs` の `MODELS` と上の表を直す（自動では更新されない）
+- [ ] 失敗したら、やり直す前に fal.ai の Dashboard の履歴を見る。動画ができていれば、もう一度払わずにそこから取れる。「report」だけ失敗したときは「Re-run failed jobs」でよい（生成はやり直されない）
+
+- チャージした分の期限は 365 日で、返金されない（[fal.ai の規約](https://fal.ai/terms)）
+
+### 投稿前の確認（商用利用・AI 表示）
+
+fal.ai の素材を使った動画は、**全部に印が付くまで投稿しない**。結果と確認日を投稿パックに書く。
+
+- [ ] **Kling を使った場合：fal.ai 経由の素材を商用利用してよいか【未確認】**。2026-12-26 に読んだ範囲では、文書によって書き方が違う
+  - fal.ai の[モデルのページ](https://fal.ai/models/fal-ai/kling-video/v3/pro/image-to-video)には「Commercial use」の印がある
+  - Kling の [API 有料サービスの規約](https://kling.ai/document-api/guides/protocols/paid-service.md) 6.4 は、商用利用を制限しないと書いている
+  - Kling の[一般の利用規約](https://kling.ai/docs/user-policy) 4.6 は、書面の許可なしの商用利用を禁じている
+  - fal.ai の規約は、他社のモデルに追加の条件が付くことがあると書いている。**fal.ai 経由だとどれが当てはまるかは、読んだだけでは分からなかった**。fal.ai のサポート（support@fal.ai）に聞き、回答をここに残す
+- [ ] Veo を使った場合：[モデルのページ](https://fal.ai/models/fal-ai/veo3.1/lite/image-to-video)に「Commercial use」の印が今もあるか（2026-12-26 はあった）
+- [ ] 規約が変わっていないか（使ったモデルと fal.ai。月に 1 回見れば足りる）
+- [ ] 実在の人物・ロゴ・店・作品に似たものや、崩れた手・文字が映っていないか（`../plan.md` §2.2）
+- [ ] 「AI生成」の表示が入っているか（`edit.mjs` の `aiBadge` は `true` のまま）
+- [ ] 各 SNS の AI ラベルを付けるか。YouTube の自動投稿なら `"syntheticMedia": true`
+- [ ] PO が公開を承認したか
+
+### 最初の設定（PO、1 回だけ）
+
+鍵の値はチャット・Issue・コードに**書かない**。
+
+1. `generate/fal-video.workflow.yml` の中身を、[`.github/workflows/fal-video.yml` を作る画面](https://github.com/nats2424/yubisuma/new/main?filename=.github/workflows/fal-video.yml)に全部貼って main に入れる（Claude はこの場所を変更できない）。以後はこちらが本物で、ひな形は消してよい
+2. Actions →「動画素材の生成（fal.ai）」→「Run workflow」を `dry-run` のまま実行し、見積もり（US$0.120）が出るのを確かめる
+3. fal.ai のアカウントを作り、US$5 をチャージする
+4. [fal.ai の Keys](https://fal.ai/dashboard/keys) で鍵を作る。権限は `API`（モデルを呼ぶだけの権限）
+5. GitHub の Settings → Environments → New environment で `fal` を作る
+   - Required reviewers に自分を入れる（「Prevent self-review」はオフ）
+   - Deployment branches は Selected branches で `main` だけ
+6. 同じ画面の Environment secrets に `FAL_KEY` を入れる。**リポジトリ全体の Secrets には入れない**（承認なしで、ほかのワークフローからも読めるようになるため）
+7. PR を自動で作らせるなら、Settings → Actions → General の「Allow GitHub Actions to create and approve pull requests」をオン（オフでもブランチは残り、PR を作るリンクが出る）
+8. 「Run workflow」で `example-draft` を `generate` で実行する（約 US$0.12）。PR に mp4 が届けば完了
+
+鍵が漏れたと思ったら、fal.ai の Keys でその鍵を消して作り直す。
