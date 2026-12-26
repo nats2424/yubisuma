@@ -9,10 +9,12 @@
 // 「0.00秒」「44回目」の読みとアクセントは自動だと崩れるので、kana で固定する。
 import fs from 'node:fs';
 import path from 'node:path';
+import { requireCore } from './core.mjs';
 
 const HOST = process.env.VOICEVOX ?? 'http://127.0.0.1:50021';
 const [cfgPath, ...only] = process.argv.slice(2);
 if (!cfgPath) { console.error('使い方: node voice.mjs <設定.json> [id …]'); process.exit(2); }
+requireCore(cfgPath); // 芯が決まる前に台本を読ませない
 const { voice } = JSON.parse(fs.readFileSync(cfgPath, 'utf8'));
 const dir = path.resolve(path.dirname(cfgPath), voice.dir ?? 'voice');
 fs.mkdirSync(dir, { recursive: true });

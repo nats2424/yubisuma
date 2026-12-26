@@ -3,6 +3,7 @@
 // 例:     node edit.mjs edit.example.json
 //
 // 設定 json（パスは json のあるフォルダからの相対）
+//  pack       投稿パックの場所（必須）。「動画の芯」が書けていなければ書き出さない（core.mjs）
 //  output     出力 mp4（既定 final/<json の名前>.mp4）
 //  size       [720,1280]（既定）または [1080,1920]。レイアウトは 1080×1920 を基準に比率で決める
 //  fps        既定 30
@@ -34,11 +35,13 @@ import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
+import { requireCore } from './core.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const repo = path.resolve(here, '../../..');
 const cfgPath = process.argv[2];
 if (!cfgPath) { console.error('使い方: node edit.mjs <設定.json> [出力.mp4]'); process.exit(2); }
+requireCore(cfgPath);
 const cfgDir = path.dirname(path.resolve(cfgPath));
 const cfg = JSON.parse(fs.readFileSync(cfgPath, 'utf8'));
 const fail = (m) => { console.error(`エラー: ${m}`); process.exit(1); };
