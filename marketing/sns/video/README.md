@@ -227,3 +227,22 @@ node edit.mjs materials/granny-01/edit.json
 - ゲーム画面は `record-timing.mjs` で撮り直せる（`npm run dev -- --port 5173` を動かしてから）。アプリの画面は書き換えず、狙った誤差が出た回だけを残す。自動操作の再現なので、「何回目で出た」の実測ではない。
 - 人物を AI 映像に差し替えると背景の色が変わるので、`tone` を選び直して `check-captions.mjs` で測り直す。
 - `edit.mjs` に足した設定：`need`（素材待ち）・`captions` の `pos`・`tone`・`emScale`・`reveal`・`size`・`voice`・`sfx`・ゲーム画面の `shadow`・`endcardCenter`（エンドカードの中央寄せ）。説明は `edit.mjs` の先頭。
+
+## 多数派ゲーム「大掃除、始めるのは？」A 案・B 案（Issue #59・12/29 投稿予定）
+
+- **完成品**：`final/S-majority-osoji-a.mp4`（4 人実演型・17.6 秒）、`final/S-majority-osoji-b.mp4`（予想型・21.1 秒）と、スマホ幅のコマ一覧（`-frames-390px.png`）。**承認待ち・未投稿**。
+- **芯・台本の点検・概要欄の文案**：`../packs/2026-12-29-majority-osoji.md`。設定は `materials/majority-osoji/edit-a.json`・`edit-b.json`。
+- **作り直す順**（`npm run dev -- --port 5173` と VOICEVOX を動かし、日本語フォント `fonts-noto-cjk` を入れてから）：
+
+```
+node record-majority.mjs                                  # 実際のゲームを 4 人分録画（together＝A 案、oneby＝B 案）
+node illust-majority/render.mjs                           # 人物のイラスト＋録画 → 各カットの mp4
+node voice.mjs materials/majority-osoji/edit-a.json       # b も同じ
+node edit.mjs materials/majority-osoji/edit-a.json
+node check-captions.mjs materials/majority-osoji/edit-a.json
+```
+
+- ゲーム画面は切り出しと拡大だけで、中には何も描き足していない。撮り直したら、`illust-majority/scene.html` の `SELECT`（選んだ印が画面に出た秒）と `edit-*.json` の `sfx` を合わせ直す。
+- お題は先に `src/games/majority/questions.ts` に入れる。`topic` が問題文と完全に一致しないと、別のお題が出る。
+- 声の「これが、多数派ゲーム」は、間を空けると「ラスハ」と聞こえやすい（音声認識で確認）。`kana` で「コレガ'/タスウハゲ'エム」とつなげて読ませる。
+- 2 行のテロップの下端は y 490 前後（`captionTopY: 190`）。スマホの枠は y 550 より下に置く。

@@ -1,0 +1,92 @@
+{
+  "together": {
+    "shown": [
+      "計画を立ててから\n1人\nミキ",
+      "気になった所から\n3人\nユウ、ケン、ハル"
+    ],
+    "pill": [
+      "多数派に+1pt"
+    ],
+    "score": [
+      "ユウ\n1pt",
+      "ケン\n1pt",
+      "ハル\n1pt",
+      "ミキ\n0pt"
+    ],
+    "players": [
+      {
+        "name": "ユウ",
+        "choice": "気になった所から",
+        "tapAt": 2.23,
+        "revealAt": 2.88,
+        "fps": 6.3
+      },
+      {
+        "name": "ミキ",
+        "choice": "計画を立ててから",
+        "tapAt": 2.19,
+        "revealAt": 2.88,
+        "fps": 4.7
+      },
+      {
+        "name": "ケン",
+        "choice": "気になった所から",
+        "tapAt": 2.38,
+        "revealAt": 2.88,
+        "fps": 3.5
+      },
+      {
+        "name": "ハル",
+        "choice": "気になった所から",
+        "tapAt": 2.57,
+        "revealAt": 2.87,
+        "fps": 2.9
+      }
+    ]
+  },
+  "oneby": {
+    "shown": [
+      "計画を立ててから\n1人\nミキ",
+      "気になった所から\n3人\nユウ、ケン、ハル"
+    ],
+    "pill": [
+      "多数派に+1pt"
+    ],
+    "score": [
+      "ユウ\n1pt",
+      "ケン\n1pt",
+      "ハル\n1pt",
+      "ミキ\n0pt"
+    ],
+    "players": [
+      {
+        "name": "ユウ",
+        "choice": "気になった所から",
+        "tapAt": 2.88,
+        "revealAt": 4.87,
+        "fps": 6.3
+      },
+      {
+        "name": "ミキ",
+        "choice": "計画を立ててから",
+        "tapAt": 2.13,
+        "revealAt": 4.87,
+        "fps": 4.7
+      },
+      {
+        "name": "ケン",
+        "choice": "気になった所から",
+        "tapAt": 3.67,
+        "revealAt": 4.87,
+        "fps": 3.7
+      },
+      {
+        "name": "ハル",
+        "choice": "気になった所から",
+        "tapAt": 4.84,
+        "revealAt": 4.87,
+        "fps": 2.9
+      }
+    ]
+  }
+}
