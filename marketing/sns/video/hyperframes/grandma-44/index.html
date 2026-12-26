@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="ja" data-composition-variables='[{"id":"note","type":"string","label":"下の注記","default":"※回数はシミュレーションに基づく目安。映像は再現（合成）です"}]'>
+<meta charset="utf-8">
+<title>約44回（検証動画 22〜25 秒の場面）</title>
+<!-- 検証動画（Issue #46）の「計算上の目安：約44回」の 3 秒を、HyperFrames で描き直した試作（Issue #55）。
+     文言と長さは現行版と同じ。変えたのは見せ方だけ：数字を大きくして数え上げ、「半数の人」を 10 人の顔で見せる。
+     使う動きは 3 種類：数字カウントアップ → ドンと縮む（答え） → 下から出る。
+     絵はすべて時刻 t から決まる（draw(t)）。HyperFrames が hf-seek で t を渡してくる。Date.now()・タイマー・乱数は使わない。
+     「AI生成」は edit.mjs が付けるので、ここには描かない -->
+<style>
+  @font-face { font-family: 'Dela Gothic One'; src: url('assets/fonts/DelaGothicOne-Regular.ttf'); }
+  body { margin: 0; background: #bfe8d6; }
+  #main { position: relative; width: 1080px; height: 1920px; overflow: hidden; }
+  #art, #text { position: absolute; inset: 0; }
+  svg { display: block; }
+  /* 編集ルールどおり、白文字＋黒縁取りだけ（背景の箱は付けない）。縁は文字の後ろに描いて、字の形を細らせない。
+     HTML の文字だと縁の角がとがって飛び出すので、角を丸められる SVG の文字で描く */
+  text { font-family: 'Dela Gothic One'; fill: #fff; stroke: #000; stroke-linejoin: round; paint-order: stroke fill; text-anchor: middle; }
+</style>
+<div id="main" data-composition-id="main" data-start="0" data-width="1080" data-height="1920" data-duration="3" data-fps="30" data-no-timeline>
+  <div id="art"></div>
+  <!-- 文字は x 120〜960・y 1590 までに収める（右端と下は投稿アプリのボタンが重なる） -->
+  <div id="text"><svg width="1080" height="1920" viewBox="0 0 1080 1920">
+    <text x="540" y="322" font-size="50" stroke-width="16">計算上の目安：</text>
+    <!-- 数え上げの間に「約」「回」が横へ動かないよう、3 つに分けて場所を決めておく -->
+    <g id="count" font-size="170" stroke-width="34"><text x="400" y="510" style="text-anchor:end">約</text><text id="num" x="540" y="510">44</text><text x="680" y="510" style="text-anchor:start">回</text></g>
+    <text id="range" x="540" y="590" font-size="50" stroke-width="16">（31〜61回）</text>
+    <text x="540" y="1454" font-size="44" stroke-width="14">0.00秒が出る確率は1回あたり約1.6%。</text>
+    <text id="line2" x="540" y="1508" font-size="44" stroke-width="14">半数の人は44回目までに出る計算です</text>
+    <text x="540" y="1549" font-size="29" stroke-width="9">シミュレーションに基づく目安</text>
+    <text id="note" x="540" y="1588" font-size="28" stroke-width="8"></text>
+  </svg></div>
+</div>
+<script src="assets/cast.js"></script>
+<script>
+  // 1 回あたり 1.6%（research/2026-12-grandma-timing.md §2.2 の採用値）。n 回目までに出る人の割合は 1 - (1 - P)^n で、44 回で半数になる
+  const P = 0.016, GOAL = 44, LAND = 0.7; // LAND：44 に着く秒。現行版で 2 行目が出る 0.7 秒に合わせ、読む時間を減らさない
+  const el = (id) => document.getElementById(id);
+  const svg = (inner) => `<svg width="1080" height="1920" viewBox="0 0 1080 1920"><defs>${DOTS}<clipPath id="face"><circle r="96"/></clipPath></defs>${inner}</svg>`;
+
+  /** 10 人の顔。n 回目までに出た人から順に、笑顔になって黄色く光る */
+  const crowd = (n, t) => Array.from({ length: 10 }, (_, i) => {
+    const need = Math.round(Math.log(1 - (i + 1) / 10) / Math.log(1 - P)); // i+1 人目（＝全体の (i+1)×10%）が出る回数
+    const on = n >= need;
+    // 光った時刻：count(t) = GOAL × t / LAND を逆に解く
+    const pop = on ? Math.exp(-(t - (need / GOAL) * LAND) * 9) * 0.35 : 0;
+    return `<g transform="translate(${540 + (i - 4.5) * 82} 1360) scale(${1 + pop})"><circle r="31" fill="${on ? '#ffd23f' : '#8fa3dc'}" ${st(7)}/>`
+      + (on ? `<path d="M-19 -4 q7 -11 14 0 M5 -4 q7 -11 14 0 M-15 10 q15 17 30 0" fill="none" ${st(6)}/>`
+        : `<circle cx="-12" cy="-4" r="4.5" fill="${INK}"/><circle cx="12" cy="-4" r="4.5" fill="${INK}"/><path d="M-9 14 h18" fill="none" ${st(6)}/>`) + '</g>';
+  }).join('');
+
+  const show = (id, opacity, transform = 'none') => { el(id).style.opacity = opacity; el(id).style.transform = transform; };
+
+  function draw(t) {
+    const n = Math.min(GOAL, Math.floor((t / LAND) * GOAL + 1e-6));
+    // 家族は大きな数字の下に収まるよう、机の高さ（y 1205）を基準に少し縮めて下げる（端に机の角が見えない大きさまで）
+    el('art').innerHTML = svg(`<g transform="translate(540 1262) scale(0.96) translate(-540 -1205)">${peek(t)}</g>${crowd(n, t)}`);
+    el('num').textContent = n;
+    // ドンと縮む：44 に着いた瞬間に大きく出て、0.2 秒で元の大きさに落ち着く。その後は動かさない（読む邪魔をしない）
+    const k = clamp((t - LAND) / 0.2);
+    const z = t < LAND ? 0.86 : 1 + 0.2 * (1 - k) ** 3;
+    show('count', 1, `translate(540px, 480px) scale(${z}) translate(-540px, -480px)`);
+    show('range', ease(t, LAND + 0.1, LAND + 0.25));
+    const up = ease(t, LAND, LAND + 0.2);
+    show('line2', up, `translateY(${(1 - up) * 16}px)`);
+  }
+
+  el('note').textContent = window.__hyperframes?.getVariables?.().note ?? '※回数はシミュレーションに基づく目安。映像は再現（合成）です';
+  draw(0);
+  window.addEventListener('hf-seek', (e) => draw(e.detail.time));
+</script>
+</html>

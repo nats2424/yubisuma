@@ -1,0 +1,7 @@
+{
+  "output": "../../final/S-grandma-44-hyperframes-DO-NOT-POST.mp4",
+  "size": [1080, 1920],
+  "aiBadge": true,
+  "endcard": false,
+  "clips": [{ "src": "out/44.mp4" }]
+}

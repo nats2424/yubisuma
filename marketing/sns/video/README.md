@@ -1,4 +1,18 @@
-# 動画の作り方（型 A：デモモードの自動録画＋字幕・第 2 版）
+# 動画の作り方
+
+## 作る前に：場面ごとに作り方を選ぶ（毎回ここから始める）
+
+台本ができたら、**場面ごとに**次の表で作り方を決め、台本か設定 json に書いてから作り始める。最後は、どの場面も `edit.mjs` で 1 本につなぐ。
+
+| その場面で見せるもの | 作り方 | 見る場所 |
+| --- | --- | --- |
+| 数字・割合・比較・手順など、**文字や図が主役** | コード描画（HyperFrames） | 「コード描画（HyperFrames）」 |
+| ゲームの画面・結果 | 本物の録画（作り絵で代用しない） | 「手順」「ゲーム画面の合成」 |
+| 人物の映像の上に、短いテロップを出すだけ | 素材 mp4 ＋ `edit.mjs` の `captions` | 「編集パイプライン」 |
+
+コード描画の場面があるときは、「コード描画のチェックリスト」を全部通してから、もちのレビューに出す。
+
+## 型 A：デモモードの自動録画＋字幕（第 2 版）
 
 Issue #19（2026-12-19）で、Issue #17 の初版を作り直した。AI（Claude）が GitHub Actions の中で実行した。
 
@@ -41,6 +55,69 @@ node compose.mjs /tmp/s22 S-2-2-draft-no-voice-DO-NOT-POST.mp4 s22.json
 - S-2-1 の締めのロビーを 2.4 秒に短縮し、ゆっくり寄せて動かした
 - S-2-2 は結果画面の静止をやめ、一言の枠（3.4 秒）の間も人と寄りを切り替える（`pieces` の `zoom` / `zx` / `zy`）
 - 効果音は `s21.json` の `sfx`（[出力の秒, 音量, 高さ]）。撮り直したら割れる時刻に合わせ直す
+
+## コード描画（HyperFrames）
+
+Issue #55（2026-12-26）で導入した。HTML で書いた場面を 1 コマずつ撮って mp4 にする道具で、できた mp4 は `edit.mjs` の素材になる。置き場所は `hyperframes/`。
+
+### 使い方
+
+```
+cd marketing/sns/video/hyperframes
+npm ci                                                 # 初回だけ。Node 22.19 以上
+node render.mjs grandma-44 grandma-44/out/44.mp4       # 場面を mp4 にする（3 秒の場面で 10 秒前後）
+node ../edit.mjs grandma-44/edit.json                  # 「AI生成」の表示・エンドカード・他の場面とつなぐ
+node compare.mjs 現行.mp4 22 試作.mp4 0 3 ../final/名前-compare-DO-NOT-POST   # 前の版と、同じ時刻のコマで見比べる
+```
+
+- **新しい場面**：`grandma-44/` を写して `index.html` の `draw(t)` を書き換える。長さは `data-duration`。他の動画に入れるときは、書き出した mp4 をその企画の `materials/<企画名>/` に置き、`edit.json` の `clips` の `src` に書く
+- **文字は場面の中に描く**ので、同じ文を `edit.json` の `captions` に重ねて書かない。「AI生成」は `edit.mjs` が付けるので、場面には描かない
+- **注記を `edit.json` 側で出すとき**は、`--variables '{"note":""}'` を付けて場面の注記を消す
+- `npx hyperframes render` を直接使わず、必ず `render.mjs` を通す（利用状況の送信を切る・ffmpeg の版を固定する・色を既存の素材に合わせる）
+- GitHub Actions でもそのまま動く。ワークフローの変更は要らない。描画用の Chrome は初回に自動で取ってくる
+
+### コード描画のチェックリスト
+
+| 確認 | 見方 |
+| --- | --- |
+| 数字と文言は、承認済みの台本・調査の値と同じか。図（人数・割合）も計算と合っているか | `research/` の該当ファイル |
+| 絵は時刻 `t` だけで決まるか（`Date.now()`・タイマー・`Math.random()` を使っていないか） | 2 回書き出して `md5sum` が同じ |
+| 白文字＋黒縁取り・背景の箱なし・Dela Gothic One か | 「編集ルール」 |
+| 動きは 1 場面 3 種類までか。止まってから読む時間が 2 秒以上あるか | フレームシート |
+| 文字は x 120〜960・y 1590 までか。28px 未満の文字がないか | 一度書き出してから `HYPERFRAMES_NO_TELEMETRY=1 npx hyperframes check grandma-44` |
+| 前の版があるなら、`compare.mjs` の png と mp4 を報告に付けたか | `final/` |
+| 試作・未承認の mp4 の名前に `DO-NOT-POST` が付いているか | `final/` |
+
+`check` は「下の端が投稿アプリの表示に重なる」という注意も出す。HyperFrames の基準は y 1248 までで、この README の基準（y 1590 まで）より厳しい。今は README の基準で作っている。
+
+### なぜ HyperFrames か（Remotion との比較・2026-12-26）
+
+同じ場面（検証動画の家族の絵・3 秒・1080×1920）を GitHub Actions の中で両方書き出して比べた。**絵の仕上がりは見分けがつかない。** 質を決めるのは道具ではなく場面の設計なので、手持ちの資産と条件で選んだ。
+
+| | HyperFrames 0.10.72 | Remotion 4.0.551 |
+| --- | --- | --- |
+| 今ある絵（`scene.html` の「秒を渡すと絵を描く」形） | 数行足せばそのまま動く | React の部品に包み、まとめ直す設定が要る |
+| ライセンス | Apache-2.0。人数・売上・本数の条件なし | 個人と 3 人以下の組織は無料（商用も可）。4 人以上の営利組織は有料（月 25 ドル/人〜、自動化は月 100 ドル〜） |
+| 書き出し（2 回目） | 5.7 秒 | 6.8 秒 |
+| 2 回書き出した結果 | 完全に一致。Chrome を替えても一致 | 同じ Chrome なら一致 |
+| 弱いところ | まだ 0.x で更新が速い。利用状況の送信が既定でオン | 組織が 4 人以上になると費用がかかる。5.0 でライセンスが少し変わる予告がある |
+
+- 出典：HyperFrames の [LICENSE](https://github.com/heygen-com/hyperframes/blob/main/LICENSE)、Remotion の [LICENSE.md](https://github.com/remotion-dev/remotion/blob/main/LICENSE.md) と [License FAQ](https://www.remotion.dev/docs/license/faq)
+- 今の私たちは Remotion も無料で使える条件に当てはまる見込み。HyperFrames が合わなくなったら、Remotion に替えられる
+- HyperFrames の例によく出てくる GSAP は、別の独自ライセンスなので使っていない（`hf-seek` で時刻を受け取って自分で描く）
+
+### 道具とスキルの入れ方（偽物への対策）
+
+- npm の `hyperframes` だけを使う（リポジトリは `github.com/heygen-com/hyperframes`）。版は `package.json` と `package-lock.json` で固定し、`npm ci` で入れる。上げるときは、`grandma-44` を書き出して絵が変わらないことを確かめる
+- **公式スキルは入れていない**。中身を読んだところ、利用状況を HyperFrames に送る手順やデスクトップアプリの案内が含まれ、私たちの編集ルールとも別の作法だったため。必要な決まりは、上のチェックリストに書いた
+- 入れることになった場合も、公式の `heygen-com/hyperframes`（Remotion なら `remotion-dev/skills`）以外からは入れない。まとめサイトや写しのリポジトリは使わない
+
+### 試作：検証動画の「約44回」の場面（Issue #55・未投稿）
+
+- 完成品：`final/S-grandma-44-hyperframes-DO-NOT-POST.mp4`。比較：`final/S-grandma-44-compare-DO-NOT-POST.png`（コマ）と `.mp4`（左右に並べて再生）
+- 現行版は Issue #46 の `S-grandma-timing.mp4`（ブランチ `claude/issue-46-20261226-0025`）の 22〜25 秒。**文言と長さは同じ**で、見せ方だけを変えた
+- 使った動き：数字カウントアップ（0→44）→ ドンと縮む（答え）→ 下から出る
+- 10 人の顔は、44 回目で 5 人が笑顔になる。1 回 1.6% の計算（`research/2026-12-grandma-timing.md` §2.2）から、何回目で何人目が変わるかを決めている
 
 ## 編集パイプライン（`edit.mjs`）：素材 mp4 ＋ 設定 → 投稿用 mp4
 

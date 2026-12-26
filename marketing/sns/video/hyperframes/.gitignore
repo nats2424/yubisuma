@@ -1,0 +1,6 @@
+# 書き出した場面。edit.mjs の素材になる。いつでも作り直せるのでコミットしない
+*/out/
+# render.mjs が ../fonts から写す（同じフォントを 2 つコミットしない）
+*/assets/fonts/
+# hyperframes check の記録
+.hyperframes/
