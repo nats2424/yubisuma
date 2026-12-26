@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Countdown, Panel, Spectating, nameOf } from '../../components/ui';
 import type { GamePlayer, GameViewProps } from '../types';
 import Figure from './Figure';
@@ -8,6 +8,8 @@ import type { Choice } from './questions';
 const CHOICES: readonly Choice[] = [0, 1, 2];
 // 問題が出てからこれより遅れて画面が開いたら、通信の遅れではなく再読み込み・再接続とみなす
 const LATE_MS = 2_000;
+// 押した答えがこの時間たってもホストの状態に載らなければ、届かなかったとみなして押し直せるようにする
+const RESEND_MS = 4_000;
 
 const oneLine = (q: string) => q.replace(/\n/g, '');
 const joinNames = (players: GamePlayer[], ids: readonly string[]) => ids.map((id) => nameOf(players, id)).join('・');
@@ -121,6 +123,13 @@ export default function QuizView({ state: s, me, players, send, now }: GameViewP
   const shownAt = useRef(0);
   // 押した瞬間に選んだ印を出す（ホストに届くのを待たない）。答えは 1 回だけなので、二度目のタップも止める
   const [picked, setPicked] = useState<{ round: number; choice: Choice } | null>(null);
+
+  // 切断中に押した答えは届かないことがある。二重に届いてもホストは最初の 1 つしか数えないので、押し直させて困らない
+  useEffect(() => {
+    if (!picked) return;
+    const id = setTimeout(() => setPicked(null), RESEND_MS);
+    return () => clearTimeout(id);
+  }, [picked]);
 
   // 問題が画面に出た瞬間を自分の端末の時計で記録する（通信の遅れで不利にならないように）。
   // 途中で開き直した場合だけは、読み直した分が短く数えられないよう、出題からの経過を足す

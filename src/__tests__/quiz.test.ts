@@ -77,7 +77,8 @@ describe('問題データ', () => {
     expect(bad({ hook: '' })).toHaveLength(1);
     expect(bad({ hook: '1行目\n2行目' })).toHaveLength(1);
     expect(bad({ trap: base.answer })).toHaveLength(1);
-    expect(bad({ q: 'あ'.repeat(61) })).toHaveLength(1);
+    expect(bad({ q: Array(5).fill('あ'.repeat(12)).join('\n') })).toHaveLength(1);
+    expect(bad({ q: 'あ'.repeat(15) })).toHaveLength(1);
     expect(bad({ options: ['同じ', '同じ', 'ちがう'] })).toHaveLength(1);
     expect(bad({ approved: 'OK' })).toHaveLength(1);
     expect(validateQuestions([base, base])).toHaveLength(1);
@@ -89,6 +90,9 @@ describe('問題データ', () => {
     for (const [name, text] of Object.entries({ claudeMd, backendAgent, questionsSource })) expect(text, name).toContain(GUIDE);
   });
 });
+
+// タイマーだけで最後まで進める
+const finish = (s: QuizState): QuizState => (isOver(s) ? s : finish(tick(s)));
 
 const noAdjacentPattern = (qs: QuizQuestion[]) => qs.every((q, i) => i === 0 || q.pattern !== qs[i - 1].pattern);
 const groupsUnique = (qs: QuizQuestion[]) => {
@@ -113,18 +117,25 @@ describe('出題の選び方', () => {
   it('「もう一度」の 2 回目の 10 問は、1 回目と 1 問も重ならない', () => {
     for (let seed = 0; seed < 300; seed++) {
       setRandomSource(rng(seed));
-      const first = init(P, 0, { rounds: 10 });
-      const second = init(P, 0, { rounds: 10 }, first);
+      const first = finish(init(P, 0, { rounds: 10 }));
+      const second = finish(init(P, 0, { rounds: 10 }, first));
       const before = first.questions.map((q) => q.id);
       expect(second.questions.filter((q) => before.includes(q.id))).toEqual([]);
       expect(groupsUnique(second.questions)).toBe(true);
       expect(second.seen).toHaveLength(20);
       // 3 回目からは足りない分だけ、古いほうから使う
-      const third = init(P, 0, { rounds: 10 }, second);
+      const third = finish(init(P, 0, { rounds: 10 }, second));
       expect(third.questions).toHaveLength(10);
       expect(groupsUnique(third.questions)).toBe(true);
       expect(new Set(third.seen).size).toBe(third.seen.length);
     }
+  });
+
+  it('途中でやり直したら、画面に出した問題だけを出題済みにする', () => {
+    let s = init(P, 0, { rounds: 10 });
+    expect(s.seen).toEqual([]);
+    for (let i = 0; i < 3; i++) s = tick(s); // 1 問目 → 答え合わせ → 2 問目
+    expect(init(P, 0, { rounds: 10 }, s).seen).toEqual(s.questions.slice(0, 2).map((q) => q.id));
   });
 
   it('どの問題も出る', () => {
@@ -137,7 +148,7 @@ describe('出題の選び方', () => {
     for (const prev of [null, 1, 'x', {}, { seen: 'x' }, { seen: [1, null, 'zz', '__proto__'] }]) {
       const s = init(P, 0, { rounds: 5 }, prev);
       expect(s.questions).toHaveLength(5);
-      expect(s.seen).toEqual(s.questions.map((q) => q.id));
+      expect(s.seen).toEqual([]);
     }
   });
 
@@ -274,13 +285,16 @@ describe('部屋の中で', () => {
   const ids = (r: ReturnType<typeof room>) => (r.game!.state as QuizState).questions.map((q) => q.id);
 
   it('「もう一度」では直前と同じ問題を出さない。別のゲームの状態は渡らない', () => {
-    const r = room();
-    const again = reduceRoom(r, { type: 'startGame', online: ['a', 'b'] }, 'a', START_GUARD_MS + 1, GAMES);
+    let r = room();
+    for (let t = schedule(r.game!.state as QuizState); t; t = schedule(r.game!.state as QuizState)) r = reduceRoom(r, { type: 'gameSystem', action: t.action }, 'a', t.at, GAMES);
+    const now = 1e6 + START_GUARD_MS;
+    const again = reduceRoom(r, { type: 'startGame', online: ['a', 'b'] }, 'a', now, GAMES);
     expect(ids(again).filter((id) => ids(r).includes(id))).toEqual([]);
-    let other = reduceRoom(again, { type: 'endGame' }, 'a', 9000, GAMES);
-    other = reduceRoom(other, { type: 'selectGame', gameId: 'rush' }, 'a', 9000, GAMES);
-    other = reduceRoom(other, { type: 'startGame', online: ['a', 'b'] }, 'a', 9000, GAMES);
-    expect(other.game?.id).toBe('rush');
+    // 動いているゲームと選んでいるゲームが食い違う状態（他端末から届きうる）では、前回の状態を渡さない
+    let got: unknown = 'none';
+    const spy = { ...GAMES, rush: { ...GAMES.rush, init: (...a: Parameters<typeof GAMES.rush.init>) => ((got = a[3]), GAMES.rush.init(...a)) } };
+    reduceRoom({ ...r, selectedGame: 'rush' }, { type: 'startGame', online: ['a', 'b'] }, 'a', now, spy);
+    expect(got).toBeUndefined();
   });
 
   it('10 人・10 問を最後まで遊んでも、状態は通信の上限の 4 分の 1 に収まる', () => {

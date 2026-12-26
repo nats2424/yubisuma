@@ -22,7 +22,8 @@ export type QuizState = {
   log: Record<string, Answer>[];
   // 解説を読み終えて「次へ」を押した人
   next: string[];
-  // この部屋で出した問題の番号（古い順）。「もう一度」で同じ問題を続けて出さないために引き継ぐ
+  // この部屋で実際に画面に出した問題の番号（古い順）。「もう一度」で同じ問題を続けて出さないために引き継ぐ。
+  // 途中でやり直したときに、まだ見ていない問題まで出題済みにしないよう、出すたびに足す
   seen: string[];
 };
 
@@ -110,25 +111,26 @@ const seenOf = (prev: unknown): string[] => {
 export const init = (players: GamePlayer[], now: number, options: GameOptions = {}, prev?: unknown): QuizState => {
   const rounds = Math.min(options.rounds ?? ROUNDS, playableQuestions().length);
   const before = seenOf(prev);
-  const questions = pickQuestions(rounds, before, recordingScript().topics);
-  const ids = questions.map((q) => q.id);
   const known = new Set(playableQuestions().map((q) => q.id));
   return {
     order: players.map((p) => p.id),
     rounds,
-    questions,
+    questions: pickQuestions(rounds, before, recordingScript().topics),
     round: 1,
     phase: 'ready',
     until: now + READY_MS,
     log: [],
     next: [],
-    seen: [...new Set(before)].filter((id) => known.has(id) && !ids.includes(id)).concat(ids),
+    seen: [...new Set(before)].filter((id) => known.has(id)),
   };
 };
 
 export const answersOf = (s: QuizState, round = s.round): Record<string, Answer> => s.log[round - 1] ?? {};
 
-const ask = (s: QuizState, round: number, now: number): QuizState => ({ ...s, round, phase: 'answer', until: now + ANSWER_MS, log: [...s.log, {}], next: [] });
+const ask = (s: QuizState, round: number, now: number): QuizState => {
+  const { id } = s.questions[round - 1];
+  return { ...s, round, phase: 'answer', until: now + ANSWER_MS, log: [...s.log, {}], next: [], seen: [...s.seen.filter((x) => x !== id), id] };
+};
 const reveal = (s: QuizState, now: number): QuizState => ({ ...s, phase: 'reveal', until: now + REVEAL_MS });
 const afterReveal = (s: QuizState, now: number): QuizState => (s.round >= s.rounds ? { ...s, phase: 'over' } : ask(s, s.round + 1, now));
 

@@ -72,8 +72,10 @@ export const QUIZ_QUESTIONS: readonly QuizQuestion[] = [
 export const playableQuestions = (all: readonly QuizQuestion[] = QUIZ_QUESTIONS): QuizQuestion[] => all.filter((q) => q.approved !== null);
 
 // 長さの上限。超えると 360px の画面で 15 秒以内に読み切れない
-export const QUIZ_LIMITS = { q: 60, option: 15, why: 40, hook: 45 } as const;
+export const QUIZ_LIMITS = { q: 60, lines: 4, line: 14, option: 15, why: 40, hook: 45 } as const;
 const len = (s: string) => Array.from(s.replace(/\n/g, '')).length;
+// 全角を 1、半角（数字・英字・記号）を 0.6 として数えた幅
+const width = (s: string) => Array.from(s).reduce((w, c) => w + (c < '\u0080' ? 0.6 : 1), 0);
 
 // 機械で確かめられる決まりだけを見る。空なら問題なし（面白いか・納得できるかは人が読んで決める）
 export const validateQuestions = (all: readonly QuizQuestion[]): string[] => {
@@ -84,6 +86,7 @@ export const validateQuestions = (all: readonly QuizQuestion[]): string[] => {
     if (ids.has(x.id)) ng('番号が重なっている');
     ids.add(x.id);
     if (len(x.q) === 0 || len(x.q) > QUIZ_LIMITS.q) ng(`問題文は 1〜${QUIZ_LIMITS.q} 字`);
+    if (x.q.split('\n').length > QUIZ_LIMITS.lines || x.q.split('\n').some((l) => width(l) > QUIZ_LIMITS.line)) ng(`問題文は ${QUIZ_LIMITS.lines} 行まで、1 行は全角 ${QUIZ_LIMITS.line} 字まで（改行を入れる）`);
     if (x.options.some((o) => len(o) === 0 || len(o) > QUIZ_LIMITS.option)) ng(`選択肢は 1〜${QUIZ_LIMITS.option} 字`);
     if (new Set(x.options).size !== 3) ng('選択肢は重ならない 3 つ');
     if (x.answer === x.trap) ng('正解とひっかけの答えが同じ');
