@@ -1,0 +1,218 @@
+{
+  "pack": "../../../packs/2026-12-29-majority-osoji.md#A案",
+  "output": "../../final/S-majority-osoji-a.mp4",
+  "size": [
+    1080,
+    1920
+  ],
+  "aiBadge": false,
+  "endcard": true,
+  "endcardCenter": true,
+  "captionTopY": 190,
+  "clips": [
+    {
+      "src": "a1-room.mp4",
+      "start": 0,
+      "dur": 1.85
+    },
+    {
+      "src": "question-a.mp4",
+      "start": 0,
+      "dur": 2.75
+    },
+    {
+      "src": "a3-pick.mp4",
+      "start": 0,
+      "dur": 2.5
+    },
+    {
+      "src": "result-a.mp4",
+      "start": 0,
+      "dur": 1.5
+    },
+    {
+      "src": "a5-huh.mp4",
+      "start": 0,
+      "dur": 1.7
+    },
+    {
+      "src": "rule.mp4",
+      "start": 0,
+      "dur": 1.6
+    },
+    {
+      "src": "name.mp4",
+      "start": 0,
+      "dur": 1.65
+    },
+    {
+      "src": "end.mp4",
+      "start": 0,
+      "dur": 2.55
+    }
+  ],
+  "captions": [
+    {
+      "text": "*大掃除*、\n始めるのは？",
+      "at": 0,
+      "dur": 1.85,
+      "pos": "top",
+      "tone": "dark"
+    },
+    {
+      "text": "計画を立ててから？\n気になった所から？",
+      "at": 1.85,
+      "dur": 2.75,
+      "pos": "top",
+      "tone": "dark"
+    },
+    {
+      "text": "4人*同時*に、\nスマホで選ぶと",
+      "at": 4.6,
+      "dur": 2.5,
+      "pos": "top",
+      "tone": "dark"
+    },
+    {
+      "text": "*3対1*に割れた！",
+      "at": 7.1,
+      "dur": 1.5,
+      "pos": "top",
+      "tone": "dark",
+      "emScale": 1.2,
+      "size": 110
+    },
+    {
+      "text": "え、*そっち？*",
+      "at": 8.6,
+      "dur": 1.7,
+      "pos": "top",
+      "tone": "dark",
+      "emScale": 1.2,
+      "size": 110
+    },
+    {
+      "text": "*多い方*に入れた\n人の勝ち",
+      "at": 10.3,
+      "dur": 1.6,
+      "pos": "top",
+      "tone": "dark",
+      "emScale": 1.2
+    },
+    {
+      "text": "これが、\n*多数派ゲーム*",
+      "at": 11.9,
+      "dur": 1.65,
+      "pos": "top",
+      "tone": "dark",
+      "emScale": 1.2
+    },
+    {
+      "text": "あなたは*どっち？*",
+      "at": 13.55,
+      "dur": 1.0,
+      "pos": "top",
+      "tone": "dark",
+      "emScale": 1.2,
+      "size": 106
+    },
+    {
+      "text": "*友達と*確かめてね",
+      "at": 14.55,
+      "dur": 1.55,
+      "pos": "top",
+      "tone": "dark",
+      "size": 110
+    }
+  ],
+  "voice": {
+    "speaker": 113,
+    "speakerName": "あんこもん（ノーマル）",
+    "credit": "VOICEVOX:あんこもん",
+    "gain": 2.3,
+    "speed": 1.25,
+    "pause": 0.7,
+    "dir": "voice",
+    "lines": [
+      {
+        "id": "topic",
+        "at": 0.05,
+        "text": "大掃除、始めるのは？",
+        "kana": "オオソ'オジ、ハジメル'ノワ？"
+      },
+      {
+        "id": "choices",
+        "at": 1.9,
+        "text": "計画を立ててから？気になった所から？"
+      },
+      {
+        "id": "pick",
+        "at": 4.65,
+        "text": "4人同時に、スマホで選ぶと"
+      },
+      {
+        "id": "split",
+        "at": 7.13,
+        "text": "3対1に割れた！",
+        "kana": "サンタイイ'チニ/ワレタ'",
+        "speed": 1.1
+      },
+      {
+        "id": "huh",
+        "at": 8.7,
+        "text": "え、そっち？"
+      },
+      {
+        "id": "rule",
+        "at": 10.35,
+        "text": "多い方に入れた人の勝ち。",
+        "kana": "オ'オイ/ホ'オニ/イレタ_ヒト'ノ/カチ'",
+        "speed": 1.2
+      },
+      {
+        "id": "name",
+        "at": 11.95,
+        "text": "これが、多数派ゲーム。",
+        "kana": "コレガ'/タスウハゲ'エム",
+        "speed": 1.0
+      },
+      {
+        "id": "you",
+        "at": 13.6,
+        "text": "あなたはどっち？"
+      },
+      {
+        "id": "friends",
+        "at": 14.6,
+        "text": "友達と確かめてね。"
+      }
+    ]
+  },
+  "sfx": [
+    {
+      "type": "tap",
+      "at": 6.16,
+      "gain": 0.4
+    },
+    {
+      "type": "tap",
+      "at": 6.28,
+      "gain": 0.4
+    },
+    {
+      "type": "tap",
+      "at": 6.52,
+      "gain": 0.4
+    },
+    {
+      "type": "success",
+      "at": 6.68,
+      "gain": 0.18
+    },
+    {
+      "type": "tap",
+      "at": 9.8,
+      "gain": 0.4
+    }
+  ]
+}

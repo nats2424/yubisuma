@@ -1,0 +1,245 @@
+{
+  "pack": "../../../packs/2026-12-29-majority-osoji.md#B案",
+  "output": "../../final/S-majority-osoji-b.mp4",
+  "size": [
+    1080,
+    1920
+  ],
+  "aiBadge": false,
+  "endcard": true,
+  "endcardCenter": true,
+  "captionTopY": 190,
+  "clips": [
+    {
+      "src": "b1-lineup.mp4",
+      "start": 0,
+      "dur": 2.25
+    },
+    {
+      "src": "question-b.mp4",
+      "start": 0,
+      "dur": 4.6
+    },
+    {
+      "src": "b3-wait.mp4",
+      "start": 0,
+      "dur": 3.65
+    },
+    {
+      "src": "result-b.mp4",
+      "start": 0,
+      "dur": 2.15
+    },
+    {
+      "src": "b5-hit.mp4",
+      "start": 0,
+      "dur": 1.1
+    },
+    {
+      "src": "rule.mp4",
+      "start": 0,
+      "dur": 1.6
+    },
+    {
+      "src": "name.mp4",
+      "start": 0,
+      "dur": 1.65
+    },
+    {
+      "src": "end.mp4",
+      "start": 0,
+      "dur": 2.55
+    }
+  ],
+  "captions": [
+    {
+      "text": "この4人、*どっちが*\n*多い*と思う？",
+      "at": 0,
+      "dur": 2.25,
+      "pos": "top",
+      "tone": "dark"
+    },
+    {
+      "text": "*大掃除*、\n始めるのは？",
+      "at": 2.25,
+      "dur": 1.83,
+      "pos": "top",
+      "tone": "dark"
+    },
+    {
+      "text": "計画を立ててから？\n気になった所から？",
+      "at": 4.08,
+      "dur": 2.77,
+      "pos": "top",
+      "tone": "dark"
+    },
+    {
+      "text": "*予想*してね",
+      "at": 6.85,
+      "dur": 3.65,
+      "pos": "top",
+      "tone": "dark",
+      "emScale": 1.2,
+      "size": 110
+    },
+    {
+      "text": "*3対1*で、\n気になった所から！",
+      "at": 10.5,
+      "dur": 2.15,
+      "pos": "top",
+      "tone": "dark",
+      "emScale": 1.2
+    },
+    {
+      "text": "*当たった？*",
+      "at": 12.65,
+      "dur": 1.1,
+      "pos": "top",
+      "tone": "dark",
+      "emScale": 1.2,
+      "size": 110
+    },
+    {
+      "text": "*多い方*に入れた\n人の勝ち",
+      "at": 13.75,
+      "dur": 1.6,
+      "pos": "top",
+      "tone": "dark",
+      "emScale": 1.2
+    },
+    {
+      "text": "これが、\n*多数派ゲーム*",
+      "at": 15.35,
+      "dur": 1.65,
+      "pos": "top",
+      "tone": "dark",
+      "emScale": 1.2
+    },
+    {
+      "text": "あなたは*どっち？*",
+      "at": 17.0,
+      "dur": 1.0,
+      "pos": "top",
+      "tone": "dark",
+      "emScale": 1.2,
+      "size": 106
+    },
+    {
+      "text": "*友達と*確かめてね",
+      "at": 18.0,
+      "dur": 1.55,
+      "pos": "top",
+      "tone": "dark",
+      "size": 110
+    }
+  ],
+  "voice": {
+    "speaker": 113,
+    "speakerName": "あんこもん（ノーマル）",
+    "credit": "VOICEVOX:あんこもん",
+    "gain": 2.3,
+    "speed": 1.25,
+    "pause": 0.7,
+    "dir": "voice",
+    "lines": [
+      {
+        "id": "guess",
+        "at": 0.05,
+        "text": "この4人、どっちが多いと思う？"
+      },
+      {
+        "id": "topic",
+        "at": 2.3,
+        "text": "大掃除、始めるのは？",
+        "kana": "オオソ'オジ、ハジメル'ノワ？"
+      },
+      {
+        "id": "choices",
+        "at": 4.13,
+        "text": "計画を立ててから？気になった所から？"
+      },
+      {
+        "id": "think",
+        "at": 6.95,
+        "text": "予想してね。"
+      },
+      {
+        "id": "open",
+        "at": 10.52,
+        "text": "3対1で、気になった所から！",
+        "kana": "サンタイイ'チデ、キニナ'ッタ/トコロカラ'"
+      },
+      {
+        "id": "hit",
+        "at": 12.72,
+        "text": "当たった？"
+      },
+      {
+        "id": "rule",
+        "at": 13.8,
+        "text": "多い方に入れた人の勝ち。",
+        "kana": "オ'オイ/ホ'オニ/イレタ_ヒト'ノ/カチ'",
+        "speed": 1.2
+      },
+      {
+        "id": "name",
+        "at": 15.4,
+        "text": "これが、多数派ゲーム。",
+        "kana": "コレガ'/タスウハゲ'エム",
+        "speed": 1.0
+      },
+      {
+        "id": "you",
+        "at": 17.05,
+        "text": "あなたはどっち？"
+      },
+      {
+        "id": "friends",
+        "at": 18.05,
+        "text": "友達と確かめてね。"
+      }
+    ]
+  },
+  "sfx": [
+    {
+      "type": "tap",
+      "at": 7.59,
+      "gain": 0.45
+    },
+    {
+      "type": "tap",
+      "at": 8.0,
+      "gain": 0.15
+    },
+    {
+      "type": "tap",
+      "at": 8.35,
+      "gain": 0.45
+    },
+    {
+      "type": "tap",
+      "at": 8.8,
+      "gain": 0.15
+    },
+    {
+      "type": "tap",
+      "at": 9.27,
+      "gain": 0.45
+    },
+    {
+      "type": "tap",
+      "at": 9.65,
+      "gain": 0.15
+    },
+    {
+      "type": "tap",
+      "at": 10.0,
+      "gain": 0.15
+    },
+    {
+      "type": "success",
+      "at": 10.31,
+      "gain": 0.4
+    }
+  ]
+}

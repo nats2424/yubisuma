@@ -1,0 +1,218 @@
+<!doctype html>
+<html lang="ja"><meta charset="utf-8">
+<!-- 多数派ゲーム「大掃除、始めるのは？」A 案・B 案の全カットの絵。render.mjs が window.draw(場面, 秒) を 1 コマずつ呼んで撮る
+     （実時間のアニメーションと乱数を使わない＝何度撮っても同じ絵になる）。人物の描き方は ../illust-grandma/scene.html と同じ。
+     スマホの画面は record-majority.mjs で撮った実際のゲームのコマを貼る。切り出し・拡大だけにして、画面の中には何も描き足さない。
+     テロップは上（2 行で y 190〜490）に載るので、そこには柄の濃い絵・顔・スマホの枠を置かない。絵の中の文字は 4 人の名前だけ（結果画面の名前と結びつけるため） -->
+<style>@font-face{font-family:Dela;src:url(../fonts/DelaGothicOne-Regular.ttf)}body{margin:0;width:1080px;height:1920px;overflow:hidden;background:#fff4e0;font-family:Dela}svg{display:block}</style>
+<div id="root"></div>
+<script>
+const INK = '#1c1a17', SKIN = '#ffd9b8';
+const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
+const lerp = (a, b, k) => a + (b - a) * k;
+/** a 秒から b 秒にかけて 0→1（なめらかに） */
+const ease = (t, a, b) => { const k = clamp((t - a) / (b - a)); return k * k * (3 - 2 * k); };
+/** 行き過ぎて戻る 0→1（跳ねる動き） */
+const back = (t, a, b) => { const k = clamp((t - a) / (b - a)) - 1; return 1 + 2.7 * k ** 3 + 1.7 * k ** 2; };
+const wave = (t, hz, ph = 0) => Math.sin(2 * Math.PI * (t * hz + ph));
+const st = (w) => `stroke="${INK}" stroke-width="${w}" stroke-linejoin="round" stroke-linecap="round"`;
+
+// ---- 登場人物（大人 4 人。頭の中心が原点・頭の半径 100） ----
+const CAST = {
+  yu: { name: 'ユウ', top: '#4a74f5', hair: '#2f2925', sw: 160 },
+  miki: { name: 'ミキ', top: '#1f9e6e', hair: '#8a5230', sw: 138 },
+  ken: { name: 'ケン', top: '#ffd23f', hair: '#4a3a30', sw: 160 },
+  haru: { name: 'ハル', top: '#ff7d5e', hair: '#2f2925', sw: 138 },
+};
+const WHO = ['yu', 'miki', 'ken', 'haru']; // 録画の番号（0〜3）と同じ順
+
+function hairBack(who, c) {
+  if (who === 'miki') return `<path d="M-116 100 C-140 -20 -120 -126 0 -126 C120 -126 140 -20 116 100 Q60 130 0 118 Q-60 130 -116 100Z" fill="${c}" ${st(9)}/>`;
+  if (who === 'haru') return `<circle cx="34" cy="-134" r="46" fill="${c}" ${st(9)}/><circle cx="0" cy="-10" r="110" fill="${c}" ${st(9)}/>`;
+  return '';
+}
+function hairFront(who, c) {
+  if (who === 'miki') return `<path d="M-100 6 C-112 -84 -54 -116 0 -114 C56 -116 112 -84 100 6 C84 -34 66 -58 44 -72 C10 -40 -60 -34 -100 6Z" fill="${c}" ${st(8)}/>`;
+  if (who === 'haru') return `<path d="M-101 2 C-110 -88 -50 -116 0 -112 C50 -116 110 -88 101 2 C94 -34 70 -56 40 -58 L20 -40 L-4 -60 C-46 -58 -88 -40 -101 2Z" fill="${c}" ${st(8)}/>`;
+  if (who === 'ken') return `<path d="M-103 0 C-116 -86 -60 -124 8 -120 C74 -122 116 -76 103 0 C96 -30 84 -48 66 -60 C20 -52 -26 -58 -52 -76 C-66 -52 -90 -36 -103 0Z" fill="${c}" ${st(8)}/>`;
+  return `<path d="M-103 0 C-118 -72 -92 -124 -28 -122 L-8 -138 L10 -122 C80 -128 120 -76 103 0 L90 -34 L62 -60 L30 -44 L-4 -62 L-40 -44 L-70 -58 L-90 -32Z" fill="${c}" ${st(8)}/>`;
+}
+function eye(x, kind, look) {
+  const e = (d, w = 9) => `<path d="${d}" fill="none" ${st(w)}/>`;
+  if (kind === 'closed') return e(`M${x - 17} 4 q17 13 34 0`);
+  if (kind === 'happy') return e(`M${x - 18} 12 q18 -26 36 0`);
+  if (kind === 'wide') return `<circle cx="${x}" cy="2" r="25" fill="#fff" ${st(7)}/><circle cx="${x + look[0] * 8}" cy="${2 + look[1] * 8}" r="8" fill="${INK}"/>`;
+  return `<ellipse cx="${x + look[0] * 5}" cy="${3 + look[1] * 6}" rx="10" ry="14" fill="${INK}"/><circle cx="${x + look[0] * 5 + 4}" cy="${-2 + look[1] * 6}" r="4" fill="#fff"/>`;
+}
+const MOUTH = {
+  smile: `<path d="M-22 46 q22 20 44 0" fill="none" ${st(8)}/>`,
+  hmm: `<path d="M-20 54 q12 -12 22 0 t20 -2" fill="none" ${st(8)}/>`,
+  open: `<path d="M-34 38 H34 Q32 86 0 86 Q-32 86 -34 38Z" fill="#8c1f1a" ${st(8)}/><path d="M-20 72 q20 -16 40 0 q-20 18 -40 0Z" fill="#ff8d7a"/>`,
+  oh: `<ellipse cx="0" cy="60" rx="21" ry="27" fill="#8c1f1a" ${st(8)}/>`,
+};
+const BROW = { calm: [0, 0], up: [-12, 0], worry: [-6, -10] };
+
+/** 腕：肩から手まで。hand は世界座標、bend は肘の張り出し（外向き）、drop は肘の下がり */
+function arm(p, side, hand, bend = 60, drop = 50) {
+  const c = CAST[p.who], sx = side * (c.sw - 34), sy = 178, hx = (hand[0] - p.x) / p.s, hy = (hand[1] - p.y) / p.s;
+  const d = `M${sx} ${sy} Q${(sx + hx) / 2 + side * bend} ${(sy + hy) / 2 + drop} ${hx} ${hy}`;
+  return `<path d="${d}" fill="none" stroke="${INK}" stroke-width="78" stroke-linecap="round"/><path d="${d}" fill="none" stroke="${c.top}" stroke-width="60" stroke-linecap="round"/>`
+    + `<circle cx="${hx}" cy="${hy}" r="33" fill="${SKIN}" ${st(9)}/>`;
+}
+/** 人物 1 人。L・R は画面の左・右の手（世界座標。なければ描かない） */
+function person(o) {
+  const p = { s: 1, tilt: 0, look: [0, 0], eyes: 'open', mouth: 'smile', brow: 'calm', ...o };
+  const c = CAST[p.who], [lx, ly] = p.look, w = c.sw;
+  const arms = [['L', -1], ['R', 1]].filter(([k]) => p[k]).map(([k, side]) => arm(p, side, p[k], p.bend, p.drop)).join('');
+  const body = `<path d="M${-w} 900 V215 Q${-w} 128 ${-w + 78} 122 Q0 104 ${w - 78} 122 Q${w} 128 ${w} 215 V900Z" fill="${c.top}" ${st(10)}/>`;
+  const wear = p.who === 'miki' ? `<path d="M-50 114 Q0 100 50 114 L44 142 Q0 128 -44 142Z" fill="#fff4e0" ${st(8)}/>`
+    : p.who === 'ken' ? `<path d="M-50 116 L0 170 L50 116" fill="#fff" ${st(8)}/>` : `<path d="M-46 116 Q0 158 46 116" fill="none" ${st(9)}/>`;
+  const [bDy, bSl] = BROW[p.brow];
+  const brows = `<path d="M-60 ${-42 + bDy - bSl} L-26 ${-42 + bDy + bSl} M60 ${-42 + bDy - bSl} L26 ${-42 + bDy + bSl}" fill="none" ${st(9)}/>`;
+  const glasses = p.who === 'ken' ? `<g fill="#ffffff55" ${st(8)}><rect x="-78" y="-28" width="68" height="62" rx="20"/><rect x="10" y="-28" width="68" height="62" rx="20"/><path d="M-10 -2 q10 -8 20 0" fill="none"/></g>` : '';
+  const face = `translate(${lx * 16} ${ly * 14 + 8})`;
+  const head = `<g transform="rotate(${p.tilt} 0 90)">${hairBack(p.who, c.hair)}`
+    + `<circle cx="-98" cy="10" r="20" fill="${SKIN}" ${st(8)}/><circle cx="98" cy="10" r="20" fill="${SKIN}" ${st(8)}/><circle r="100" fill="${SKIN}" ${st(10)}/>`
+    + `<g transform="${face}"><g fill="#ff8d7a" opacity=".55"><ellipse cx="-62" cy="40" rx="19" ry="12"/><ellipse cx="62" cy="40" rx="19" ry="12"/></g>${brows}${eye(-43, p.eyes, p.look)}${eye(43, p.eyes, p.look)}${glasses}${MOUTH[p.mouth]}</g>${hairFront(p.who, c.hair)}</g>`;
+  return `<g transform="translate(${p.x} ${p.y}) scale(${p.s})"><path d="M-28 80 V126 H28 V80Z" fill="${SKIN}" ${st(8)}/>${body}${wear}${head}${arms}</g>`;
+}
+/** 名札。結果画面の名前と人物を結びつける */
+const tag = (who, x, y, size = 54) => `<g transform="translate(${x} ${y})"><rect x="${-size * 1.45}" y="${-size * 0.75}" width="${size * 2.9}" height="${size * 1.5}" rx="${size * 0.4}" fill="#fff" ${st(8)}/><text text-anchor="middle" y="${size * 0.36}" font-size="${size}" fill="${INK}">${CAST[who].name}</text></g>`;
+
+// ---- スマホ ----
+/** 手に持つスマホの背面（場面の中では画面を見せない。録画の数字と食い違うため） */
+const phone = (x, y, rot = 0, s = 1) => `<g transform="translate(${x} ${y}) rotate(${rot}) scale(${s})"><rect x="-54" y="-98" width="108" height="196" rx="22" fill="#39415f" ${st(10)}/><rect x="-40" y="-84" width="42" height="52" rx="13" fill="#5a6488" ${st(6)}/><circle cx="-19" cy="-70" r="7" fill="${INK}"/><circle cx="-19" cy="-48" r="7" fill="${INK}"/></g>`;
+const thumb = (x, y, s = 1) => `<circle cx="${x}" cy="${y}" r="${25 * s}" fill="${SKIN}" ${st(8)}/>`;
+let clipNo = 0;
+/** 実際のゲームの録画を貼る。rec は録画の名前、at は録画の中の秒。top は見せ始めの高さ、zoom・cx は寄り（どれもアプリの 360 幅の座標） */
+function screen(rec, at, { x, y, w, h, top, zoom = 1, cx = 180, r = 40, edge = INK }) {
+  const n = Math.max(1, Math.min(window.FRAMES[rec], Math.floor(at * 25) + 1)), k = (w / 360) * zoom, id = `scr${clipNo++}`;
+  const left = clamp(cx - w / k / 2, 0, 360 - w / k);
+  return `<rect x="${x - 14 + 16}" y="${y - 14 + 18}" width="${w + 28}" height="${h + 28}" rx="${r + 14}" fill="${INK}"/><rect x="${x - 14}" y="${y - 14}" width="${w + 28}" height="${h + 28}" rx="${r + 14}" fill="${edge}" ${st(9)}/>`
+    + `<clipPath id="${id}"><rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}"/></clipPath><g clip-path="url(#${id})"><image href="${window.REC}/${rec}/${String(n).padStart(5, '0')}.jpg" x="${x - left * k}" y="${y - top * k}" width="${360 * k}" height="${860 * k}"/></g>`;
+}
+
+// ---- 部屋 ----
+const DOTS = `<pattern id="dots" width="56" height="56" patternUnits="userSpaceOnUse"><circle cx="28" cy="28" r="5" fill="${INK}" opacity=".08"/></pattern>`;
+const plain = (c) => `<rect x="-200" y="-200" width="1480" height="2320" fill="${c}"/><rect x="-200" y="-200" width="1480" height="2320" fill="url(#dots)"/>`;
+/** 年末の部屋。窓の外は雪 */
+const room = (c, t) => `${plain(c)}<g transform="translate(0 50)"><g ${st(10)}><rect x="330" y="480" width="420" height="250" rx="22" fill="#9cc9ef"/></g>${Array.from({ length: 12 }, (_, i) => `<circle cx="${352 + (i * 83) % 376}" cy="${498 + ((i * 61) + t * (34 + i % 4 * 9)) % 214}" r="${6 + i % 3 * 2}" fill="#fff"/>`).join('')}<path d="M540 480 V730" ${st(10)}/></g>`;
+const kotatsu = (y = 1185) => `<path d="M-60 ${y + 40} H1140 V2100 H-60Z" fill="#3a5fd0" ${st(10)}/><g stroke="#4669de" stroke-width="16" fill="none">${[0, 1, 2, 3, 4, 5, 6, 7].map((i) => `<path d="M${-60 + i * 170} ${y + 60} V2100"/>`).join('')}${[1, 2, 3, 4].map((i) => `<path d="M-60 ${y + 60 + i * 165} H1140"/>`).join('')}</g>`
+  + `<rect x="-40" y="${y}" width="1160" height="58" rx="20" fill="#c98148" ${st(10)}/><path d="M10 ${y + 24} H400 M520 ${y + 32} H1040" stroke="#a8632f" stroke-width="6" stroke-linecap="round"/>`;
+const mikan = (x, y) => `<g transform="translate(${x} ${y}) scale(.9)"><g fill="#ff9f2e" ${st(8)}><circle cx="-40" cy="-50" r="36"/><circle cx="38" cy="-50" r="36"/><circle cx="0" cy="-92" r="36"/></g><path d="M-92 -44 H92 Q80 4 40 4 H-40 Q-80 4 -92 -44Z" fill="#fff" ${st(9)}/></g>`;
+const rays = (a, b, t, cy = 860) => `<rect width="1080" height="1920" fill="${a}"/><g transform="translate(540 ${cy}) rotate(${t * 8})">${Array.from({ length: 15 }, (_, i) => { const p = (d) => [1900 * Math.cos(d * Math.PI / 180), 1900 * Math.sin(d * Math.PI / 180)].map((v) => v.toFixed(1)).join(' '); return `<path d="M0 0 L${p(i * 24)} L${p(i * 24 + 12)}Z" fill="${b}"/>`; }).join('')}</g>`;
+const cam = (z, inner, cx = 540, cy = 1000) => `<g transform="translate(${cx} ${cy}) scale(${z}) translate(${-cx} ${-cy})">${inner}</g>`;
+const blink = (t, ...at) => (at.some((a) => t >= a && t < a + 0.13) ? 'closed' : 'open');
+/** 掃除の計画表（紙）。ミキは「計画を立ててから」派 */
+const plan = (x, y, rot, s = 1) => `<g transform="translate(${x} ${y}) rotate(${rot}) scale(${s})"><rect x="-78" y="-100" width="156" height="200" rx="14" fill="#fff" ${st(9)}/><rect x="-30" y="-116" width="60" height="30" rx="10" fill="#ff9f2e" ${st(7)}/>${[-48, 0, 48].map((v) => `<rect x="-56" y="${v - 14}" width="28" height="28" rx="6" fill="#ffd23f" ${st(6)}/><path d="M-10 ${v} H54" ${st(9)}/>`).join('')}</g>`;
+/** はたき */
+const duster = (x, y, rot) => `<g transform="translate(${x} ${y}) rotate(${rot})"><path d="M0 30 V-120" stroke="${INK}" stroke-width="30" stroke-linecap="round"/><path d="M0 30 V-120" stroke="#c98148" stroke-width="14" stroke-linecap="round"/><path d="M-52 -120 Q-74 -230 0 -240 Q74 -230 52 -120 L28 -142 L0 -118 L-28 -142Z" fill="#ff9cc4" ${st(9)}/></g>`;
+/** スポンジ */
+const sponge = (x, y, rot) => `<g transform="translate(${x} ${y}) rotate(${rot})"><rect x="-58" y="-40" width="116" height="74" rx="16" fill="#ffd23f" ${st(9)}/><path d="M-58 4 H58 V18 a16 16 0 0 1 -16 16 H-42 a-16 -16 0 0 1 -16 -16Z" fill="#1f9e6e" ${st(9)}/></g>`;
+const question = (x, y, k) => (k <= 0 ? '' : `<g transform="translate(${x} ${y}) scale(${Math.max(0.01, k)})"><path d="M-24 58 L0 104 L24 58Z" fill="#fff" ${st(9)}/><circle r="70" fill="#fff" ${st(9)}/><path d="M-20 56 H20 L10 66 H-10Z" fill="#fff"/><text text-anchor="middle" y="33" font-size="92" fill="#e0352b">?</text></g>`);
+/** スマホを両手で持つ人。dy で跳ねる */
+function holder(who, x, y, s, o = {}) {
+  const px = x, py = y + 268 * s;
+  return person({ who, x, y, s, look: [0, 0.8], L: [px - 62 * s, py + 34 * s], R: [px + 62 * s, py + 34 * s], bend: 44, drop: 40, ...o }) + phone(px, py, 0, s) + thumb(px - 56 * s, py + 26 * s, s) + thumb(px + 56 * s, py + 26 * s, s);
+}
+/** 録画の中で、選んだ印が画面に出た秒（0〜3 番）。撮り直したら測り直す */
+const SELECT = { together: [2.48, 2.36, 2.72, 2.84], oneby: [3.0, 2.24, 3.92, 4.96] };
+/** ホスト（ユウ）の画面だけ、中身が下にずれて始まる分（360 幅の座標） */
+const HOST_DY = 46;
+const BIG = { x: 90, y: 565, w: 820, h: 960 };
+
+const SCENES = {
+  // A1：年末の部屋で 4 人がスマホを構える
+  'a1-room': (t) => {
+    const k = back(t, 0, 0.45), b = wave(t, 0.9) * 4;
+    return cam(1 + t * 0.02, room('#ffe3a3', t)
+      + holder('yu', lerp(60, 150, k), 830 + b, 0.92, { eyes: blink(t, 1.2) }) + holder('haru', lerp(1020, 930, k), 830 - b, 0.92, { eyes: blink(t, 0.8) })
+      + holder('miki', 405, 890 - b, 0.98, { eyes: blink(t, 0.6) }) + holder('ken', 675, 880 + b, 0.98, { eyes: blink(t, 1.4) })
+      + kotatsu(1225) + tag('yu', 150, 1370) + tag('miki', 405, 1370) + tag('ken', 675, 1370) + tag('haru', 930, 1370));
+  },
+  // A2・B2：実際のお題の画面。声に合わせて二択へ寄る
+  'question-a': (t) => questionShot('together-1', 0.6 + t * 0.2, t, 0.1),
+  'question-b': (t) => questionShot('oneby-3', 0.5 + t * 0.2, t, 1.75),
+  // A3：4 人の実際の画面が同時に動く。選ぶ → 全員そろって結果が開く
+  'a3-pick': (t) => {
+    const rec = 0.8 + t, cells = [[54, 660], [544, 660], [54, 1190], [544, 1190]];
+    // 人物を先に全部描き、画面を上に重ねる（下の段の頭が、上の段の画面を隠さないように）。胴体は画面の下にはみ出すので切る
+    return plain('#ffe3a3') + cells.map(([x, y], i) => {
+      const at = SELECT.together[i], done = rec > at, hop = done ? 16 * Math.exp(-(rec - at) * 4) : 0;
+      return `<clipPath id="body${i}"><rect x="0" y="0" width="1080" height="${y + 100}"/></clipPath><g clip-path="url(#body${i})">${person({ who: WHO[i], x: x + 116, y: y - 58 - hop, s: 0.74, look: [0.2, 0.9], eyes: blink(t, 0.5 + i * 0.27), mouth: 'smile', brow: done ? 'up' : 'calm' })}</g>` + tag(WHO[i], x + 316, y - 62, 50);
+    }).join('') + cells.map(([x, y], i) => screen(`together-${i}`, rec, { x, y, w: 420, h: 372, top: i ? 152 : 152 + HOST_DY, r: 26, edge: CAST[WHO[i]].top })).join('');
+  },
+  // A4・B4：実際の結果画面。二択の人数へ寄る
+  'result-a': (t) => plain('#fff4e0') + screen('together-3', 3.2 + t, { ...BIG, top: lerp(150, 300, ease(t, 0.05, 0.5)), zoom: lerp(1, 1.09, ease(t, 0.05, 0.5)) }),
+  'result-b': (t) => plain('#fff4e0') + screen('oneby-3', 5.3 + t, { ...BIG, top: lerp(150, 300, ease(t, 0.05, 0.6)), zoom: lerp(1, 1.09, ease(t, 0.05, 0.6)) + t * 0.004 }),
+  // A5：少数派のミキ。計画表を持ったまま固まり、3 人が一斉に見る
+  'a5-huh': (t) => {
+    const k = back(t, 0, 0.3), drop = ease(t, 0.95, 1.25), sh = wave(t, 7) * 5 * Math.exp(-t * 4), giggle = Math.abs(wave(t, 2.4)) * 10 * ease(t, 0.9, 1.1);
+    return cam(1 + 0.06 * k + t * 0.012, rays('#b7a1f7', '#c5b3fb', t)
+      + person({ who: 'yu', x: 150, y: 800 - giggle, s: 0.9, tilt: 8 * k, look: [1, 0.3], eyes: t > 0.95 ? 'happy' : 'open', mouth: t > 0.95 ? 'open' : 'smile', brow: 'up' })
+      + person({ who: 'ken', x: 745, y: 672 - giggle, s: 0.84, tilt: -10 * k, look: [-1, 0.5], eyes: t > 0.95 ? 'happy' : 'open', mouth: t > 0.95 ? 'open' : 'smile', brow: 'up' })
+      + person({ who: 'haru', x: 935, y: 800 - giggle, s: 0.9, tilt: -8 * k, look: [-1, 0.3], eyes: t > 0.95 ? 'happy' : 'open', mouth: t > 0.95 ? 'open' : 'smile', brow: 'up' })
+      + person({ who: 'miki', x: 480 + sh, y: 850 - 24 * k, s: 1.32, look: [wave(t, 1.1) * 0.9, 0], eyes: 'wide', mouth: 'oh', brow: 'worry', L: [355, 1150], R: [600, 1150 + drop * 40], bend: 40, drop: 30 })
+      + plan(480 + drop * 40, 1130 + drop * 70, drop * 62, 1.02) + thumb(372, 1160, 1.1) + (drop < 0.3 ? thumb(588, 1160, 1.1) : '')
+      + kotatsu(1225) + mikan(150, 1230) + tag('miki', 480, 1370, 60));
+  },
+  // ルール：実際の画面の「多数派」と「多数派に+1pt」→ スコア。声「多い方に入れた人の勝ち」
+  'rule': (t) => plain('#fff4e0') + screen('oneby-3', 6 + t, { ...BIG, top: lerp(150, 425, ease(t, 0.55, 1.0)) }),
+  // 名前：同じ画面の頭（「多数派ゲーム」の見出し）へ戻す
+  'name': (t) => plain('#fff4e0') + screen('oneby-3', 7.6 + t, { ...BIG, top: lerp(425, 78, ease(t, 0, 0.45)) }),
+  // 締め：4 人で笑う。ケンがスマホを差し出す
+  'end': (t) => {
+    const k = back(t, 0, 0.4), hop = (p) => Math.abs(wave(t, 1.1, p)) * 16, give = back(t, 1.0, 1.4);
+    return cam(1 + t * 0.012, rays('#ffd23f', '#ffc93a', t, 1000)
+      + person({ who: 'yu', x: 150, y: 830 - hop(0), s: 0.92, tilt: 6 * k, look: [0.4, 0], eyes: 'happy', mouth: 'open', brow: 'up' })
+      + person({ who: 'haru', x: 925, y: 830 - hop(0.2), s: 0.92, tilt: -6 * k, look: [-0.4, 0], eyes: 'happy', mouth: 'open', brow: 'up' })
+      + person({ who: 'miki', x: 665, y: 800 - hop(0.4), s: 0.96, tilt: -4 * k, eyes: 'happy', mouth: 'smile', brow: 'up' })
+      + person({ who: 'ken', x: 400, y: 850 - hop(0.6), s: 1.04, look: [0, 0.1], eyes: blink(t, 0.9, 2.2), mouth: 'open', brow: 'up', R: [lerp(500, 540, give), lerp(1130, 1080, give)], bend: 50, drop: 60 })
+      + phone(lerp(500, 540, give), lerp(1100, 1030, give), 6, lerp(1, 1.5, give)) + thumb(lerp(545, 612, give), lerp(1140, 1090, give), 1.2)
+      + kotatsu(1225) + mikan(160, 1230));
+  },
+  // B1：4 人が並び、頭の上に「？」。誰がどちらを選びそうかを、持ち物から予想できるようにする
+  'b1-lineup': (t) => {
+    const b = wave(t, 0.8) * 4, X = [140, 405, 675, 935];
+    return cam(1 + t * 0.015, plain('#bfe8d6')
+      + person({ who: 'yu', x: X[0], y: 830 + b, s: 0.92, eyes: blink(t, 1.3), look: [0.4, 0], R: [205, 1120], bend: 30, drop: 40 }) + duster(212, 1120, 10 + wave(t, 1.6) * 8)
+      + person({ who: 'haru', x: X[3], y: 830 - b, s: 0.92, eyes: blink(t, 0.7), look: [-0.4, 0], L: [890, 1125], bend: 30, drop: 40 }) + sponge(880, 1110, -12 + wave(t, 1.6, 0.3) * 6) + thumb(905, 1142)
+      + person({ who: 'miki', x: X[1], y: 855 - b, s: 0.96, eyes: blink(t, 1.0), look: [0, 0.2], L: [330, 1160], R: [480, 1160], bend: 40, drop: 30 }) + plan(405, 1130, wave(t, 0.7) * 2, 0.86) + thumb(338, 1160) + thumb(472, 1160)
+      + holder('ken', X[2], 855 + b, 0.96, { eyes: blink(t, 1.6), look: [0, 0.5], mouth: 'hmm' })
+      + X.map((x, i) => question(x, (i % 3 ? 655 : 630) + wave(t, 0.9, i * 0.2) * 7, back(t, 0.1 + i * 0.16, 0.4 + i * 0.16))).join('')
+      + kotatsu(1225) + WHO.map((w, i) => tag(w, X[i], 1370)).join(''));
+  },
+  // B3：ハルの実際の画面。「回答 0/4」が増え、そろった瞬間に結果が開く。選んだ人の頭の横に ✓（どちらを選んだかは出さない）
+  'b3-wait': (t) => {
+    const rec = 1.5 + t, X = [150, 385, 620, 855], tap = SELECT.oneby, open = rec > tap[3];
+    return plain('#ffe3a3') + screen('oneby-3', rec, { x: 90, y: 440, w: 820, h: 770, top: 160 })
+      + WHO.map((w, i) => {
+        const k = back(rec, tap[i], tap[i] + 0.25), on = rec >= tap[i];
+        return `<g>${person({ who: w, x: X[i], y: 1352 - (on ? 14 * Math.exp(-(rec - tap[i]) * 4) : 0), s: 0.74, look: [0, on ? -0.9 : 0.8], eyes: open ? 'wide' : blink(t, 0.6 + i * 0.4), mouth: open ? 'oh' : on ? 'smile' : 'hmm', brow: on ? 'up' : 'calm' })}</g>`
+          + (on ? `<g transform="translate(${X[i] + 74} 1292) scale(${Math.max(0.01, k)})"><circle r="40" fill="#1f9e6e" ${st(8)}/><path d="M-17 1 L-4 15 L19 -13" fill="none" stroke="#fff" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/></g>` : '');
+      }).join('') + `<rect x="-40" y="1520" width="1160" height="400" fill="#ffe3a3"/><path d="M-20 1520 H1100" ${st(10)}/>` + WHO.map((w, i) => tag(w, X[i], 1520, 48)).join('');
+  },
+  // B5：答え合わせ。3 人が手を挙げて喜び、ミキだけ計画表を持って固まる
+  'b5-hit': (t) => {
+    const k = back(t, 0, 0.35), hop = (p) => Math.abs(wave(t, 1.8, p)) * 26;
+    const cheer = (who, x, y, s, p) => { const yy = y - hop(p); return person({ who, x, y: yy, s, eyes: 'happy', mouth: 'open', brow: 'up', L: [x - 128 * s, yy + lerp(260, -60, k) * s], R: [x + 128 * s, yy + lerp(260, -60, k) * s], bend: 60, drop: 40 }); };
+    return cam(1 + t * 0.02, rays('#8fdcc0', '#a3e6cd', t)
+      + cheer('ken', 655, 780, 0.84, 0.3) + cheer('yu', 480, 900, 0.86, 0) + cheer('haru', 850, 900, 0.86, 0.6)
+      + person({ who: 'miki', x: 175, y: 850, s: 1, look: [1, 0.1], eyes: 'wide', mouth: 'oh', brow: 'worry', tilt: 5 * k, L: [100, 1165], R: [250, 1165], bend: 34, drop: 30 }) + plan(175, 1135, -4, 0.88) + thumb(107, 1165) + thumb(243, 1165)
+      + kotatsu(1225) + tag('miki', 175, 1370) + tag('yu', 470, 1370) + tag('ken', 670, 1370) + tag('haru', 870, 1370));
+  },
+};
+/** お題の画面。zoomAt 秒から二択へ寄る */
+function questionShot(rec, at, t, zoomAt) {
+  const k = ease(t, zoomAt, zoomAt + 0.5);
+  return plain('#fff4e0') + screen(rec, at, { ...BIG, top: lerp(78, 197, k), zoom: lerp(1, 1.09, k) });
+}
+window.draw = async (name, t) => {
+  clipNo = 0;
+  document.getElementById('root').innerHTML = `<svg width="1080" height="1920" viewBox="0 0 1080 1920"><defs>${DOTS}</defs>${SCENES[name](t)}</svg>`;
+  await document.fonts.ready;
+  // 録画のコマが読み終わる前に撮ると、画面が空になる
+  await Promise.all([...document.querySelectorAll('image')].map((i) => i.decode()));
+};
+</script>
+</html>
