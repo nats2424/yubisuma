@@ -71,7 +71,7 @@ const cardA = (id) => {
 };
 const SHELVES = [
   ['wait', '待ち時間に', '数分でおわる'],
-  ['talk', 'おしゃべりしながら', '通話や飲み会で。3人から'],
+  ['talk', 'おしゃべりしながら', '集まったときや通話で。3人から'],
   ['long', 'じっくり', '20分〜。腰を据えて'],
 ];
 const shelves = SHELVES.map(([k, label, sub]) => {
