@@ -55,9 +55,13 @@ export interface GameDef<S = any, A = any> {
   minPlayers: number;
   maxPlayers: number;
   minutes: string;
+  // 始める前に知っておくと慌てない数字（「10問・1問15秒」など）。トップ・ロビーに出す。設定で変わるので関数にする
+  pace?: (options: GameOptions) => string;
   category: GameCategory;
   options?: GameOption[];
-  init: (players: GamePlayer[], now: number, options: GameOptions) => S;
+  // prev は「もう一度」のときの、同じゲームの直前の状態（なければ undefined）。同じ問題を続けて出さないなどに使う。
+  // 他端末から届いた状態のこともあるので unknown で受け、形を確かめてから使う
+  init: (players: GamePlayer[], now: number, options: GameOptions, prev?: unknown) => S;
   // by はプレイヤーID。タイマー由来のアクションは 'system'
   reduce: (state: S, action: A, by: string, now: number) => S;
   schedule?: (state: S) => Scheduled<A>;

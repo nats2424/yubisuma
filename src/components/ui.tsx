@@ -10,13 +10,14 @@ export function useTicker(intervalMs = 250) {
   }, [intervalMs]);
 }
 
-export function Countdown({ until, now, label }: { until: number; now: () => number; label?: string }) {
+// urgentAt 秒以下になったら残りわずかの見た目にする
+export function Countdown({ until, now, label, urgentAt = 10 }: { until: number; now: () => number; label?: string; urgentAt?: number }) {
   useTicker(250);
   const remain = Math.max(0, Math.ceil((until - now()) / 1000));
   const m = Math.floor(remain / 60);
   const s = remain % 60;
   return (
-    <span className={`countdown${remain <= 10 ? ' urgent' : ''}`}>
+    <span className={`countdown${remain <= urgentAt ? ' urgent' : ''}`}>
       {label && <span className="countdown-label">{label}</span>}
       {m > 0 ? `${m}:${String(s).padStart(2, '0')}` : `${s}秒`}
     </span>

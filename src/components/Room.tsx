@@ -107,15 +107,7 @@ function RoomConnected({ code, create, initialGame, name }: { code: string; crea
             </>
           }
         >
-          <p className="muted">通信環境を確認してもう一度お試しください。</p>
-          <div className="row message-actions">
-            <button className="btn primary" onClick={room.retry}>
-              再試行
-            </button>
-            <button className="btn" onClick={goHome}>
-              トップへ
-            </button>
-          </div>
+          <FailedHelp onRetry={room.retry} />
         </Message>
       );
     case 'notfound':
@@ -194,6 +186,43 @@ function RoomConnected({ code, create, initialGame, name }: { code: string; crea
       return unreachable;
     }
   }
+}
+
+// つながらないときの次の一手。端末の電波が原因のことも、中継サービス（Supabase）が止まっていることもある。
+// 後者は利用者が何をしても直らないので、利用者のせいにせず、通信を使わずに遊べる道も用意する
+function FailedHelp({ onRetry }: { onRetry: () => void }) {
+  // onLine が false なら確実に圏外。true でもつながるとは限らない
+  const offline = !navigator.onLine;
+  return (
+    <>
+      {offline ? (
+        <p className="muted">この端末がインターネットにつながっていません。電波か Wi-Fi を確認して「再試行」を押してください。</p>
+      ) : (
+        <ol className="failed-steps">
+          <li>少し待って「再試行」を押す</li>
+          <li>だめなら、Wi-Fi とモバイル通信を切りかえる</li>
+          <li>それでもだめなら、SUKIMA 側の不具合かもしれません。時間をおいてお試しください</li>
+        </ol>
+      )}
+      <div className="row message-actions">
+        <button className="btn primary" onClick={onRetry}>
+          再試行
+        </button>
+        <button className="btn" onClick={goHome}>
+          トップへ
+        </button>
+      </div>
+      <a className="practice-card failed-trial" href="#/trial">
+        <span>
+          待つ間に、CPU と遊ぶ
+          <small>通信がつながらなくても遊べます</small>
+        </span>
+        <span className="practice-arrow" aria-hidden>
+          →
+        </span>
+      </a>
+    </>
+  );
 }
 
 function Connecting({ code }: { code: string }) {
@@ -689,6 +718,7 @@ function SelectedGame({ room, state, selected }: { room: RoomHandle; state: Room
       {/* 待っている前で長い説明を読ませないよう、ひと言だけを大きく出し、くわしいルールは折りたたむ（J-26）。
           ゲームを選び直したら閉じた状態に戻す（key） */}
       <p className="one-liner">{selected.oneLiner}</p>
+      {selected.pace && <p className="pace-chip">{selected.pace(options)}</p>}
       <details
         key={selected.id}
         className="rules-more"

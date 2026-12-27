@@ -5,7 +5,7 @@ import { useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { goHome, goRoom } from '../App';
 import { CPU_TIERS, CPU_TUNING, type CpuTier } from '../games/cpu/tuning';
 import { GAMES } from '../games/registry';
-import type { GameDef } from '../games/types';
+import { resolveOptions, type GameDef } from '../games/types';
 import { generateRoomCode, getPlayerId, getSavedName } from '../lib/identity';
 import type { RoomState } from '../room/logic';
 import { TRIAL_DEFAULT_NAME, TRIAL_GAMES, trialRank, type TrialGameId } from '../room/trialRoom';
@@ -20,6 +20,9 @@ import { Panel } from './ui';
 const NOTE_REAL_ROOM = '本物の部屋なら、URL を送るだけで友達が入れます';
 // 腕前に合わせていることは隠さない（D-67 の正直。D-77 は推奨の「採る・小さく書く」で仮置き）
 const NOTE_ADAPT = 'CPU はあなたの腕前に合わせて強さが変わります';
+// クイズだけは腕前に合わせない。CPU の答えはくじ引きなので、「3人がひっかかった」を問題の難しさと受け取られないように書く
+const NOTE_QUIZ = 'CPU の答えは、決めた割合のくじ引きです。問題の難しさの目安にはなりません';
+const cpuNote = (id: TrialGameId) => (id === 'quiz' ? NOTE_QUIZ : NOTE_ADAPT);
 const TRAIT: Record<CpuTier, { short: string; long: string }> = {
   fast: { short: '速い', long: '速い・あわてがち' },
   normal: { short: 'ふつう', long: 'ふつう・正確' },
@@ -35,7 +38,6 @@ const goTrial = (id?: TrialGameId, start = false) => {
 };
 
 const defOf = (id: TrialGameId): GameDef => GAMES[id];
-const otherGame = (id: TrialGameId): TrialGameId => TRIAL_GAMES.find((g) => g !== id) ?? id;
 
 export default function Trial({ gameId }: { gameId?: TrialGameId }) {
   return (
@@ -99,7 +101,7 @@ function TrialPick() {
               );
             })}
           </div>
-          <p className="hint trial-adapt">{NOTE_ADAPT}</p>
+          <p className="hint trial-adapt">{NOTE_ADAPT}（クイズ大会をのぞく）</p>
           <p className="trial-note">{NOTE_REAL_ROOM}</p>
         </div>
       </main>
@@ -155,6 +157,7 @@ function TrialLobby({ handle, state, gameId }: { handle: TrialHandle; state: Roo
           </div>
         </div>
         <p className="one-liner">{def.oneLiner}</p>
+        {def.pace && <p className="pace-chip">{def.pace(resolveOptions(def, undefined))}</p>}
         {/* ルールの文章は本物と同じもの（AC-T3）。おためしでは rules_open を送らない（02 §15.6-4） */}
         <details className="rules-more">
           <summary>くわしいルール</summary>
@@ -189,7 +192,7 @@ function TrialLobby({ handle, state, gameId }: { handle: TrialHandle; state: Roo
             );
           })}
         </ul>
-        <p className="hint">{NOTE_ADAPT}</p>
+        <p className="hint">{cpuNote(gameId)}</p>
       </Panel>
     </>
   );
@@ -231,7 +234,7 @@ function TrialGame({ handle, state, gameId }: { handle: TrialHandle; state: Room
           <p className="one-liner">{def.oneLiner}</p>
           <p className="rules-heading">くわしいルール</p>
           <RuleList rules={def.rules} />
-          <p className="hint">{NOTE_ADAPT}</p>
+          <p className="hint">{cpuNote(gameId)}</p>
         </Panel>
       )}
       {/* 本物の部屋（Room.tsx の GameArea）と同じ View・同じ props・同じエラー境界（02 §15.6-2） */}
@@ -257,7 +260,6 @@ function TrialOver({ handle, state, gameId, def }: { handle: TrialHandle; state:
   // 遊んでいたゲームを選んだ状態で本物の部屋を作る（J-06 と同じ道。名前が未保存なら部屋の画面が名前だけ聞く）。
   // 画面が変わると TrialRoom はアンマウントで dispose される（タイマーを残さない）
   const createRoom = () => goRoom(generateRoomCode(), true, gameId);
-  const other = otherGame(gameId);
   return (
     <div className="trial-over">
       {rank !== null && (
@@ -275,8 +277,8 @@ function TrialOver({ handle, state, gameId, def }: { handle: TrialHandle; state:
         <button className="btn" onClick={handle.restart}>
           もう一度（CPU と）
         </button>
-        {/* おためしのゲームは 2 つなので、もう一方のロビーへ直接行く（「はじめる」の 1 タップで始まる） */}
-        <button className="btn" onClick={() => (other !== gameId ? goTrial(other) : goTrial())}>
+        {/* 選ぶ画面に戻る。ゲームを押せばすぐ始まるので、もう一方のロビーへ直接行くのとタップ数は変わらない */}
+        <button className="btn" onClick={() => goTrial()}>
           別のゲームを試す
         </button>
       </div>

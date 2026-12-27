@@ -7,6 +7,7 @@
 import { cpuKey, decideCpu, estimateSkill, type CpuPlan, type CpuProfile } from '../games/cpu';
 import { rushAhead, withTrialStop } from '../games/cpu/rush';
 import { CPU_TIERS, CPU_TUNING, type CpuTier, type CpuTuning } from '../games/cpu/tuning';
+import { ranking as quizRanking, type QuizState } from '../games/quiz/logic';
 import { totals, type ReactionState } from '../games/reaction/logic';
 import { GAMES } from '../games/registry';
 import type { RushAction, RushState } from '../games/rush/logic';
@@ -15,7 +16,7 @@ import type { Clock } from '../lib/clock';
 import { createRoom, reduceRoom, type GameRegistry, type RoomAction, type RoomState } from './logic';
 import type { RoomHandle } from './types';
 
-export const TRIAL_GAMES = ['reaction', 'rush'] as const;
+export const TRIAL_GAMES = ['reaction', 'rush', 'quiz'] as const;
 export type TrialGameId = (typeof TRIAL_GAMES)[number];
 // '#/trial/<id>' の判定。'__proto__' などの継承プロパティを拾わないよう、一覧との一致だけで見る
 export const isTrialGame = (id: string): id is TrialGameId => (TRIAL_GAMES as readonly string[]).includes(id);
@@ -51,14 +52,16 @@ export type TrialHandle = RoomHandle & {
   switchGame(id: TrialGameId): void; // 「別のゲームを試す」：endGame → selectGame（「はじめる」は Client）
 };
 
-// おためしの登録：反射神経は本物のまま、ラッシュは早い終わり方だけを外から包む（rush/logic.ts は変えない）
+// おためしの登録：反射神経・クイズは本物のまま、ラッシュは早い終わり方だけを外から包む（rush/logic.ts は変えない）
 export const trialRegistry = (human: string): GameRegistry => ({
   reaction: GAMES.reaction,
   rush: withTrialStop(GAMES.rush as GameDef<RushState, RushAction>, human),
+  quiz: GAMES.quiz,
 });
 
 // 結果の順位（1 始まり。同点は同順位＝「自分より厳密に上の人数 + 1」）。終わっていなければ null。
-// 基準は View の順位と同じ：reaction は合計の少ない順（totalRanking）、rush はクリア数 → 残りライフ（ranking）
+// 基準は View の順位と同じ：reaction は合計の少ない順（totalRanking）、rush はクリア数 → 残りライフ（ranking）、
+// quiz は正解数 → 速さ（ranking）
 export const trialRank = (state: RoomState, me: string): number | null => {
   const g = state.game;
   if (!g || !g.state || typeof g.state !== 'object') return null;
@@ -72,6 +75,11 @@ export const trialRank = (state: RoomState, me: string): number | null => {
     const s = g.state as RushState;
     if (s.phase !== 'over' || !Array.isArray(s.order) || !s.order.includes(me)) return null;
     return 1 + rushAhead(s, me);
+  }
+  if (g.id === 'quiz') {
+    const s = g.state as QuizState;
+    if (s.phase !== 'over' || !Array.isArray(s.order)) return null;
+    return quizRanking(s).find((r) => r.id === me)?.rank ?? null;
   }
   return null;
 };

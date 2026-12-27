@@ -3,6 +3,7 @@
 // 公開後の trial_over.rank の分布を見て直す。値を変えたら `npm test`（validateCpuTuning・シミュレーション）で確かめる。
 // 「大きくすると CPU が強い / 弱い」を各値の横に書いている。
 import { MICRO_IDS } from '../micro/core';
+import { ANSWER_MS } from '../quiz/logic';
 import { GO_TIMEOUT_MS, MIN_HUMAN_MS } from '../reaction/logic';
 
 export type CpuTier = 'fast' | 'normal' | 'slow';
@@ -28,6 +29,13 @@ export type CpuTuning = {
     maxSuccess: number; // 成功確率の上限
     submitWindow: [number, number]; // 結果を送る時刻（制限時間に対する割合の範囲）
     score: { default: ScoreRange; byMicro: Record<string, ScoreRange> }; // 送るスコアの「それらしい範囲」
+  };
+  // クイズ大会は腕前に合わせない（正解を知っているかどうかの勝負なので、合わせる意味がうすい）
+  quiz: {
+    trapRate: Record<CpuTier, number>; // ひっかけの答えを選ぶ確率。大きくすると弱い
+    correctRate: Record<CpuTier, number>; // 正解する確率。大きくすると強い。残りは、もう 1 つのまちがい
+    answerMs: Record<CpuTier, [number, number]>; // 問題が出てから答えるまでの時間の範囲
+    nextMs: number; // 答え合わせで「次へ」を押すまでの時間
   };
   // 腕前に合わせる（PO 判断 D-77。推奨の「採る」で仮置き）
   adapt: {
@@ -77,6 +85,13 @@ export const CPU_TUNING: CpuTuning = {
         timing: { success: [2750, 3000], fail: [0, 2749] },
       },
     },
+  },
+  // 値はすべて仮定。人が実際にひっかかる割合は分かっていない
+  quiz: {
+    trapRate: { fast: 0.6, normal: 0.35, slow: 0.45 },
+    correctRate: { fast: 0.3, normal: 0.55, slow: 0.4 },
+    answerMs: { fast: [2500, 5000], normal: [4000, 7500], slow: [6000, 10000] },
+    nextMs: 800,
   },
   adapt: {
     enabled: true,
@@ -141,6 +156,16 @@ export function validateCpuTuning(t: CpuTuning): string[] {
     if (id !== 'default' && !MICRO_IDS.includes(id)) errors.push(`rush.score.byMicro の「${id}」はミニゲームの ID にありません`);
     if (!isRange(sr?.success, 0, 100000) || !isRange(sr?.fail, 0, 100000)) errors.push(`rush.score の「${id}」は 0〜100000 の小さい順の範囲にしてください`);
   }
+
+  const q = t.quiz;
+  for (const tier of CPU_TIERS) {
+    prob(`quiz.trapRate.${tier}`, q.trapRate[tier]);
+    prob(`quiz.correctRate.${tier}`, q.correctRate[tier]);
+    if (q.trapRate[tier] + q.correctRate[tier] > 1) errors.push(`quiz の ${tier} は trapRate と correctRate の合計を 1 以下にしてください`);
+    // 時間切れの間際だと、CPU の答えが締め切りに間に合わないことがある
+    if (!isRange(q.answerMs[tier], 0, ANSWER_MS - 1000)) errors.push(`quiz.answerMs.${tier} は 0〜${ANSWER_MS - 1000} の小さい順の 2 つにしてください`);
+  }
+  if (!(Number.isFinite(q.nextMs) && q.nextMs >= 0 && q.nextMs <= 3000)) errors.push(`quiz.nextMs は 0〜3000 にしてください（今は ${q.nextMs}）`);
 
   const a = t.adapt;
   if (!Number.isInteger(a.fromRound) || a.fromRound < 2) errors.push(`adapt.fromRound は 2 以上の整数にしてください（今は ${a.fromRound}）`);

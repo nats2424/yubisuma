@@ -18,7 +18,7 @@ SCOPES = {
         "src/lib/*", "src/room/*",
         "src/games/*.ts",
         "src/__tests__/*",
-        "docs/dev/02-architecture.md",
+        "docs/dev/02-architecture.md", "docs/dev/12-quiz-authoring.md",
         "docs/dev/04-qa-report.md", "docs/dev/05-security-report.md", "docs/dev/09-review.md",
     ],
     "client": [
