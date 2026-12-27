@@ -1,4 +1,4 @@
-// 動画の締め（リンク → 部屋を作る → QR）が、次の動画から必ず入ることを守るテスト（PO、2026-12-27）
+// 動画の締め（チャンネル名 → リンク → 部屋を作る → QR）が、次の動画から必ず入ることを守るテスト（PO、2026-12-27・28）
 import fs from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
@@ -34,5 +34,13 @@ describe('動画の締め', () => {
     for (const f of [o.clip.src, ...o.lines.map((l) => l.file)]) expect(fs.existsSync(f)).toBe(true);
     const plain = (s) => s.replace(/[*|\n。]/g, '');
     expect(o.captions.map((c) => plain(c.text))).toEqual(o.lines.map((l) => plain(l.text)));
+  });
+  it('標準の締めは「プロフィール」ではなく「チャンネル名」を押す案内で、エンドカードも合わせた版を使う', () => {
+    const o = loadOutro({ voice }, '/x', 0);
+    const text = o.captions.map((c) => c.text).join('');
+    expect(text).toContain('チャンネル名');
+    expect(text).not.toContain('プロフィール');
+    expect(path.basename(o.endcard)).toBe('video-endcard-channel-1080x1920.png');
+    expect(fs.existsSync(o.endcard)).toBe(true);
   });
 });

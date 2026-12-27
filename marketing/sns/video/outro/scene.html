@@ -1,8 +1,8 @@
 <!doctype html>
 <html lang="ja"><meta charset="utf-8">
 <!-- 全動画の締め「登録なし、30秒で遊べます」の絵。render.mjs が window.draw(秒) を 1 コマずつ呼んで撮る（乱数・実時間を使わない）。
-     ①プロフィールのリンクを押す → ②トップで「部屋を作る」を押す → ③出てきた QR を友達が読み取る。
-     ②③は実際のアプリの画面をそのまま貼る（切り出しと拡大だけ）。①は SNS ごとに見た目が違い、撮るにはログインも要るので、特定の SNS に似せない絵にした。
+     ①動画の左下のチャンネル名を押す → ②チャンネルの説明文の先頭にあるリンクを押す → ③トップで「部屋を作る」を押す → ④出てきた QR を友達が読み取る。
+     ③④は実際のアプリの画面をそのまま貼る（切り出しと拡大だけ）。①②は SNS ごとに見た目が違い、撮るにはログインも要るので、特定の SNS に似せない絵にした。
      テロップは上（2 行で y 190〜490）に載るので、スマホの枠は y 560 より下に置く。右の 160px は投稿アプリのボタンが重なるので、大事なものを置かない -->
 <style>@font-face{font-family:Dela;src:url(../fonts/DelaGothicOne-Regular.ttf)}body{margin:0;width:1080px;height:1920px;overflow:hidden;font-family:Dela}svg{display:block}</style>
 <div id="root"></div>
@@ -35,22 +35,43 @@ function finger(x, y, t, tap, from = [260, 420]) {
     + `<rect x="-62" y="366" width="164" height="120" rx="20" fill="#4a74f5" ${st(10)}/></g>`;
 }
 
-/** ① プロフィール（どの SNS にも似せない） */
-function profile(t, tap) {
-  const cx = F.x + F.w / 2, on = t >= tap - 0.04, d = on ? 10 : 0;
-  const bar = (y, w, h = 26) => `<rect x="${cx - w / 2}" y="${y}" width="${w}" height="${h}" rx="${h / 2}" fill="#d9d3c7"/>`;
-  return `<rect x="${F.x}" y="${F.y}" width="${F.w}" height="${F.h}" fill="#fff"/>`
-    + `<text x="${cx}" y="${F.y + 92}" font-size="50" text-anchor="middle" fill="${INK}">プロフィール</text><path d="M${F.x} ${F.y + 132} H${F.x + F.w}" stroke="#e6e0d4" stroke-width="5"/>`
-    + `<clipPath id="ava"><circle cx="${cx}" cy="${F.y + 268}" r="100"/></clipPath><image href="${window.SHOTS.avatar}" x="${cx - 100}" y="${F.y + 168}" width="200" height="200" clip-path="url(#ava)"/><circle cx="${cx}" cy="${F.y + 268}" r="100" fill="none" ${st(7)}/>`
-    + bar(F.y + 402, 380) + bar(F.y + 446, 270)
-    + `<rect x="${cx - 290 + 12}" y="${F.y + 520 + 14}" width="580" height="150" rx="75" fill="${INK}"/>`
-    + `<g transform="translate(${d} ${d * 1.2})"><rect x="${cx - 290}" y="${F.y + 520}" width="580" height="150" rx="75" fill="${on ? '#ffc21a' : '#ffd23f'}" ${st(9)}/>`
-    + `<g transform="translate(${cx - 222} ${F.y + 595}) rotate(-45)" fill="none" ${st(11)}><rect x="-46" y="-17" width="54" height="34" rx="17"/><rect x="-8" y="-17" width="54" height="34" rx="17"/></g>`
-    + `<text x="${cx + 44}" y="${F.y + 613}" font-size="50" text-anchor="middle" fill="${INK}">SUKIMAで遊ぶ</text></g>`
-    + bar(F.y + 740, 560, 150).replace('rx="75"', 'rx="26"').replace('#d9d3c7', '#eee9de');
+/** 押す場所を囲む輪。指が来る前から出して、どこを押すのかを先に見せる */
+const mark = (x, y, w, h, t) => { const g = 5 * Math.sin(t * 12); return `<rect x="${x - g}" y="${y - g}" width="${w + 2 * g}" height="${h + 2 * g}" rx="${h / 2 + g}" fill="none" stroke="${INK}" stroke-width="22"/><rect x="${x - g}" y="${y - g}" width="${w + 2 * g}" height="${h + 2 * g}" rx="${h / 2 + g}" fill="none" stroke="#ffd23f" stroke-width="12"/>`; };
+const avatar = (id, cx, cy, r, edge) => `<clipPath id="${id}"><circle cx="${cx}" cy="${cy}" r="${r}"/></clipPath><image href="${window.SHOTS.avatar}" x="${cx - r}" y="${cy - r}" width="${2 * r}" height="${2 * r}" clip-path="url(#${id})"/><circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="${edge}" stroke-width="7"/>`;
+
+/** ① 動画を見ている画面。チャンネル名は左下（YouTube ショート・Instagram リール・TikTok とも同じ側）。
+    再生画面に出るのは表示名ではなく @ の名前のことがあるので、どの SNS でも同じ @patto_works を書く。ほかの部品は形だけにして、特定の SNS に似せない */
+const NAME = { x: F.x + 36, y: F.y + F.h - 262, w: 540, h: 116 };
+function player(t, tap) {
+  const on = t >= tap - 0.04, cy = NAME.y + NAME.h / 2, line = (y, w) => `<rect x="${NAME.x + 14}" y="${y}" width="${w}" height="24" rx="12" fill="#fff" opacity=".45"/>`;
+  const cx = F.x + F.w / 2;
+  return `<rect x="${F.x}" y="${F.y}" width="${F.w}" height="${F.h}" fill="#2b3a67"/>`
+    + `<circle cx="${cx}" cy="${F.y + 330}" r="105" fill="#fff" opacity=".22"/><path d="M${cx - 32} ${F.y + 272} L${cx + 62} ${F.y + 330} L${cx - 32} ${F.y + 388}Z" fill="#fff" stroke="#fff" stroke-width="14" stroke-linejoin="round"/>`
+    + [0, 1, 2].map((i) => `<circle cx="${F.x + F.w - 62}" cy="${F.y + 400 + i * 118}" r="36" fill="#fff" opacity=".45"/>`).join('')
+    + `<rect x="${NAME.x}" y="${NAME.y}" width="${NAME.w}" height="${NAME.h}" rx="${NAME.h / 2}" fill="${on ? '#4a74f5' : INK}"/>`
+    + avatar('ava1', NAME.x + 62, cy, 44, '#fff') + `<text x="${NAME.x + 126}" y="${cy + 17}" font-size="50" fill="#fff" textLength="376" lengthAdjust="spacingAndGlyphs">@patto_works</text>`
+    + mark(NAME.x, NAME.y, NAME.w, NAME.h, t)
+    + line(F.y + F.h - 112, 420) + line(F.y + F.h - 70, 300);
 }
 
-/** ③ 友達のスマホ。カメラで QR を読み取る。
+/** ② チャンネルのページ。名前のすぐ下、説明文の 1 行目にリンクがある（PO、2026-12-28）。これも特定の SNS に似せない */
+const LINK_Y = F.y + 500;
+function channel(t, tap) {
+  const cx = F.x + F.w / 2, on = t >= tap - 0.04, d = on ? 10 : 0;
+  const bar = (y, w) => `<rect x="${F.x + 76}" y="${y}" width="${w}" height="24" rx="12" fill="#cfc7b8"/>`;
+  return `<rect x="${F.x}" y="${F.y}" width="${F.w}" height="${F.h}" fill="#fff"/>`
+    + avatar('ava2', cx, F.y + 128, 88, INK)
+    + `<text x="${cx}" y="${F.y + 294}" font-size="64" text-anchor="middle" fill="${INK}">SUKIMA</text><text x="${cx}" y="${F.y + 350}" font-size="34" text-anchor="middle" fill="#5d564c">@patto_works</text>`
+    + `<rect x="${F.x + 36}" y="${F.y + 392}" width="${F.w - 72}" height="316" rx="34" fill="#f3eee3"/>`
+    + `<rect x="${cx - 290 + 12}" y="${LINK_Y - 75 + 14}" width="580" height="150" rx="75" fill="${INK}"/>`
+    + `<g transform="translate(${d} ${d * 1.2})"><rect x="${cx - 290}" y="${LINK_Y - 75}" width="580" height="150" rx="75" fill="${on ? '#ffc21a' : '#ffd23f'}" ${st(9)}/>`
+    + `<g transform="translate(${cx - 222} ${LINK_Y}) rotate(-45)" fill="none" ${st(11)}><rect x="-46" y="-17" width="54" height="34" rx="17"/><rect x="-8" y="-17" width="54" height="34" rx="17"/></g>`
+    + `<text x="${cx + 44}" y="${LINK_Y + 18}" font-size="50" text-anchor="middle" fill="${INK}">SUKIMAで遊ぶ</text></g>`
+    + bar(F.y + 618, 500) + bar(F.y + 660, 360)
+    + [0, 1, 2].map((i) => `<rect x="${F.x + 36 + i * 214}" y="${F.y + 740}" width="200" height="300" rx="22" fill="${['#ffd9cf', '#cfe9e4', '#d8e0fb'][i]}"/>`).join('');
+}
+
+/** ④ 友達のスマホ。カメラで QR を読み取る。
     動画の QR を見た人が読み取っても誰もいない部屋に着くだけなので、わざと読み取れなくする：
     友達のスマホで本物の QR の右上の角を隠し、友達の画面の中の QR は寄って上と右を切る（render.mjs が全コマ、読み取れないことを確かめる） */
 function friend(t, from, done) {
@@ -69,9 +90,10 @@ function friend(t, from, done) {
 }
 
 window.draw = async (t) => {
-  const { home, room, tapLink, tapCreate, scanned } = window.CUT;
+  const { tapName, channel: page, tapLink, home, tapCreate, room, scanned } = window.CUT;
   let s;
-  if (t < home) s = phone(profile(t, tapLink)) + finger(F.x + F.w / 2 + 150, F.y + 640, t, tapLink);
+  if (t < page) s = phone(player(t, tapName)) + finger(NAME.x + 500, NAME.y + 96, t, tapName);
+  else if (t < home) s = phone(channel(t, tapLink)) + finger(F.x + F.w / 2 + 150, LINK_Y + 45, t, tapLink);
   else if (t < room) {
     const z = 1 + 0.03 * ease(t, home, room), top = 108, y = F.y + (window.BUTTON_Y - top) * CSS * z;
     s = phone(app(t >= tapCreate - 0.04 ? 'pressed' : 'home', top, z)) + finger(F.x + F.w / 2 + 150, y + 14, t, tapCreate);

@@ -35,6 +35,8 @@ await page.goto('file://' + out('assets.html'), { waitUntil: 'networkidle' });
 await page.evaluate(() => document.fonts.ready);
 const boards = [['x-header', 'header-x-1500x500'], ['yt-header', 'header-youtube-2560x1440'], ['v-play', 'video-play-1080x1920'], ['v-end', 'video-endcard-1080x1920']];
 for (const [id, name] of boards) await page.locator('#' + id).screenshot({ path: out(name + '.png') });
+// 帯の文字だけが違う版。安全領域は v-end と同じなので、線つきの図は作らない
+await page.locator('#v-end-channel').screenshot({ path: out('video-endcard-channel-1080x1920.png') });
 await page.evaluate(() => document.body.classList.add('show-guide'));
 for (const [id, name] of boards) await page.locator('#' + id).screenshot({ path: out(name + '-guide.png') });
 

@@ -94,15 +94,15 @@ img { display: block; }
   font-weight: 900; font-size: 60px; line-height: 1.25; padding: 18px 34px 22px; white-space: nowrap; }
 
 /* 締めのカード */
-#v-end .center { position: absolute; left: 60px; top: 220px; width: 870px; height: 1280px;
+.v-end .center { position: absolute; left: 60px; top: 220px; width: 870px; height: 1280px;
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 54px; }
-#v-end .logo { font-size: 92px; }
-#v-end .close { font-family: var(--font-pop); font-size: 72px; line-height: 1.2; white-space: nowrap; margin-top: 16px; }
-#v-end .send { font-weight: 900; font-size: 44px; white-space: nowrap; }
-#v-end .cta { font-weight: 900; font-size: 38px; background: var(--ink); color: #fff; border-radius: 999px; padding: 14px 40px 18px; white-space: nowrap; }
-#v-end .by { font-size: 46px; margin-top: 8px; }
-#v-end .by .k { font-family: var(--font-body); font-weight: 900; font-size: 32px; color: var(--muted); margin-right: 6px; }
-#v-end .disclaimer { top: auto; bottom: 440px; left: 60px; background: transparent; border: none; padding: 0; color: var(--muted); font-size: 28px; }
+.v-end .logo { font-size: 92px; }
+.v-end .close { font-family: var(--font-pop); font-size: 72px; line-height: 1.2; white-space: nowrap; margin-top: 16px; }
+.v-end .send { font-weight: 900; font-size: 44px; white-space: nowrap; }
+.v-end .cta { font-weight: 900; font-size: 38px; background: var(--ink); color: #fff; border-radius: 999px; padding: 14px 40px 18px; white-space: nowrap; }
+.v-end .by { font-size: 46px; margin-top: 8px; }
+.v-end .by .k { font-family: var(--font-body); font-weight: 900; font-size: 32px; color: var(--muted); margin-right: 6px; }
+.v-end .disclaimer { top: auto; bottom: 440px; left: 60px; background: transparent; border: none; padding: 0; color: var(--muted); font-size: 28px; }
 
 /* 動画の型の安全領域図 */
 .v .g-ng.top { left: 0; top: 0; width: 1080px; height: 220px; }
@@ -175,8 +175,23 @@ img { display: block; }
   </div>
 </div>
 
+<!-- 縦動画：締めのカード（案内が「チャンネル名を押す」の版。2026-12-28 からの標準の締めに続ける。違いは黒い帯の文字だけ） -->
+<div class="board v dots v-end" id="v-end-channel">
+  <span class="dot" style="left:120px;top:330px;width:52px;height:52px;background:var(--blue)"></span>
+  <span class="dot" style="left:800px;top:400px;width:34px;height:34px;background:var(--pink)"></span>
+  <span class="dot" style="left:820px;top:1330px;width:36px;height:36px;background:var(--teal)"></span>
+  <div class="center">
+    <span class="logo">SUKI<span class="slit"></span>MA</span>
+    <div class="close">その5分、SUKIMAで。</div>
+    <div class="send">次に集まるとき、URL を送るだけ</div>
+    <div class="cta">チャンネル名を押して、リンクから遊べます</div>
+    <div class="by"><span class="k">つくった人</span><img src="patto-mark.svg" alt="">PATTO</div>
+  </div>
+  <div class="disclaimer">※プレイは自動操作による再現です</div>
+</div>
+
 <!-- 縦動画：締めのカード -->
-<div class="board v dots" id="v-end">
+<div class="board v dots v-end" id="v-end">
   <span class="dot" style="left:120px;top:330px;width:52px;height:52px;background:var(--blue)"></span>
   <span class="dot" style="left:800px;top:400px;width:34px;height:34px;background:var(--pink)"></span>
   <span class="dot" style="left:820px;top:1330px;width:36px;height:36px;background:var(--teal)"></span>

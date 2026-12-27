@@ -1,10 +1,11 @@
 {
   "src": "outro.mp4",
-  "dur": 3.5,
-  "cut": { "tapLink": 0.6, "home": 0.95, "tapCreate": 1.6, "room": 1.95, "scanned": 2.75 },
+  "dur": 4.4,
+  "cut": { "tapName": 0.75, "channel": 1.1, "tapLink": 1.8, "home": 2.2, "tapCreate": 2.8, "room": 3.15, "scanned": 3.85 },
+  "endcard": "../../../../../design/brand/patto/video-endcard-channel-1080x1920.png",
   "captions": [
-    { "text": "登録なし、\n*30秒*で遊べます", "at": 0, "dur": 2.15, "pos": "top", "tone": "dark" },
-    { "text": "*プロフィールのリンク*\nからどうぞ", "at": 2.15, "dur": 1.35, "pos": "top", "tone": "dark" }
+    { "text": "*チャンネル名*を押して、\nリンクからどうぞ", "at": 0, "dur": 2.2, "pos": "top", "tone": "dark" },
+    { "text": "登録なし、\n*30秒*で遊べます", "at": 2.2, "dur": 2.2, "pos": "top", "tone": "dark" }
   ],
   "voice": {
     "speaker": 113,
@@ -15,13 +16,14 @@
     "pause": 0.4,
     "dir": "voice",
     "lines": [
-      { "id": "easy", "at": 0, "text": "登録なし、30秒で遊べます。" },
-      { "id": "link", "at": 2.15, "text": "プロフィールのリンクからどうぞ。" }
+      { "id": "channel", "at": 0, "text": "チャンネル名を押して、リンクからどうぞ。", "speed": 1.2, "kana": "チャンネルメエオ'/オ_シテ'、リ'ンクカラ/ド'オゾ" },
+      { "id": "easy", "at": 2.2, "text": "登録なし、30秒で遊べます。" }
     ]
   },
   "sfx": [
-    { "type": "tap", "at": 0.6, "gain": 0.4 },
-    { "type": "tap", "at": 1.6, "gain": 0.4 },
-    { "type": "success", "at": 2.75, "gain": 0.12 }
+    { "type": "tap", "at": 0.75, "gain": 0.4 },
+    { "type": "tap", "at": 1.8, "gain": 0.4 },
+    { "type": "tap", "at": 2.8, "gain": 0.4 },
+    { "type": "success", "at": 3.85, "gain": 0.12 }
   ]
 }

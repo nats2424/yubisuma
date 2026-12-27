@@ -8,8 +8,8 @@
 //  size       [720,1280]（既定）または [1080,1920]。レイアウトは 1080×1920 を基準に比率で決める
 //  fps        既定 30
 //  aiBadge    右上の「AI生成」表示（既定 true）。false にしてよいのは、概要欄の表記と各 SNS の AI ラベルで必ず示すときだけ
-//  endcard    最後に公式エンドカードを付けるか（既定 true）。長さは endcardSec（既定 1.5 秒）
-//  outro      締め（リンクを押す → 部屋を作る → QR。3.5 秒）。省くと標準の締めが本編の最後に自動で入る。clips・captions・voice には書かない（outro.mjs）
+//  endcard    最後に公式エンドカードを付けるか（既定 true）。長さは endcardSec（既定 1.5 秒）。絵は締めの json の endcard。締めを入れないときは以前の版（「プロフィールのリンクから遊べます」）
+//  outro      締め（チャンネル名を押す → リンクを押す → 部屋を作る → QR。4.4 秒）。省くと標準の締めが本編の最後に自動で入る。clips・captions・voice には書かない（outro.mjs）
 //  clips      つなぐ順の配列。2 種類
 //    通常   { src, start?, dur? }                        素材を 9:16 に切り出して使う（音があれば残す）
 //    ゲーム { kind:"game", src, popAt, before?, after?, crop?, scale? }
@@ -37,13 +37,13 @@ import { spawnSync } from 'node:child_process';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import { requireCore } from './core.mjs';
-import { loadOutro } from './outro.mjs';
+import { loadOutro, OUTRO_SAMPLE } from './outro.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const repo = path.resolve(here, '../../..');
 const cfgPath = process.argv[2];
 if (!cfgPath) { console.error('使い方: node edit.mjs <設定.json> [出力.mp4]'); process.exit(2); }
-requireCore(cfgPath);
+if (path.resolve(cfgPath) !== OUTRO_SAMPLE) requireCore(cfgPath);
 const cfgDir = path.dirname(path.resolve(cfgPath));
 const cfg = JSON.parse(fs.readFileSync(cfgPath, 'utf8'));
 const fail = (m) => { console.error(`エラー: ${m}`); process.exit(1); };
@@ -253,7 +253,7 @@ f += `[mv]ass=sub.ass:fontsdir=${FONT_DIR.replace(/([\\:',])/g, '\\$1')}[tv];`;
 if (END) {
   // 公式エンドカード。元画像の「※プレイは自動操作による再現です」は、この動画では不要なので消す。
   // 注記の行（y 1428〜1504）を、同じ x の空き（y 1596〜）の点柄で上書きする。点柄は 28px 周期なので 168px（=28×6）ずらすとつながる
-  const card = path.join(repo, 'design/brand/patto/video-endcard-1080x1920.png');
+  const card = outro?.endcard ?? path.join(repo, 'design/brand/patto/video-endcard-1080x1920.png');
   if (!fs.existsSync(card)) fail(`エンドカードがない: ${card}`);
   const clean = path.join(tmp, 'endcard-clean.png');
   const r = spawnSync(FFMPEG, ['-loglevel', 'error', '-y', '-i', card, '-filter_complex',

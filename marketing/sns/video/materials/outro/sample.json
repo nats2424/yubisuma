@@ -1,0 +1,8 @@
+{
+  "output": "../../final/S-outro-sample-DO-NOT-POST.mp4",
+  "size": [1080, 1920],
+  "aiBadge": false,
+  "endcardCenter": true,
+  "clips": [{ "src": "outro.mp4", "start": 0, "dur": 0.1 }],
+  "voice": { "speakerName": "あんこもん（ノーマル）", "dir": "voice", "lines": [{ "id": "easy", "at": 0, "text": "（見本にも締めの声を付けるための行。音は出さない）", "gain": 0 }] }
+}
