@@ -1,0 +1,657 @@
+/* 試作ミニゲーム（Issue #67）の見た目。本番の styles.css を太らせないよう別ファイルに置き、採用したものだけ移す */
+.lab .micro-stage {
+  -webkit-touch-callout: none;
+  color: var(--ink);
+}
+
+.lab .micro-stage button {
+  touch-action: none;
+  cursor: pointer;
+}
+
+.lab .micro-timebar {
+  pointer-events: none;
+  z-index: 5;
+}
+
+.lab .micro-play {
+  padding-bottom: 30px;
+}
+
+.lab-speeds {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+}
+
+/* 判定は舞台の下の縁にまたがせ、ゲームの最後の絵（どれだけずれたか・正解はどれか）を隠さない */
+.lab-verdict {
+  position: absolute;
+  left: 50%;
+  bottom: -30px;
+  z-index: 10;
+  padding: 2px 18px;
+  border: 3px solid var(--ink);
+  border-radius: 14px;
+  color: #fff;
+  font-family: var(--font-pop);
+  font-size: 32px;
+  white-space: nowrap;
+  -webkit-text-stroke: 5px var(--ink);
+  paint-order: stroke fill;
+  transform: translateX(-50%) rotate(-4deg);
+  animation: lab-stamp 0.2s cubic-bezier(0.2, 1.6, 0.4, 1);
+}
+
+.lab-verdict.ok {
+  background: var(--green);
+}
+
+.lab-verdict.ng {
+  background: var(--blue);
+}
+
+@keyframes lab-stamp {
+  from {
+    transform: translateX(-50%) scale(1.8) rotate(-14deg);
+    opacity: 0;
+  }
+}
+
+/* ---------- 1. 線まで注げ ---------- */
+.micro-stage.lab-pour {
+  background: #bfe9ff;
+}
+
+.lab-glass {
+  position: absolute;
+  left: 50%;
+  top: 20%;
+  bottom: 7%;
+  width: 46%;
+  border: 5px solid var(--ink);
+  border-top: 0;
+  border-radius: 4px 4px 26px 26px;
+  background: #ffffffb0;
+  transform: translateX(-50%);
+}
+
+.lab-drink {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: #ff8a1f;
+  border-radius: 0 0 20px 20px;
+}
+
+.lab-foam {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: min(12px, 100%);
+  background: #fff4e0;
+  border-bottom: 2px solid var(--ink);
+  border-top: 3px solid var(--ink);
+}
+
+.lab-line {
+  position: absolute;
+  left: -16%;
+  right: -16%;
+  height: 0;
+  border-top: 5px dashed var(--bad);
+  transform: translateY(50%);
+}
+
+.lab-line b {
+  position: absolute;
+  left: 100%;
+  top: -17px;
+  margin-left: 4px;
+  padding: 0 6px;
+  border: 2px solid var(--ink);
+  border-radius: 8px;
+  background: var(--yellow);
+  font-size: 14px;
+  white-space: nowrap;
+}
+
+.lab-stream {
+  position: absolute;
+  left: 50%;
+  top: 0;
+  bottom: 9%;
+  width: 16px;
+  background: #ff8a1f;
+  border: solid var(--ink);
+  border-width: 0 3px;
+  transform: translateX(-50%);
+}
+
+.lab-spill {
+  position: absolute;
+  left: 12%;
+  right: 12%;
+  bottom: 0;
+  height: 26px;
+  border: 4px solid var(--ink);
+  border-bottom: 0;
+  border-radius: 50% 50% 0 0;
+  background: #ff8a1f;
+}
+
+/* ---------- 2. 点線に合わせろ ---------- */
+.micro-stage.lab-grow {
+  background: #cdf3e4;
+}
+
+.micro-stage.lab-grow.ok {
+  background: #ffb454;
+}
+
+.micro-stage.lab-grow.ng {
+  background: #b9c4d6;
+}
+
+.lab-grow-art {
+  position: absolute;
+  left: 50%;
+  top: 54%;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+
+.lab-grow-art svg {
+  display: block;
+  width: 100%;
+  overflow: visible;
+}
+
+.lab-grow-art.shake {
+  animation: lab-shake 0.12s linear infinite;
+}
+
+@keyframes lab-shake {
+  50% {
+    transform: translate(-50%, -50%) rotate(2deg);
+  }
+}
+
+/* ---------- 3. 見られたら止まれ ---------- */
+.micro-stage.lab-daruma {
+  background: linear-gradient(#bfe9ff 45%, #8fd694 45%);
+}
+
+.micro-stage.lab-daruma.warn {
+  background: linear-gradient(#ffd23f 45%, #8fd694 45%);
+}
+
+.micro-stage.lab-daruma.watch {
+  background: linear-gradient(#ff5b3a 45%, #c9822f 45%);
+}
+
+.lab-call {
+  position: absolute;
+  top: 34px;
+  left: 0;
+  right: 0;
+  text-align: center;
+  font-family: var(--font-pop);
+  font-size: 24px;
+}
+
+.lab-daruma-art {
+  position: absolute;
+  left: 50%;
+  top: 22%;
+  width: 26%;
+  transform: translateX(-50%);
+  /* 振り向いて大きくなるとき、上のせりふに重ならないよう下へ広げる */
+  transform-origin: center top;
+}
+
+.lab-daruma.warn .lab-daruma-art {
+  animation: lab-wobble 0.14s linear infinite;
+}
+
+.lab-daruma.watch .lab-daruma-art {
+  transform: translateX(-50%) scale(1.3);
+}
+
+@keyframes lab-wobble {
+  50% {
+    transform: translateX(-50%) rotate(8deg);
+  }
+}
+
+.lab-goal {
+  position: absolute;
+  left: 30%;
+  right: 30%;
+  bottom: 42%;
+  height: 8px;
+  border: 2px solid var(--ink);
+  background: repeating-linear-gradient(90deg, #fff 0 8px, var(--ink) 8px 16px);
+}
+
+.lab-runner {
+  position: absolute;
+  width: 24%;
+  transform: translateX(-50%);
+}
+
+.lab-runner.walk svg {
+  animation: lab-hop 0.2s ease-in-out infinite;
+}
+
+.lab-daruma.caught .lab-runner {
+  transform: translateX(-50%) rotate(95deg);
+}
+
+@keyframes lab-hop {
+  50% {
+    transform: translateY(-12%) rotate(-6deg);
+  }
+}
+
+/* ---------- 4. 小さい順 ---------- */
+.micro-stage.lab-order {
+  background: #27315e;
+}
+
+.lab-order-line {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.lab-order-line polyline {
+  fill: none;
+  stroke: var(--yellow);
+  stroke-width: 7;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+
+.lab-tile {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  padding: 0;
+  border: 3px solid var(--ink);
+  border-radius: 50%;
+  background: #fff;
+  color: var(--ink);
+  font-weight: 900;
+  font-variant-numeric: tabular-nums;
+  transform: translate(-50%, -50%);
+}
+
+.lab-tile.s0 {
+  font-size: 20px;
+}
+
+.lab-tile.s1 {
+  font-size: 30px;
+}
+
+.lab-tile.s2 {
+  font-size: 40px;
+}
+
+.lab-tile.done {
+  background: var(--yellow);
+  transform: translate(-50%, -50%) scale(0.8);
+}
+
+.lab-tile.wrong {
+  background: var(--accent);
+}
+
+/* ---------- 5. 光った順 ---------- */
+.micro-stage.lab-memory {
+  display: grid;
+  grid-template: 1fr 1fr / 1fr 1fr;
+  background: var(--ink);
+  gap: 5px;
+}
+
+.lab-panel {
+  border: 0;
+  padding: 0;
+  color: rgb(0 0 0 / 0.45);
+  font-size: 56px;
+  line-height: 1;
+}
+
+.lab-panel.p0 {
+  background: #b8432c;
+}
+
+.lab-panel.p1 {
+  background: #34529f;
+}
+
+.lab-panel.p2 {
+  background: #1b7446;
+}
+
+.lab-panel.p3 {
+  background: #a5801b;
+}
+
+.lab-panel.lit {
+  background: #fff;
+  color: var(--ink);
+  font-size: 92px;
+  box-shadow: inset 0 0 0 10px var(--yellow);
+}
+
+.lab-badge {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  padding: 2px 14px;
+  border: 3px solid var(--ink);
+  border-radius: 999px;
+  background: #fff;
+  font-weight: 900;
+  white-space: nowrap;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+
+.lab-memory:not(.showing) .lab-badge {
+  background: var(--yellow);
+}
+
+/* ---------- 6. 重なったら押せ ---------- */
+.micro-stage.lab-ring {
+  background: #3a2a63;
+}
+
+.lab-ring .micro-corner {
+  color: #fff;
+}
+
+.lab-dot {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  width: 62px;
+  height: 62px;
+  margin: -31px 0 0 -31px;
+  border: 4px solid #fff;
+  border-radius: 50%;
+  background: var(--pink);
+  color: var(--ink);
+  font-size: 34px;
+  font-weight: 900;
+  line-height: 1;
+}
+
+.lab-dot i {
+  position: absolute;
+  inset: -4px;
+  border: 5px solid var(--yellow);
+  border-radius: 50%;
+}
+
+.lab-dot.hit {
+  background: var(--yellow);
+  animation: lab-pop 0.25s ease-out;
+}
+
+.lab-dot.miss {
+  background: #7d7396;
+}
+
+@keyframes lab-pop {
+  40% {
+    transform: scale(1.6);
+  }
+}
+
+/* ---------- 7. どっちの数 ---------- */
+.lab-half {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 50%;
+  padding: 30px 0 0;
+  border: 0;
+  color: var(--ink);
+  font-family: var(--font-body);
+  font-weight: 900;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+.lab-half.h0 {
+  left: 0;
+  background: var(--yellow);
+  border-right: 4px solid var(--ink);
+}
+
+.lab-half.h1 {
+  right: 0;
+  background: var(--pink);
+}
+
+.lab-bigger.turn1 .h0 {
+  background: #7fd6c9;
+}
+
+.lab-bigger.turn1 .h1 {
+  background: #ffb454;
+}
+
+.lab-half .huge {
+  font-size: clamp(88px, 28vw, 120px);
+  letter-spacing: -0.06em;
+}
+
+.lab-half .tiny {
+  font-size: 34px;
+}
+
+/* 選んだ側が画面を塗りつぶす */
+.lab-half.picked {
+  z-index: 2;
+  width: 100%;
+}
+
+.lab-ask {
+  position: absolute;
+  left: 50%;
+  top: 40px;
+  z-index: 3;
+  padding: 2px 16px;
+  border: 3px solid var(--ink);
+  border-radius: 12px;
+  background: #fff;
+  font-family: var(--font-pop);
+  font-size: 26px;
+  white-space: nowrap;
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+
+.lab-ask.small {
+  background: var(--ink);
+  color: #fff;
+}
+
+.lab-count {
+  position: absolute;
+  left: 50%;
+  bottom: 12px;
+  z-index: 3;
+  font-weight: 900;
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+
+/* ---------- 8. 影はどれ ---------- */
+.micro-stage.lab-shadow {
+  background: linear-gradient(#fff4e0 52%, #ffb454 52%);
+}
+
+.lab-model {
+  position: absolute;
+  left: 50%;
+  top: 9%;
+  height: 42%;
+  transform: translateX(-50%);
+}
+
+.lab-model svg {
+  height: 100%;
+}
+
+.lab-shadows {
+  position: absolute;
+  left: 8px;
+  right: 8px;
+  bottom: 5%;
+  height: 38%;
+  display: flex;
+  gap: 8px;
+}
+
+.lab-shadows button {
+  flex: 1;
+  min-width: 0;
+  padding: 4px;
+  border: 3px solid var(--ink);
+  border-radius: 14px;
+  background: #fff;
+}
+
+.lab-shadows svg {
+  width: 100%;
+  height: 100%;
+}
+
+.lab-shadows .answer {
+  background: var(--yellow);
+}
+
+.lab-shadows .wrong {
+  background: var(--accent);
+}
+
+.lab-shadows .rest {
+  opacity: 0.4;
+}
+
+/* ---------- 9. 撃ち落とせ ---------- */
+.micro-stage.lab-shoot {
+  background: #1b2450 radial-gradient(#ffffff90 1.5px, transparent 2px) 0 0 / 34px 34px;
+}
+
+.lab-ufo {
+  position: absolute;
+  top: 24%;
+  width: 23%;
+  transform: translate(-50%, -50%);
+}
+
+.lab-ufo svg {
+  display: block;
+  width: 100%;
+}
+
+.lab-ufo.hit {
+  width: 46%;
+  animation: lab-boom 0.25s ease-out;
+}
+
+@keyframes lab-boom {
+  from {
+    transform: translate(-50%, -50%) scale(0.3);
+  }
+}
+
+.lab-bullet {
+  position: absolute;
+  left: 50%;
+  width: 18px;
+  height: 30px;
+  border: 3px solid var(--ink);
+  border-radius: 10px 10px 4px 4px;
+  background: var(--accent);
+  transform: translate(-50%, -50%);
+}
+
+.lab-cannon {
+  position: absolute;
+  left: 50%;
+  bottom: -8px;
+  width: 58px;
+  height: 52px;
+  border: 4px solid var(--ink);
+  border-radius: 28px 28px 0 0;
+  background: var(--teal);
+  transform: translateX(-50%);
+}
+
+.lab-ammo {
+  position: absolute;
+  right: 14px;
+  bottom: 14px;
+  display: flex;
+  gap: 5px;
+}
+
+.lab-ammo i {
+  width: 12px;
+  height: 22px;
+  border: 2px solid #fff;
+  border-radius: 7px 7px 2px 2px;
+  background: var(--accent);
+}
+
+.lab-ammo .used {
+  background: transparent;
+  opacity: 0.5;
+}
+
+/* ---------- 10. こすれ ---------- */
+.lab-wipe > svg,
+.lab-wipe canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.lab-wipe canvas {
+  touch-action: none;
+  transition: opacity 0.2s;
+}
+
+/* クリアしたら残りのくもりも一気に晴れる */
+.lab-wipe.cleared canvas {
+  opacity: 0;
+}
+
+.lab-percent {
+  position: absolute;
+  right: 12px;
+  top: 34px;
+  padding: 0 10px;
+  border: 2px solid var(--ink);
+  border-radius: 999px;
+  background: #fff;
+  font-weight: 900;
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+}
