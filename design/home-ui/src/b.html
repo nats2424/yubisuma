@@ -1,0 +1,19 @@
+<section class="b-top">
+  <p class="hu-eyebrow">友達と遊ぶ、スキマ時間のミニゲーム集</p>
+  <h1 class="hu-h1"><span class="nb">部屋を作って、</span><span class="nb"><span class="mark">URLを送るだけ。</span></span></h1>
+  {{stickersB}}
+  <div class="strip">
+    {{comic}}
+    <ol class="strip-cap"><li>部屋を作る</li><li>URL を送る</li><li>みんなで遊ぶ</li></ol>
+  </div>
+  <div class="b-act">
+    <button class="btn primary b-main" data-act="create" data-dest="create">部屋を作る<span aria-hidden="true">→</span></button>
+    <button class="btn b-sub" data-act="join" data-dest="join">コードで入る</button>
+    <button class="btn b-sub" data-act="solo" data-dest="solo"><span class="ico" aria-hidden="true">{{cpu:steady}}</span>ひとりで試す</button>
+  </div>
+</section>
+<section class="b-list" aria-labelledby="list-h">
+  <h2 class="hu-h2" id="list-h">場面でえらぶ</h2>
+  <p class="hu-note">押すと、そのゲームで部屋を作れます</p>
+  {{shelves}}
+</section>

@@ -1,0 +1,35 @@
+<section class="a-top">
+  <p class="hu-eyebrow">友達と遊ぶ、スキマ時間のミニゲーム集</p>
+  <h1 class="hu-h1">だれと<span class="mark">遊ぶ？</span></h1>
+  {{stickers}}
+  <div class="doors">
+    <button class="door door-main press" data-act="create" data-dest="create">
+      <span class="door-for">いっしょに遊ぶ相手がいる</span>
+      <span class="door-t">友達と遊ぶ</span>
+      <span class="door-pill">部屋を作って URL を送る →</span>
+      <span class="door-art humans" aria-hidden="true">{{human}}{{human}}{{human}}</span>
+    </button>
+    <button class="door door-join press" data-act="join" data-dest="join">
+      <span class="door-for">コードを教えてもらった</span>
+      <span class="door-t">友達の部屋に入る</span>
+      <span class="door-art code" aria-hidden="true"><i>A</i><i>B</i><i>C</i><i>D</i></span>
+    </button>
+    <button class="door door-solo press" data-act="solo" data-dest="solo">
+      <span class="door-for">まず雰囲気を見たい</span>
+      <span class="door-t">ひとりで試す</span>
+      <span class="door-art bots" aria-hidden="true">{{cpu:fast}}{{cpu:steady}}{{cpu:slow}}</span>
+    </button>
+  </div>
+</section>
+<section class="a-list" aria-labelledby="list-h">
+  <h2 class="hu-h2" id="list-h">ゲームをさがす</h2>
+  <p class="hu-note" id="a-hint">押すと、そのゲームで部屋を作れます</p>
+  <div class="filters">
+    <div class="f-row" role="group" aria-label="人数"><span class="f-label" aria-hidden="true">人数</span><button class="chip" aria-pressed="false" data-f="n" data-v="1">ひとり</button><button class="chip" aria-pressed="false" data-f="n" data-v="2">2人</button><button class="chip" aria-pressed="false" data-f="n" data-v="3-6">3〜6人</button><button class="chip" aria-pressed="false" data-f="n" data-v="7-10">7〜10人</button></div>
+    <div class="f-row" role="group" aria-label="時間"><span class="f-label" aria-hidden="true">時間</span><button class="chip" aria-pressed="false" data-f="cat" data-v="quick">サクッと 1〜5分</button><button class="chip" aria-pressed="false" data-f="cat" data-v="long">じっくり 20分〜</button></div>
+    <div class="f-row" role="group" aria-label="場面"><span class="f-label" aria-hidden="true">場面</span><button class="chip" aria-pressed="false" data-f="scene" data-v="wait">待ち時間に</button><button class="chip" aria-pressed="false" data-f="scene" data-v="talk">おしゃべり</button><button class="chip" aria-pressed="false" data-f="scene" data-v="match">勝負したい</button></div>
+  </div>
+  <div class="f-status"><p id="a-count" role="status">6つのゲーム</p><button class="link" id="a-reset" hidden>条件をはずす</button></div>
+  <ul class="catalog-grid">{{cardsA}}</ul>
+  <div class="empty" id="a-empty" hidden><p><b>ぴったりのゲームは、まだありません。</b></p><p>人数か時間の条件をはずすと見つかります。</p><button class="btn small" id="a-reset2">条件をはずす</button></div>
+</section>

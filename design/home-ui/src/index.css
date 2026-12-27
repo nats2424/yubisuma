@@ -1,0 +1,13 @@
+.cmp { max-width: 1160px; margin: 0 auto; padding: 24px 16px 40px; }
+.cmp .hu-h1 { font-size: clamp(23px, 6.6vw, 38px); }
+.cmp-lead { margin: 6px 0 18px; }
+.cmp-grid { display: grid; gap: 20px; }
+.cmp-card { display: grid; gap: 10px; align-content: start; padding: 16px; background: var(--surface); border: var(--stroke) solid var(--line); border-radius: 18px; box-shadow: var(--shadow); }
+.cmp-card h2 { font-family: var(--font-pop); font-weight: 400; font-size: 24px; }
+.cmp-card h2 span { display: block; font-size: 17px; }
+.cmp-card p { margin: 0; font-size: 14px; }
+.shot { display: block; }
+.shot img { display: block; width: 100%; height: auto; border: 2px solid var(--line); border-radius: 12px; }
+.cmp-pc { margin: 34px 0 12px; }
+@media (max-width: 799px) { .cmp-card .shot { width: 72%; margin: 4px auto 0; } }
+@media (min-width: 800px) { .cmp-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } .cmp-card p { min-height: 3.3em; } }

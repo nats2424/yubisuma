@@ -1,0 +1,57 @@
+.who { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 14px; }
+.who label { position: relative; cursor: pointer; }
+/* 見た目は隠すが、キーボードの矢印と読み上げはラジオのまま使えるように残す */
+.who input { position: absolute; inset: 0; width: 100%; height: 100%; min-height: 0; margin: 0; opacity: 0; cursor: pointer; }
+.who-b { display: grid; justify-items: center; align-content: center; gap: 4px; min-height: 78px; font-weight: 900; font-size: 16px; line-height: 1.3; background: var(--surface); border: var(--stroke) solid var(--line); border-radius: 16px; }
+.who-i { display: flex; height: 26px; }
+.who-i svg { width: 24px; height: 26px; }
+.who-i svg + svg { margin-left: -7px; }
+.who input:checked + .who-b { background: var(--yellow); color: var(--ink); box-shadow: var(--shadow); transform: translate(-1px, -2px); }
+/* 選択は色だけに頼らず、チェックの印も付ける */
+.who input:checked + .who-b::after { content: '✓'; position: absolute; top: -8px; right: -5px; width: 24px; height: 24px; display: grid; place-items: center; font-size: 14px; color: #fff; background: #1c1a17; border: 2px solid #fff; border-radius: 50%; }
+.who input:focus-visible + .who-b { outline: 3px solid var(--accent); outline-offset: 3px; }
+.c-act { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 14px; }
+.c-act .btn { flex-direction: column; gap: 0; padding: 0 8px; font-size: 15px; line-height: 1.35; }
+.c-act .btn small { display: none; }
+.c-act .btn:first-child { grid-column: 1 / -1; min-height: 70px; background: var(--accent); color: var(--accent-ink); }
+.c-act .btn:first-child b { font-family: var(--font-pop); font-weight: 400; font-size: 22px; }
+.c-act .btn:first-child small { display: block; font-size: 13px; font-weight: 700; }
+.c-list { margin-top: 24px; }
+.c-grid { list-style: none; margin: 10px 0 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.tile { width: 100%; height: 100%; display: grid; justify-items: center; align-content: start; gap: 3px; padding: 10px 3px 9px; text-align: center; color: var(--text); background: var(--surface); border: var(--stroke) solid var(--line); border-radius: 14px; box-shadow: var(--shadow-sm); }
+.tile .ico { width: 46px; height: 46px; }
+.tile-n { font-size: 13px; font-weight: 900; line-height: 1.35; min-height: 2.7em; display: grid; align-content: center; }
+.tile-n .nb { display: block; white-space: nowrap; }
+.tile-tag { display: none; }
+.tile-m { font-size: 12px; font-weight: 700; line-height: 1.45; }
+.tile-m span { display: block; white-space: nowrap; }
+.c-list .practice-card { width: 100%; margin-top: 12px; text-align: left; cursor: pointer; }
+.c-empty { padding: 18px; border: 2px dashed var(--muted); border-radius: 16px; font-size: 14px; }
+@media (min-width: 760px) {
+  .hu-main { padding: 40px 40px 56px; }
+  .hu-h1 { font-size: 48px; }
+  .hu-eyebrow { font-size: 16px; }
+  .sticker { font-size: 15px; }
+  .who { gap: 12px; margin-top: 24px; }
+  .who-b { min-height: 104px; font-size: 19px; }
+  .who-i { height: 38px; }
+  .who-i svg { width: 34px; height: 38px; }
+  .c-act { margin-top: 20px; gap: 14px; }
+  .c-act .btn:first-child { min-height: 86px; }
+  .c-act .btn:first-child b { font-size: 28px; }
+  .c-act .btn:first-child small { font-size: 15px; }
+  .c-act .btn { min-height: 56px; font-size: 16px; }
+  .c-list { margin-top: 40px; }
+}
+@media (min-width: 1000px) {
+  /* PC では質問と答えを左右に並べ、人数を押すと右が入れ替わるのがその場で見えるようにする */
+  .c-wrap { display: grid; grid-template-columns: 1fr 1.15fr; gap: 48px; align-items: start; }
+  .c-list { margin-top: 0; padding: 22px; background: var(--surface-2); border: var(--stroke) solid var(--line); border-radius: 22px; min-height: 480px; }
+  .c-grid { grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 14px; }
+  .c-list .tile { grid-template-columns: 46px 1fr; justify-items: start; text-align: left; column-gap: 12px; padding: 12px; }
+  .c-list .tile .ico { grid-row: 1 / 4; align-self: center; }
+  .c-list .tile-n { min-height: 0; font-size: 16px; }
+  .c-list .tile-n .nb { display: inline-block; }
+  .c-list .tile-tag { display: block; font-size: 13px; line-height: 1.5; color: var(--muted); }
+  .c-list .tile-m span { display: inline; margin-right: 6px; }
+}

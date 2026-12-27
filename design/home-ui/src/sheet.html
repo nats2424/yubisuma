@@ -1,0 +1,45 @@
+<dialog class="hu-sheet" id="sheet">
+  <section class="step" data-step="create" hidden>
+    <h2 id="t-create">部屋を作る</h2>
+    <div class="step-game" id="create-game" hidden><span class="ico"></span><span class="nm"></span></div>
+    <form class="step" id="form-create" novalidate>
+      <label class="field"><span class="label">ニックネーム</span><input id="create-name" data-focus maxlength="10" placeholder="10文字まで" autocomplete="nickname" aria-describedby="err-create" /></label>
+      <p class="err" id="err-create" role="alert"></p>
+      <button class="btn primary block" type="submit">この名前で部屋を作る</button>
+      <p class="muted">部屋の中での呼び名です。登録は不要です。</p>
+    </form>
+  </section>
+  <section class="step" data-step="join" hidden>
+    <h2 id="t-join">友達の部屋に入る</h2>
+    <form class="step" id="form-join" novalidate>
+      <label class="field"><span class="label">ルームコード（4文字）</span><input id="join-code" data-focus class="code-input" placeholder="ABCD" autocapitalize="characters" autocomplete="off" aria-describedby="err-join" /></label>
+      <label class="field"><span class="label">ニックネーム</span><input id="join-name" maxlength="10" placeholder="10文字まで" autocomplete="nickname" aria-describedby="err-join" /></label>
+      <p class="err" id="err-join" role="alert"></p>
+      <button class="btn primary block" type="submit">部屋に入る</button>
+      <p class="muted">URL をもらった人は、開くだけで入れます。</p>
+    </form>
+  </section>
+  <section class="step" data-step="solo" hidden>
+    <h2 id="t-solo" tabindex="-1" data-focus>ひとりで試す</h2>
+    <p class="picks-label">CPU と遊ぶ</p>
+    <div class="picks">{{soloPicks}}</div>
+    <p class="picks-label">自分の記録に挑戦</p>
+    <button class="pick" data-act="practice"><span class="ico">{{icon:rush}}</span><span>ひとり用ミニゲーム<small>ライフ{{lives}}つで、どこまで行ける？</small></span></button>
+  </section>
+  <section class="step" data-step="game" hidden>
+    <div class="step-game" style="background:none;padding:0"><span class="ico" id="game-ico" style="width:52px;height:52px"></span><h2 id="t-game" tabindex="-1" data-focus></h2></div>
+    <p id="game-tag"></p>
+    <p id="game-meta" style="font-weight:900"></p>
+    <div class="picks" style="gap:12px">
+      <button class="btn block" id="game-create" data-act="game-create">このゲームで部屋を作る</button>
+      <button class="btn block" id="game-cpu" data-act="game-cpu">CPU と試す</button>
+    </div>
+  </section>
+  <section class="step" data-step="done" hidden>
+    <h2 id="t-done" tabindex="-1" data-focus></h2>
+    <div class="next-box"><p class="big" id="done-big"></p><div id="done-lines"></div></div>
+    <button class="btn block" data-act="close">ホームに戻る</button>
+  </section>
+  <!-- 最後に置く：開いた直後のフォーカスを入力欄に譲り、読み上げの順も本文を先にする -->
+  <button class="sheet-close" data-act="close" aria-label="閉じる">×</button>
+</dialog>

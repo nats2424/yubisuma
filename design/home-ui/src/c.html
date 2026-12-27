@@ -1,0 +1,25 @@
+<div class="c-wrap">
+<section class="c-top">
+  <p class="hu-eyebrow">友達と遊ぶ、スキマ時間のミニゲーム集</p>
+  <h1 class="hu-h1" id="c-q">いま<span class="mark">何人？</span></h1>
+  {{stickers}}
+  <div class="who" role="radiogroup" aria-labelledby="c-q">
+    <label><input type="radio" name="who" value="1" /><span class="who-b"><span class="who-i" aria-hidden="true">{{person}}</span>ひとり</span></label>
+    <label><input type="radio" name="who" value="2" /><span class="who-b"><span class="who-i" aria-hidden="true">{{person}}{{person}}</span>2人</span></label>
+    <label><input type="radio" name="who" value="3" checked /><span class="who-b"><span class="who-i" aria-hidden="true">{{person}}{{person}}{{person}}</span>3人以上</span></label>
+  </div>
+  <!-- 行き先 3 つは人数を変えても必ず残す。順番と大きさだけを入れ替える -->
+  <div class="c-act" id="c-act">
+    <button class="btn" data-act="create" data-dest="create"><b>部屋を作る</b><small id="c-create-sub">URL を送って、みんなを呼ぶ</small></button>
+    <button class="btn" data-act="join" data-dest="join"><b>コードで入る</b></button>
+    <button class="btn" data-act="solo" data-dest="solo"><b>ひとりで試す</b><small>CPU と遊べる。友達がいなくても OK</small></button>
+  </div>
+</section>
+<section class="c-list" aria-labelledby="c-h">
+  <h2 class="hu-h2" id="c-h" aria-live="polite">3人以上で遊べる 6つ</h2>
+  <p class="hu-note" id="c-note"></p>
+  <ul class="c-grid">{{tilesC}}</ul>
+  <button class="practice-card" id="c-practice" data-act="practice" hidden><span>ひとり用ミニゲーム<small>ライフ{{lives}}つで、どこまで行ける？</small></span><span class="practice-arrow" aria-hidden="true">→</span></button>
+  <p class="c-empty" id="c-empty" hidden>この人数で遊べるゲームは、まだありません。人数を変えてみてください。</p>
+</section>
+</div>
