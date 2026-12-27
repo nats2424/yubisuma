@@ -37,13 +37,15 @@ const saveBest = (n: number) => {
 
 type Mode =
   | { kind: 'title' }
+  // #/practice/<id> を直接開いたとき。開いた瞬間に始まると心の準備ができないので「はじめる」を 1 回押してもらう
+  | { kind: 'ready'; microId: string }
   | { kind: 'challenge'; stage: number; lives: number; cleared: number; round: MicroRound }
   | { kind: 'over'; cleared: number; newBest: boolean }
   | { kind: 'single'; round: MicroRound; result: MicroResult | null };
 
 // ひとりで遊ぶページ：ライフ制で何ステージまで行けるか挑戦。1つずつの練習もできる
-export default function Practice() {
-  const [mode, setMode] = useState<Mode>({ kind: 'title' });
+export default function Practice({ microId }: { microId?: string }) {
+  const [mode, setMode] = useState<Mode>(() => (microId ? { kind: 'ready', microId } : { kind: 'title' }));
   const [best, setBest] = useState(loadBest);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   useEffect(() => () => {
@@ -157,6 +159,23 @@ export default function Practice() {
             </button>
           </div>
         )}
+      </div>
+    );
+  } else if (mode.kind === 'ready') {
+    const { title, hint, id } = microMeta(mode.microId);
+    body = (
+      <div className="stack">
+        <section className="challenge-hero">
+          <p className="micro-label">ひとりで遊べるミニゲーム</p>
+          <h1>{title}</h1>
+          <p className="muted">{hint}</p>
+          <button className="btn primary challenge-start" onClick={() => playSingle(id)}>
+            はじめる
+          </button>
+        </section>
+        <button className="btn block" onClick={() => setMode({ kind: 'title' })}>
+          ほかのミニゲームを見る
+        </button>
       </div>
     );
   } else {

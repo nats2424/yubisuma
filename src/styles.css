@@ -702,6 +702,15 @@ input:focus {
   transition: transform 0.08s;
 }
 
+/* 直行リンクの画面（NewRoom）ではボタンとして使うので、リンクのときと同じ幅・文字・左寄せにそろえる */
+button.practice-card {
+  width: 100%;
+  font-family: inherit;
+  font-size: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
 .practice-card:active {
   transform: translate(2px, 2px);
 }

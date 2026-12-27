@@ -183,7 +183,7 @@ export const parseSrc = (search: string): Src => {
 export const parseVia = (search: string): 'qr' | null => (searchParams(search)?.get('via') === 'qr' ? 'qr' : null);
 
 // ハッシュの画面を、送ってよい URL に置き換える。部屋コードは付けない。
-// '#/privacy' は null（説明を読みに来た人を数えない。R-9）。分岐は App.tsx の route と同じ
+// '#/privacy' は null（説明を読みに来た人を数えない。R-9）。道の一覧は lib/route.ts。直行リンクの行き先（#/new/<id> など）は送る値を増やさず、'/'・'/practice' に丸める
 export const routePath = (hash: string): '/' | '/practice' | '/r' | null => {
   if (hash.startsWith('#/privacy')) return null;
   if (hash.startsWith('#/practice')) return '/practice';
