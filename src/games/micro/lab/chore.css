@@ -1,0 +1,873 @@
+/* 家事・日常アクション系の試作（Issue #67 の 2 回目）の見た目。lab.css と同じく、採用したものだけ本番へ移す */
+.lab-group h2 {
+  margin: 12px 0 0;
+}
+
+/* 操作は遊ぶ面がまとめて受ける。絵が指を横取りすると、絵が消えたときに動きが途切れるため */
+.chore :where(span, svg) {
+  pointer-events: none;
+}
+
+/* :where で弱くしておき、個々の絵の大きさを下で上書きできるようにする */
+.chore :where(svg) {
+  display: block;
+  width: 100%;
+  overflow: visible;
+}
+
+.lab-sparkle {
+  position: absolute;
+  z-index: 6;
+  width: 17%;
+  animation: lab-twinkle 0.5s ease-out both;
+}
+
+.lab-sparkle.k0 {
+  left: 8%;
+  top: 16%;
+}
+
+.lab-sparkle.k1 {
+  right: 7%;
+  top: 30%;
+  width: 22%;
+  animation-delay: 0.1s;
+}
+
+.lab-sparkle.k2 {
+  left: 13%;
+  top: 60%;
+  width: 12%;
+  animation-delay: 0.18s;
+}
+
+@keyframes lab-twinkle {
+  from {
+    transform: scale(0) rotate(-90deg);
+  }
+  60% {
+    transform: scale(1.3) rotate(10deg);
+  }
+}
+
+/* ---------- 1. たため ---------- */
+.micro-stage.lab-fold {
+  background: repeating-linear-gradient(90deg, #cfe3a4 0 22px, #c0d892 22px 44px);
+}
+
+.micro-stage.lab-fold.cleared {
+  background: var(--yellow);
+}
+
+.lab-cloth {
+  position: absolute;
+  left: 50%;
+  top: 55%;
+  width: 88%;
+  transform: translate(-50%, -50%);
+  transition: width 0.12s;
+}
+
+.lab-cloth.n3 {
+  width: 50%;
+  animation: lab-fold-in 0.16s ease-out;
+}
+
+.lab-cloth.n4 {
+  width: 32%;
+  animation: lab-fold-in 0.16s ease-out;
+}
+
+.lab-cloth.slip {
+  animation: lab-slip 0.2s;
+}
+
+@keyframes lab-fold-in {
+  from {
+    transform: translate(-50%, -50%) scale(1.3, 1.9);
+  }
+}
+
+@keyframes lab-slip {
+  25% {
+    transform: translate(-54%, -50%);
+  }
+  75% {
+    transform: translate(-46%, -50%);
+  }
+}
+
+.lab-sleeve {
+  transform-origin: 50px 0;
+  transition: transform 0.14s;
+}
+
+/* 折り目（身ごろの端）を軸に裏返す */
+.lab-sleeve.in {
+  transform: scaleX(-0.62);
+  filter: brightness(0.82);
+}
+
+.lab-fold-arrow {
+  position: absolute;
+  left: 50%;
+  top: 55%;
+  z-index: 3;
+  width: 34%;
+  margin: -10% 0 0 -17%;
+}
+
+.lab-fold-arrow svg {
+  animation: lab-nudge 0.4s ease-in-out infinite;
+}
+
+.lab-fold-arrow.right {
+  left: 24%;
+}
+
+.lab-fold-arrow.left {
+  left: 76%;
+  transform: rotate(180deg);
+}
+
+.lab-fold-arrow.up {
+  top: 72%;
+  transform: rotate(-90deg);
+}
+
+.lab-fold-arrow.down {
+  top: 40%;
+  transform: rotate(90deg);
+}
+
+@keyframes lab-nudge {
+  50% {
+    transform: translateX(14%);
+  }
+}
+
+/* ---------- 2. 重ねろ ---------- */
+.micro-stage.lab-stack {
+  background: #ffcfa3 radial-gradient(#ffffff80 3px, transparent 4px) 0 0 / 38px 38px;
+}
+
+.micro-stage.lab-stack.broken {
+  background: #8e9bb3;
+}
+
+.lab-table {
+  position: absolute;
+  left: -4px;
+  right: -4px;
+  bottom: -4px;
+  height: 13%;
+  border: 4px solid var(--ink);
+  background: #a9693a;
+}
+
+.lab-dish {
+  position: absolute;
+  width: 36%;
+  transform: translateX(-50%);
+}
+
+.lab-dish.moving {
+  top: 22%;
+}
+
+.lab-dish.fall {
+  animation: lab-fall 0.2s ease-in;
+}
+
+@keyframes lab-fall {
+  from {
+    transform: translate(-50%, -140px);
+  }
+}
+
+.lab-dish.crash {
+  animation: lab-crash-l 0.35s ease-out forwards;
+}
+
+.lab-dish.crash:nth-of-type(even) {
+  animation-name: lab-crash-r;
+}
+
+@keyframes lab-crash-l {
+  to {
+    transform: translate(-110%, 40px) rotate(-70deg);
+  }
+}
+
+@keyframes lab-crash-r {
+  to {
+    transform: translate(20%, 50px) rotate(65deg);
+  }
+}
+
+.lab-crash,
+.lab-smoke {
+  position: absolute;
+  left: 50%;
+  top: 24%;
+  z-index: 7;
+  padding: 2px 14px;
+  border: 3px solid var(--ink);
+  border-radius: 12px;
+  background: #fff;
+  font-family: var(--font-pop);
+  font-weight: 400;
+  font-size: 26px;
+  white-space: nowrap;
+  transform: translateX(-50%) rotate(-5deg);
+  pointer-events: none;
+}
+
+/* ---------- 3. 分別しろ ---------- */
+.micro-stage.lab-sort {
+  background: linear-gradient(#a8e0c0 62%, #7a8797 62%);
+}
+
+.lab-bin {
+  position: absolute;
+  bottom: 5%;
+  width: 40%;
+  text-align: center;
+}
+
+.lab-bin.b0 {
+  left: 4%;
+}
+
+.lab-bin.b1 {
+  right: 4%;
+}
+
+.lab-bin b {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 46%;
+  color: #fff;
+  font-family: var(--font-pop);
+  font-weight: 400;
+  font-size: 25px;
+  -webkit-text-stroke: 5px var(--ink);
+  paint-order: stroke fill;
+}
+
+.lab-bin > span {
+  display: block;
+}
+
+.lab-bump {
+  transform-origin: center bottom;
+  animation: lab-bump 0.25s ease-out 0.1s;
+}
+
+@keyframes lab-bump {
+  40% {
+    transform: scale(1.14, 0.84);
+  }
+}
+
+.lab-bin.wrong svg {
+  filter: grayscale(1);
+}
+
+.lab-trash {
+  position: absolute;
+  left: 50%;
+  top: 34%;
+  z-index: 3;
+  width: 46%;
+  transform: translate(-50%, -50%);
+  transition: transform 0.12s;
+}
+
+.lab-trash.next {
+  z-index: 1;
+  transform: translate(-128%, -78%) scale(0.36);
+}
+
+.lab-trash.go-left {
+  animation: lab-throw-l 0.26s ease-in forwards;
+}
+
+.lab-trash.go-right {
+  animation: lab-throw-r 0.26s ease-in forwards;
+}
+
+@keyframes lab-throw-l {
+  60% {
+    opacity: 1;
+  }
+  to {
+    transform: translate(-125%, 35%) rotate(-220deg) scale(0.45);
+    opacity: 0;
+  }
+}
+
+@keyframes lab-throw-r {
+  60% {
+    opacity: 1;
+  }
+  to {
+    transform: translate(25%, 35%) rotate(220deg) scale(0.45);
+    opacity: 0;
+  }
+}
+
+/* ---------- 4. 吸いとれ ---------- */
+.micro-stage.lab-vacuum {
+  background:
+    repeating-linear-gradient(90deg, #00000026 0 2px, transparent 2px 25%),
+    repeating-linear-gradient(#e9a95c 0 46px, #dc9a4c 46px 92px);
+}
+
+.lab-grime {
+  position: absolute;
+  inset: 0;
+  background: #7d7a80d0 radial-gradient(#5f5c66 2px, transparent 3px) 0 0 / 19px 19px;
+  transition: opacity 0.2s;
+}
+
+.lab-dust,
+.lab-sock,
+.lab-nozzle {
+  position: absolute;
+  transform: translate(-50%, -50%);
+}
+
+.lab-dust {
+  width: 14%;
+  transition:
+    transform 0.14s,
+    opacity 0.14s;
+}
+
+.lab-dust.got {
+  transform: translate(-50%, 0) scale(0.1);
+  opacity: 0;
+}
+
+.lab-sock {
+  z-index: 2;
+  width: 17%;
+}
+
+.lab-sock.got {
+  z-index: 5;
+  animation: lab-jam 0.12s linear infinite;
+}
+
+@keyframes lab-jam {
+  50% {
+    transform: translate(-46%, -54%) rotate(12deg);
+  }
+}
+
+/* 吸い口の先を指の位置に合わせる（柄は下に伸びる） */
+.lab-nozzle {
+  z-index: 4;
+  width: 25%;
+  transform: translate(-50%, -2%);
+}
+
+.lab-vacuum.stuck .lab-grime {
+  background-color: #b8432cb0;
+}
+
+/* ---------- 5. 歯をみがけ ---------- */
+.micro-stage.lab-brush {
+  background: #ffc59b;
+}
+
+.micro-stage.lab-brush.cleared {
+  background: #8fe0ff;
+}
+
+.lab-mouth {
+  position: absolute;
+  left: 5%;
+  right: 5%;
+  top: 16%;
+  bottom: 5%;
+  overflow: hidden;
+  border: 5px solid var(--ink);
+  border-radius: 46% 46% 50% 50% / 34% 34% 60% 60%;
+  background: #8c1f2f;
+  box-shadow: inset 0 0 0 9px #ff7d86;
+}
+
+.lab-teeth {
+  position: absolute;
+  left: 7%;
+  right: 7%;
+  z-index: 2;
+  height: 32%;
+  display: flex;
+  gap: 2px;
+}
+
+.lab-teeth.r0 {
+  top: 7%;
+}
+
+.lab-teeth.r1 {
+  bottom: 9%;
+  left: 13%;
+  right: 13%;
+}
+
+.lab-teeth i {
+  position: relative;
+  flex: 1;
+  overflow: hidden;
+  border: 3px solid var(--ink);
+  border-radius: 8px 8px 16px 16px;
+  background: #fff;
+}
+
+.lab-teeth.r1 i {
+  border-radius: 16px 16px 8px 8px;
+}
+
+.lab-teeth em {
+  position: absolute;
+  inset: 0;
+  background: #d9b13c radial-gradient(#7f6420 3px, transparent 4px) 4px 6px / 19px 23px;
+  transition: opacity 0.12s;
+}
+
+.lab-foamy {
+  position: absolute;
+  inset: 18% 0;
+  background: radial-gradient(circle, #fff 7px, #bfe9ff 8px 9px, transparent 10px) 0 0 / 22px 20px;
+}
+
+.lab-tongue {
+  position: absolute;
+  left: 28%;
+  right: 28%;
+  bottom: -6%;
+  height: 34%;
+  border: 4px solid var(--ink);
+  border-radius: 50% 50% 0 0;
+  background: #ff7d86;
+}
+
+/* ブラシの部分を指の位置に合わせる */
+.lab-toothbrush {
+  position: absolute;
+  z-index: 4;
+  width: 66%;
+  transform: translate(-18%, -35%);
+}
+
+/* ---------- 6. 鍵を開けろ ---------- */
+.micro-stage.lab-key {
+  background: #fff1a8;
+  perspective: 700px;
+}
+
+.lab-home {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  /* 開いた扉が左に残るぶん、中の絵を右へ寄せる */
+  padding-left: 16%;
+  background: repeating-conic-gradient(from 0deg at 50% 62%, #ffd23f 0 15deg, #fff1a8 15deg 30deg);
+}
+
+.lab-home svg {
+  width: auto;
+  height: 58%;
+  margin-bottom: 6%;
+}
+
+.lab-home b {
+  font-family: var(--font-pop);
+  font-weight: 400;
+  font-size: 34px;
+}
+
+.lab-door {
+  position: absolute;
+  inset: 0;
+  background: repeating-linear-gradient(90deg, #8a4b2a 0 46px, #7a4024 46px 50px);
+  border-right: 6px solid var(--ink);
+  transform-origin: left center;
+  transition: transform 0.35s ease-out;
+}
+
+.lab-key.open .lab-door {
+  transform: rotateY(-75deg);
+}
+
+.lab-lock,
+.lab-keyart,
+.lab-turn {
+  position: absolute;
+  left: 50%;
+  transform: translate(-50%, -50%);
+}
+
+.lab-lock {
+  width: 34%;
+  aspect-ratio: 1;
+  border: 5px solid var(--ink);
+  border-radius: 50%;
+  background: #c9d3dc;
+}
+
+.lab-keyart {
+  z-index: 2;
+  width: 50%;
+}
+
+.lab-turn {
+  width: 74%;
+}
+
+.lab-turn.back {
+  transform: translate(-50%, -50%) scaleX(-1);
+}
+
+.lab-turn svg {
+  animation: lab-turn-hint 0.7s ease-in-out infinite;
+}
+
+@keyframes lab-turn-hint {
+  50% {
+    transform: rotate(26deg);
+  }
+}
+
+.lab-locks {
+  position: absolute;
+  right: 14px;
+  top: 38px;
+  display: flex;
+  gap: 6px;
+}
+
+.lab-locks i {
+  width: 18px;
+  height: 18px;
+  border: 3px solid var(--ink);
+  border-radius: 50%;
+  background: var(--accent);
+}
+
+.lab-locks i.off {
+  background: #5fd894;
+}
+
+/* ---------- 7. 開？閉？ ---------- */
+.micro-stage.lab-elevator {
+  background: #6d7788;
+}
+
+.micro-stage.lab-elevator.bad {
+  background: #b8432c;
+}
+
+.lab-hall {
+  position: absolute;
+  left: 11%;
+  right: 11%;
+  top: 12%;
+  height: 59%;
+  overflow: hidden;
+  border: 5px solid var(--ink);
+  background: linear-gradient(#ffe9a8 74%, #d98a4e 74%);
+}
+
+.lab-elevator.ghost .lab-hall {
+  background: linear-gradient(#3a2a63 74%, #241a40 74%);
+}
+
+.lab-visitor {
+  position: absolute;
+  left: 50%;
+  bottom: 4%;
+  width: 50%;
+  transform-origin: center bottom;
+}
+
+.lab-shutter {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 50%;
+  background: linear-gradient(90deg, #dfe6ec, #aab6c2);
+  transition: transform 0.13s ease-out;
+}
+
+.lab-shutter.l {
+  left: 0;
+  border-right: 4px solid var(--ink);
+  transform: translateX(-62%);
+}
+
+.lab-shutter.r {
+  right: 0;
+  border-left: 4px solid var(--ink);
+  transform: translateX(62%);
+}
+
+.lab-elevator.open .lab-shutter.l {
+  transform: translateX(-102%);
+}
+
+.lab-elevator.open .lab-shutter.r {
+  transform: translateX(102%);
+}
+
+.lab-elevator.close .lab-shutter {
+  transform: none;
+}
+
+.lab-floor {
+  position: absolute;
+  right: 13%;
+  top: 14.5%;
+  z-index: 3;
+  padding: 0 10px;
+  border: 2px solid var(--ink);
+  border-radius: 6px;
+  background: var(--ink);
+  color: var(--yellow);
+  font-weight: 900;
+  font-variant-numeric: tabular-nums;
+}
+
+.lab-buttons {
+  position: absolute;
+  left: 11%;
+  right: 11%;
+  bottom: 4%;
+  height: 21%;
+  display: flex;
+  gap: 12px;
+}
+
+.lab-buttons button {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 0;
+  border: 4px solid var(--ink);
+  border-radius: 16px;
+  background: #fff;
+  color: var(--ink);
+}
+
+.lab-buttons svg {
+  width: 46px;
+}
+
+.lab-buttons b {
+  font-size: 32px;
+  line-height: 1;
+}
+
+.lab-buttons .on {
+  background: var(--yellow);
+  transform: scale(0.95);
+}
+
+/* ---------- 8. お釣りは？ ---------- */
+.micro-stage.lab-change {
+  background: linear-gradient(#2bb3a3 55%, #b5773f 55%);
+}
+
+.micro-stage.lab-change.exact {
+  background: linear-gradient(#ffd23f 55%, #b5773f 55%);
+}
+
+.micro-stage.lab-change.over {
+  background: linear-gradient(#b8432c 55%, #b5773f 55%);
+}
+
+.lab-register {
+  position: absolute;
+  left: 50%;
+  top: 10%;
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  padding: 0 16px;
+  border: 4px solid var(--ink);
+  border-radius: 10px;
+  background: #1f2b22;
+  color: #8dffb0;
+  white-space: nowrap;
+  transform: translateX(-50%);
+}
+
+.lab-register span {
+  font-size: 15px;
+  font-weight: 900;
+}
+
+.lab-register b {
+  font-size: 38px;
+  line-height: 1.25;
+  font-variant-numeric: tabular-nums;
+}
+
+.lab-tray {
+  position: absolute;
+  left: 11%;
+  right: 7%;
+  top: 31%;
+  height: 24%;
+  border: 4px solid var(--ink);
+  border-radius: 18px;
+  background: #fff4e0;
+}
+
+.lab-tray b {
+  position: absolute;
+  right: 10px;
+  top: 50%;
+  font-size: 20px;
+  font-variant-numeric: tabular-nums;
+  transform: translateY(-50%);
+}
+
+.lab-coin {
+  position: absolute;
+  width: 22%;
+  padding: 0;
+  border: 0;
+  background: none;
+  transform: translate(-50%, -50%);
+  transition:
+    left 0.12s,
+    top 0.12s,
+    width 0.12s;
+}
+
+/* 指で押せる大きさはどれも同じにし、絵だけ本物に合わせて大小をつける */
+.lab-coin.y50 svg,
+.lab-coin.y5 svg {
+  transform: scale(0.92);
+}
+
+.lab-coin.y500 svg {
+  transform: scale(1.1);
+}
+
+.lab-coin.paid {
+  width: 17%;
+}
+
+/* ---------- 9. 詰めこめ ---------- */
+.micro-stage.lab-fridge {
+  background: linear-gradient(#ff9cc2 70%, #f6d9b8 70%);
+}
+
+.micro-stage.lab-fridge.cleared {
+  background: linear-gradient(#ffd23f 70%, #f6d9b8 70%);
+}
+
+.lab-fridge-box {
+  position: absolute;
+  left: 11%;
+  right: 11%;
+  top: 10%;
+  height: 55%;
+  border: 5px solid var(--ink);
+  border-radius: 16px;
+  background: linear-gradient(#e8fbff, #b9e8f7);
+  box-shadow: inset 0 0 0 7px #fff;
+}
+
+.lab-fridge-box i {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 50%;
+  height: 6px;
+  border: solid var(--ink);
+  border-width: 2px 0;
+  background: #fff;
+  transform: translateY(-50%);
+}
+
+.lab-food {
+  position: absolute;
+  z-index: 2;
+  width: 27%;
+  transform: translate(-50%, -50%);
+}
+
+.lab-food.slot {
+  z-index: 1;
+}
+
+.lab-food.held {
+  z-index: 5;
+  transform: translate(-50%, -50%) scale(1.2) rotate(-6deg);
+}
+
+.lab-food.placed {
+  animation: lab-pop-in 0.18s ease-out;
+}
+
+@keyframes lab-pop-in {
+  from {
+    transform: translate(-50%, -50%) scale(1.45);
+  }
+}
+
+/* ---------- 10. ひっくり返せ ---------- */
+.micro-stage.lab-flip {
+  background: linear-gradient(#ffb454 40%, #ff8a1f 40%);
+}
+
+.micro-stage.lab-flip.served {
+  background: repeating-conic-gradient(from 0deg at 50% 55%, #ff9cc2 0 15deg, #ffc4da 15deg 30deg);
+}
+
+.micro-stage.lab-flip.burnt {
+  background: linear-gradient(#5d5a63 40%, #3b3940 40%);
+}
+
+.lab-pan {
+  position: absolute;
+  left: 50%;
+  bottom: 2%;
+  width: 88%;
+  transform: translateX(-50%);
+}
+
+.lab-pancake {
+  position: absolute;
+  left: 50%;
+  top: 61%;
+  width: 56%;
+}
+
+.lab-plate {
+  position: absolute;
+  left: 50%;
+  top: 54%;
+  width: 86%;
+  transform: translate(-50%, -50%);
+  animation: lab-serve 0.25s ease-out;
+}
+
+@keyframes lab-serve {
+  from {
+    transform: translate(-50%, -150%) rotate(-30deg);
+  }
+}

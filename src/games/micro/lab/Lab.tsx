@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { random } from '../../random';
 import type { MicroResult } from '../core';
 import { TUNING } from '../tuning';
+import { CHORE_META } from './chore-logic';
 import { LAB_META, type LabMeta } from './logic';
 import { LAB_COMPONENTS } from './registry';
 import { LAB_TUNING } from './tuning';
@@ -13,32 +14,40 @@ const SPEEDS = [
   { value: TUNING.speed.max, label: '最高速' },
 ];
 
-type Play = { index: number; medley: boolean; round: number; seed: number; cleared: number };
-type Mode = { kind: 'list' } | { kind: 'play'; play: Play } | { kind: 'over'; cleared: number };
+// 新しい試作を上に置く（触ってほしいものから目に入るように）
+const GROUPS = [
+  { title: '家事・日常アクション', metas: CHORE_META },
+  { title: '前回の試作', metas: LAB_META },
+];
+
+type Play = { group: number; index: number; medley: boolean; round: number; seed: number; cleared: number };
+type Mode = { kind: 'list' } | { kind: 'play'; play: Play } | { kind: 'over'; cleared: number; of: number };
 
 const newSeed = () => Math.floor(random() * 2 ** 31);
 
 export default function Lab() {
   const [speed, setSpeed] = useState(1);
   const [mode, setMode] = useState<Mode>({ kind: 'list' });
-  const start = (index: number, medley: boolean) => setMode({ kind: 'play', play: { index, medley, round: 0, seed: newSeed(), cleared: 0 } });
+  const start = (group: number, index: number, medley: boolean) =>
+    setMode({ kind: 'play', play: { group, index, medley, round: 0, seed: newSeed(), cleared: 0 } });
 
   if (mode.kind === 'play') {
     const { play } = mode;
+    const { metas } = GROUPS[play.group];
     const again = () => setMode({ kind: 'play', play: { ...play, round: play.round + 1, seed: newSeed() } });
     const next = (r: MicroResult) => {
       const cleared = play.cleared + (r.success ? 1 : 0);
-      if (play.index + 1 >= LAB_META.length) setMode({ kind: 'over', cleared });
+      if (play.index + 1 >= metas.length) setMode({ kind: 'over', cleared, of: metas.length });
       else setMode({ kind: 'play', play: { ...play, index: play.index + 1, round: play.round + 1, seed: newSeed(), cleared } });
     };
     return (
       <main className="practice-main lab">
         <LabStage
           key={play.round}
-          meta={LAB_META[play.index]}
+          meta={metas[play.index]}
           speed={speed}
           seed={play.seed}
-          label={`${play.index + 1}/${LAB_META.length}`}
+          label={`${play.index + 1}/${metas.length}`}
           onNext={play.medley ? next : undefined}
           onAgain={again}
           onList={() => setMode({ kind: 'list' })}
@@ -51,10 +60,10 @@ export default function Lab() {
       <div className="stack">
         <section className="challenge-hero">
           <p className="micro-label">試作</p>
-          <h1>ミニゲーム10種</h1>
+          <h1>ミニゲーム{LAB_META.length + CHORE_META.length}種</h1>
           {mode.kind === 'over' ? (
             <p>
-              {LAB_META.length}種のうち {mode.cleared}種クリア
+              {mode.of}種のうち {mode.cleared}種クリア
             </p>
           ) : (
             <p className="muted">本番のラッシュにはまだ入っていません。</p>
@@ -66,18 +75,23 @@ export default function Lab() {
               </button>
             ))}
           </div>
-          <button className="btn primary" onClick={() => start(0, true)}>
-            10種つづけて遊ぶ
-          </button>
         </section>
-        <div className="practice-grid">
-          {LAB_META.map((m, i) => (
-            <button key={m.id} className="game-option" onClick={() => start(i, false)}>
-              <span className="game-name">{m.title}</span>
-              <span className="game-meta">{m.hint}</span>
+        {GROUPS.map((g, gi) => (
+          <section key={g.title} className="stack lab-group">
+            <h2>{g.title}</h2>
+            <button className="btn primary" onClick={() => start(gi, 0, true)}>
+              {g.metas.length}種つづけて遊ぶ
             </button>
-          ))}
-        </div>
+            <div className="practice-grid">
+              {g.metas.map((m, i) => (
+                <button key={m.id} className="game-option" onClick={() => start(gi, i, false)}>
+                  <span className="game-name">{m.title}</span>
+                  <span className="game-meta">{m.hint}</span>
+                </button>
+              ))}
+            </div>
+          </section>
+        ))}
       </div>
     </main>
   );

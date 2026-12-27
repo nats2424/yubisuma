@@ -2,6 +2,7 @@
 // 本番の TUNING.micro に足すと、その時点でラッシュ・ひとり用の出題に混ざるため。採用が決まったものだけ移す。
 // 「大きくすると易しい / 難しい」を各値の横に書く。xxxMs のうち「速くなると縮む」ものは、時間 ÷ 倍率で使う
 import { TUNING, type MicroTuning } from '../tuning';
+import { CHORE_TUNING } from './chore-tuning';
 
 export const LAB_TUNING = {
   pour: {
@@ -122,6 +123,8 @@ export const LAB_TUNING = {
       needEndRatio: 0.8, // 最高速度でふき取る必要のある割合。大きくすると難しい
     },
   },
+  // 家事・日常アクション系の 10 種
+  ...CHORE_TUNING,
 } satisfies Record<string, MicroTuning>;
 
 export type LabId = keyof typeof LAB_TUNING;

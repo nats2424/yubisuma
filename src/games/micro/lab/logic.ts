@@ -16,7 +16,7 @@ const P = {
   wipe: LAB_TUNING.wipe.params,
 };
 
-const between = (r: () => number, min: number, max: number) => min + r() * (max - min);
+export const between = (r: () => number, min: number, max: number) => min + r() * (max - min);
 
 export const shuffleWith = <T,>(r: () => number, arr: readonly T[]): T[] => {
   const a = [...arr];

@@ -4,6 +4,7 @@ import type { UserConfig } from 'vite';
 import viteConfig from '../../vite.config';
 import { MICRO_IDS } from '../games/micro/core';
 import { GROW_PATH } from '../games/micro/lab/art';
+import { CHORE_META } from '../games/micro/lab/chore-logic';
 import * as L from '../games/micro/lab/logic';
 import { LAB_COMPONENTS } from '../games/micro/lab/registry';
 import { bySpeed, LAB_TUNING, labSpeed, type LabId } from '../games/micro/lab/tuning';
@@ -49,10 +50,10 @@ const centroid = (d: string) => {
 describe('試作の置き場所', () => {
   afterEach(() => vi.unstubAllEnvs());
 
-  it('10 種あり、本番の出題（ラッシュ・ひとり用）には 1 つも混ざっていない', () => {
+  it('20 種あり、本番の出題（ラッシュ・ひとり用）には 1 つも混ざっていない', () => {
     const ids = Object.keys(LAB_TUNING);
-    expect(ids).toHaveLength(10);
-    expect(L.LAB_META.map((m) => m.id).sort()).toEqual([...ids].sort());
+    expect(ids).toHaveLength(20);
+    expect([...L.LAB_META, ...CHORE_META].map((m) => m.id).sort()).toEqual([...ids].sort());
     expect(Object.keys(LAB_COMPONENTS).sort()).toEqual([...ids].sort());
     for (const id of ids) {
       expect(MICRO_IDS).not.toContain(id);

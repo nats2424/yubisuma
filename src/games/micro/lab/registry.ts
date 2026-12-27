@@ -1,5 +1,7 @@
 import type { ComponentType } from 'react';
 import type { MicroProps } from '../hooks';
+import { Brush, Fold, Fridge, Key, Sort, Vacuum } from './chore-swipe';
+import { Change, Elevator, Flip, Stack } from './chore-tap';
 import { Daruma, Grow, Pour } from './hold';
 import { Bigger, Memory, Order, Ring, Shadow, Shoot } from './tap';
 import type { LabId } from './tuning';
@@ -17,4 +19,14 @@ export const LAB_COMPONENTS: Record<LabId, ComponentType<MicroProps>> = {
   shadow: Shadow,
   shoot: Shoot,
   wipe: Wipe,
+  fold: Fold,
+  stack: Stack,
+  sort: Sort,
+  vacuum: Vacuum,
+  brush: Brush,
+  key: Key,
+  elevator: Elevator,
+  change: Change,
+  fridge: Fridge,
+  flip: Flip,
 };
