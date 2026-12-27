@@ -18,6 +18,11 @@
   padding-bottom: 30px;
 }
 
+/* 9 文字（「見られたら止まれ！」）が 360px で 1 行に収まる大きさ */
+.lab .micro-title {
+  font-size: clamp(27px, 8.4vw, 72px);
+}
+
 .lab-speeds {
   display: flex;
   flex-wrap: wrap;
@@ -158,26 +163,11 @@
 
 .lab-grow-art {
   position: absolute;
-  left: 50%;
-  top: 54%;
-  transform: translate(-50%, -50%);
-  pointer-events: none;
-}
-
-.lab-grow-art svg {
-  display: block;
+  left: 0;
+  top: 30px;
   width: 100%;
-  overflow: visible;
-}
-
-.lab-grow-art.shake {
-  animation: lab-shake 0.12s linear infinite;
-}
-
-@keyframes lab-shake {
-  50% {
-    transform: translate(-50%, -50%) rotate(2deg);
-  }
+  height: calc(100% - 30px);
+  pointer-events: none;
 }
 
 /* ---------- 3. 見られたら止まれ ---------- */
@@ -254,6 +244,90 @@
 @keyframes lab-hop {
   50% {
     transform: translateY(-12%) rotate(-6deg);
+  }
+}
+
+.lab-road {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.lab-road line {
+  stroke: rgb(0 0 0 / 0.35);
+  stroke-width: 5;
+  stroke-linecap: round;
+  stroke-dasharray: 1 11;
+  vector-effect: non-scaling-stroke;
+}
+
+/* 進んだぶんだけ道が塗られる。押している間だけ伸びるので、押す＝進むが画でも分かる */
+.lab-road .done {
+  stroke: var(--yellow);
+  stroke-width: 9;
+  stroke-dasharray: none;
+}
+
+.lab-step {
+  position: absolute;
+  left: 96%;
+  top: 34%;
+  padding: 0 6px;
+  border: 2px solid var(--ink);
+  border-radius: 8px;
+  background: #fff;
+  font-size: 14px;
+  white-space: nowrap;
+}
+
+.lab-hold {
+  position: absolute;
+  left: 12px;
+  right: 12px;
+  bottom: 3.5%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: min(56px, 16%);
+  border: 3px solid var(--ink);
+  border-radius: 16px;
+  background: #fff;
+  box-shadow: 0 6px 0 var(--ink);
+  font-family: var(--font-pop);
+  font-size: 22px;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.lab-hold svg {
+  flex: none;
+  width: 40px;
+  height: 84%;
+}
+
+.lab-hold.down {
+  background: var(--yellow);
+  box-shadow: 0 1px 0 var(--ink);
+  transform: translateY(5px);
+}
+
+.lab-hold.danger {
+  background: var(--accent);
+  color: #fff;
+}
+
+.lab-hold.call {
+  animation: lab-call-press 0.5s ease-in-out infinite;
+}
+
+@keyframes lab-call-press {
+  50% {
+    background: var(--yellow);
+    transform: translateY(4px);
+    box-shadow: 0 2px 0 var(--ink);
   }
 }
 

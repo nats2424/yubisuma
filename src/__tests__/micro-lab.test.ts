@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { UserConfig } from 'vite';
 import viteConfig from '../../vite.config';
 import { MICRO_IDS } from '../games/micro/core';
+import { GROW_PATH } from '../games/micro/lab/art';
 import * as L from '../games/micro/lab/logic';
 import { LAB_COMPONENTS } from '../games/micro/lab/registry';
 import { bySpeed, LAB_TUNING, labSpeed, type LabId } from '../games/micro/lab/tuning';
@@ -14,6 +15,35 @@ const SEEDS = Array.from({ length: 200 }, (_, i) => i * 7919 + 1);
 const durationOf = (id: LabId, speed: number) => Math.round(LAB_TUNING[id].baseMs / speed);
 const each = (fn: (seed: number, speed: number) => void) => {
   for (const speed of SPEEDS) for (const seed of SEEDS) fn(seed, speed);
+};
+
+// SVG の道（M・L・Q・Z だけ）を細かい多角形にして、面積の重心を求める
+const centroid = (d: string) => {
+  const pts: { x: number; y: number }[] = [];
+  for (const [, cmd, body] of d.matchAll(/([MLQZ])([^MLQZ]*)/g)) {
+    const n = (body.match(/-?[\d.]+/g) ?? []).map(Number);
+    if (cmd === 'Q') {
+      for (let i = 0; i < n.length; i += 4) {
+        const p = pts[pts.length - 1];
+        for (let k = 1; k <= 20; k++) {
+          const t = k / 20;
+          const q = (a: number, b: number, c: number) => a * (1 - t) ** 2 + 2 * b * t * (1 - t) + c * t ** 2;
+          pts.push({ x: q(p.x, n[i], n[i + 2]), y: q(p.y, n[i + 1], n[i + 3]) });
+        }
+      }
+    } else for (let i = 0; i < n.length; i += 2) pts.push({ x: n[i], y: n[i + 1] });
+  }
+  let area = 0;
+  let x = 0;
+  let y = 0;
+  pts.forEach((p, i) => {
+    const q = pts[(i + 1) % pts.length];
+    const cross = p.x * q.y - q.x * p.y;
+    area += cross;
+    x += (p.x + q.x) * cross;
+    y += (p.y + q.y) * cross;
+  });
+  return { x: x / (3 * area), y: y / (3 * area) };
 };
 
 describe('試作の置き場所', () => {
@@ -88,6 +118,26 @@ describe('長押しの 3 種', () => {
       expect(L.growOk(L.growScale(0, speed), target)).toBe(false);
       expect(L.growOk(L.growScale(99999, speed), target)).toBe(false);
     });
+  });
+
+  it('点線に合わせろ：拡大の中心は、どの形でも重心にある（絵が点線の中心から片寄って育たない）', () => {
+    for (const shape of L.GROW_SHAPES) {
+      const c = centroid(GROW_PATH[shape]);
+      expect(Math.abs(c.x - L.GROW_CENTER[shape].x), shape).toBeLessThan(0.5);
+      expect(Math.abs(c.y - L.GROW_CENTER[shape].y), shape).toBeLessThan(0.5);
+    }
+  });
+
+  it('見られたら止まれ：案内は、押していなければ「長押しで進む」、押していれば「離すと止まる」。危ないときは離す側だけを出す', () => {
+    expect(L.darumaCue('away', false)).toBe('長押しで進む');
+    expect(L.darumaCue('away', true)).toBe('離すと止まる');
+    for (const phase of ['warn', 'watch'] as const) {
+      expect(L.darumaCue(phase, true)).toBe('離して！');
+      expect(L.darumaCue(phase, false)).toBe('まだ押さない');
+    }
+    const hint = L.LAB_META.find((m) => m.id === 'daruma')?.hint;
+    expect(hint).toContain('長押しで進む');
+    expect(hint).toContain('離すと止まる');
   });
 
   // 反応の遅れ（ミリ秒）を持つ人のまねで最後まで遊ぶ

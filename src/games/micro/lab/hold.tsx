@@ -1,9 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { MicroProps } from '../hooks';
-import { CritterArt, DarumaArt, GrowArt, TimeBar } from './art';
+import { CritterArt, DarumaArt, GrowArt, PressArt, TimeBar } from './art';
 import { FAIL, quickScore, useHold, usePlay } from './hooks';
 import {
   DARUMA_START,
+  darumaCue,
   darumaProgress,
   darumaSpanAt,
   darumaSpans,
@@ -68,7 +69,7 @@ export function Grow({ seed, duration, onDone }: MicroProps) {
     success: growOk(scale, q.target),
   });
   const { elapsed, ended, finish } = usePlay(duration, onDone, () => judge(scaleRef.current));
-  const { held, holding, press } = useHold(elapsed, !ended, (ms) => {
+  const { held, press } = useHold(elapsed, !ended, (ms) => {
     if (ms >= LAB_TUNING.grow.params.ignoreMs) finish(judge(growScale(ms, speed)));
   });
   const scale = growScale(held, speed);
@@ -80,12 +81,7 @@ export function Grow({ seed, duration, onDone }: MicroProps) {
   return (
     <div className={`micro-stage lab-grow${ended ? (growOk(scale, q.target) ? ' ok' : ' ng') : ''}`} onPointerDown={press} onContextMenu={noMenu}>
       <TimeBar elapsed={elapsed} duration={duration} />
-      <span className={`lab-grow-art${holding && !ended ? ' shake' : ''}`} style={{ width: `${scale * 72}%` }}>
-        <GrowArt shape={q.shape} />
-      </span>
-      <span className="lab-grow-art" style={{ width: `${q.target * 72}%` }}>
-        <GrowArt shape={q.shape} outline />
-      </span>
+      <GrowArt shape={q.shape} scale={scale} target={q.target} />
     </div>
   );
 }
@@ -107,18 +103,37 @@ export function Daruma({ seed, duration, onDone }: MicroProps) {
     else if (progress >= 1) finish({ score: quickScore(duration, run.at), success: true });
   }, [run, progress, duration, finish]);
   const phase = darumaSpanAt(spans, elapsed).phase;
-  const walking = holding && !ended && phase !== 'watch';
+  // 失敗したときは、次にどうすればよいかが分かるように理由を出す
+  const call = run.caught ? '離すのがおそい！' : phase === 'watch' ? 'ころんだ！' : phase === 'warn' ? 'が……' : 'だるまさん…';
+  const down = holding && !ended;
+  const walking = down && phase !== 'watch';
+  // 歩く道。左下から線まで。足あとの線と走る人を同じ式で置き、ずれないようにする
+  const x = 14 + progress * 36;
+  const y = 23 + progress * 19;
   return (
     <div className={`micro-stage lab-daruma ${phase}${run.caught ? ' caught' : ''}`} onPointerDown={press} onContextMenu={noMenu}>
       <TimeBar elapsed={elapsed} duration={duration} />
-      <p className="lab-call">{phase === 'watch' ? 'ころんだ！' : phase === 'warn' ? 'が……' : 'だるまさん…'}</p>
+      <p className="lab-call">{call}</p>
       <span className="lab-daruma-art">
         <DarumaArt facing={phase === 'watch'} />
       </span>
       <span className="lab-goal" />
-      <span className={`lab-runner${walking ? ' walk' : ''}`} style={{ bottom: `${4 + progress * 38}%`, left: `${14 + progress * 36}%` }}>
+      <svg className="lab-road" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden focusable="false">
+        <line x1="14" y1="77" x2="50" y2="58" />
+        <line className="done" x1="14" y1="77" x2={x} y2={100 - y} />
+      </svg>
+      <span className={`lab-runner${walking ? ' walk' : ''}`} style={{ bottom: `${y}%`, left: `${x}%` }}>
         <CritterArt c={{ ears: 'cat', tail: 'left', arm: 'right', hat: false }} />
+        {/* 下の案内は押している指で隠れるので、進む・止まるは走る人の横にも出す */}
+        {!ended && run.moved > 0 && <b className="lab-step">{walking ? 'てくてく' : 'ピタッ'}</b>}
       </span>
+      {/* 押せる場所は画面全体のまま。ボタンの形は「ここを押す」と伝えるための絵 */}
+      {!ended && (
+        <span className={`lab-hold${down ? ' down' : ''}${down && phase !== 'away' ? ' danger' : ''}${!down && phase === 'away' ? ' call' : ''}`}>
+          <PressArt down={down} />
+          {darumaCue(phase, down)}
+        </span>
+      )}
     </div>
   );
 }

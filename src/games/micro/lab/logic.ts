@@ -32,7 +32,7 @@ export type LabMeta = { id: LabId; title: string; hint: string };
 export const LAB_META: LabMeta[] = [
   { id: 'pour', title: '線まで注げ！', hint: '長押しで注ぐ。線のところで離す' },
   { id: 'grow', title: '点線に合わせろ！', hint: '長押しで大きくなる。点線と重なったら離す' },
-  { id: 'daruma', title: '見られたら止まれ！', hint: '長押しで進む。だるまが振り向く前に離す' },
+  { id: 'daruma', title: '見られたら止まれ！', hint: '長押しで進む・離すと止まる' },
   { id: 'order', title: '小さい順！', hint: '数字を小さい順にタップ' },
   { id: 'memory', title: '光った順！', hint: '光った順番をおぼえて、同じ順にタップ' },
   { id: 'ring', title: '重なったら押せ！', hint: '輪が丸に重なった瞬間にタップ' },
@@ -53,6 +53,13 @@ export const pourOk = (level: number, target: number): boolean => level <= 100 &
 
 export const GROW_SHAPES = ['cat', 'onigiri', 'star'] as const;
 export type GrowShape = (typeof GROW_SHAPES)[number];
+// 拡大の中心にする点（各形の重心。絵の座標は 0〜100）。
+// 絵の枠の真ん中（50, 50）で拡大すると、下が広い形では小さいうちの絵が点線の中心より上に寄って見えるため
+export const GROW_CENTER: Record<GrowShape, { x: number; y: number }> = {
+  cat: { x: 50, y: 51.3 },
+  onigiri: { x: 50, y: 55.3 },
+  star: { x: 50, y: 53.2 },
+};
 export const growQuestion = (seed: number): { shape: GrowShape; target: number } => {
   const r = rng(seed);
   return { shape: GROW_SHAPES[randInt(r, 0, GROW_SHAPES.length - 1)], target: between(r, P.grow.targetMin, P.grow.targetMax) };
@@ -109,6 +116,12 @@ export const stepDaruma = (run: DarumaRun, holding: boolean, t: number, spans: D
 };
 // 0〜1（1 でゴール）
 export const darumaProgress = (run: DarumaRun, speed: number): number => Math.min(1, run.moved / (P.daruma.runMs / speed));
+
+// 押す場所に出す案内。「いま指をどうすればよいか」だけを書く（長押しで進むことが伝わらなかったため）
+export const darumaCue = (phase: DarumaPhase, holding: boolean): string => {
+  if (phase !== 'away') return holding ? '離して！' : 'まだ押さない';
+  return holding ? '離すと止まる' : '長押しで進む';
+};
 
 // ---------- 4. 小さい順 ----------
 
