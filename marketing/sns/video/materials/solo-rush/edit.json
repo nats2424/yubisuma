@@ -1,0 +1,943 @@
+{
+  "pack": "../../../packs/2026-12-31-solo-rush.md",
+  "output": "../../final/S-solo-rush.mp4",
+  "size": [
+    1080,
+    1920
+  ],
+  "aiBadge": false,
+  "endcard": true,
+  "endcardCenter": true,
+  "captionTopY": 170,
+  "clips": [
+    {
+      "src": "main.mp4",
+      "start": 0,
+      "dur": 30.77
+    }
+  ],
+  "captions": [
+    {
+      "text": "最後の*ライフ*が…",
+      "at": 0,
+      "dur": 1.73,
+      "pos": "top",
+      "tone": "dark",
+      "size": 118,
+      "motion": "pop"
+    },
+    {
+      "text": "*ライフ4つ*で、\nどこまで行ける？",
+      "at": 1.73,
+      "dur": 2.2,
+      "pos": "top",
+      "tone": "dark",
+      "size": 104,
+      "motion": "pop"
+    },
+    {
+      "text": "かぞえろ！",
+      "at": 3.93,
+      "dur": 0.97,
+      "pos": "top",
+      "tone": "dark",
+      "size": 156,
+      "motion": "pop"
+    },
+    {
+      "text": "文字の色は？",
+      "at": 4.9,
+      "dur": 1,
+      "pos": "top",
+      "tone": "dark",
+      "size": 156,
+      "motion": "pop"
+    },
+    {
+      "text": "ふくらませろ！",
+      "at": 5.9,
+      "dur": 0.9,
+      "pos": "top",
+      "tone": "dark",
+      "size": 135,
+      "motion": "pop"
+    },
+    {
+      "text": "止めろ！",
+      "at": 6.8,
+      "dur": 0.87,
+      "pos": "top",
+      "tone": "dark",
+      "size": 156,
+      "motion": "pop"
+    },
+    {
+      "text": "かぞえろ！",
+      "at": 7.67,
+      "dur": 0.67,
+      "pos": "top",
+      "tone": "dark",
+      "size": 156,
+      "motion": "pop"
+    },
+    {
+      "text": "スピードアップ！",
+      "at": 8.33,
+      "dur": 0.8,
+      "pos": "top",
+      "tone": "dark",
+      "size": 118,
+      "motion": "pop"
+    },
+    {
+      "text": "計算！",
+      "at": 9.13,
+      "dur": 0.67,
+      "pos": "top",
+      "tone": "dark",
+      "size": 156,
+      "motion": "pop"
+    },
+    {
+      "text": "止めろ！",
+      "at": 9.8,
+      "dur": 0.62,
+      "pos": "top",
+      "tone": "dark",
+      "size": 156,
+      "motion": "pop"
+    },
+    {
+      "text": "ライフ、*あと3つ*",
+      "at": 10.42,
+      "dur": 1.18,
+      "pos": "top",
+      "tone": "dark",
+      "size": 118,
+      "motion": "shake"
+    },
+    {
+      "text": "計算！",
+      "at": 11.6,
+      "dur": 0.5,
+      "pos": "top",
+      "tone": "dark",
+      "size": 156,
+      "motion": "pop"
+    },
+    {
+      "text": "連打！",
+      "at": 12.1,
+      "dur": 0.5,
+      "pos": "top",
+      "tone": "dark",
+      "size": 156,
+      "motion": "pop"
+    },
+    {
+      "text": "*10ステージ目*、\nいけるか？",
+      "at": 12.6,
+      "dur": 2.2,
+      "pos": "top",
+      "tone": "dark",
+      "size": 104,
+      "motion": "pop"
+    },
+    {
+      "text": "スピードアップ！",
+      "at": 14.8,
+      "dur": 0.67,
+      "pos": "top",
+      "tone": "dark",
+      "size": 118,
+      "motion": "pop"
+    },
+    {
+      "text": "ふくらませろ！",
+      "at": 15.47,
+      "dur": 0.5,
+      "pos": "top",
+      "tone": "dark",
+      "size": 135,
+      "motion": "pop"
+    },
+    {
+      "text": "止めろ！",
+      "at": 15.97,
+      "dur": 0.4,
+      "pos": "top",
+      "tone": "dark",
+      "size": 156,
+      "motion": "pop"
+    },
+    {
+      "text": "連打！",
+      "at": 16.37,
+      "dur": 0.4,
+      "pos": "top",
+      "tone": "dark",
+      "size": 156,
+      "motion": "pop"
+    },
+    {
+      "text": "ふくらませろ！",
+      "at": 16.77,
+      "dur": 0.5,
+      "pos": "top",
+      "tone": "dark",
+      "size": 135,
+      "motion": "pop"
+    },
+    {
+      "text": "タッチ！",
+      "at": 17.27,
+      "dur": 0.4,
+      "pos": "top",
+      "tone": "dark",
+      "size": 156,
+      "motion": "pop"
+    },
+    {
+      "text": "スピードアップ！",
+      "at": 17.67,
+      "dur": 0.6,
+      "pos": "top",
+      "tone": "dark",
+      "size": 118,
+      "motion": "pop"
+    },
+    {
+      "text": "連打！",
+      "at": 18.27,
+      "dur": 0.4,
+      "pos": "top",
+      "tone": "dark",
+      "size": 156,
+      "motion": "pop"
+    },
+    {
+      "text": "かぞえろ！",
+      "at": 18.67,
+      "dur": 0.4,
+      "pos": "top",
+      "tone": "dark",
+      "size": 156,
+      "motion": "pop"
+    },
+    {
+      "text": "文字の色は？",
+      "at": 19.07,
+      "dur": 0.64,
+      "pos": "top",
+      "tone": "dark",
+      "size": 156,
+      "motion": "pop"
+    },
+    {
+      "text": "あと*2つ！*",
+      "at": 19.71,
+      "dur": 0.93,
+      "pos": "top",
+      "tone": "dark",
+      "size": 156,
+      "motion": "shake"
+    },
+    {
+      "text": "よけろ！",
+      "at": 20.63,
+      "dur": 0.47,
+      "pos": "top",
+      "tone": "dark",
+      "size": 156,
+      "motion": "pop"
+    },
+    {
+      "text": "かぞえろ！",
+      "at": 21.1,
+      "dur": 0.4,
+      "pos": "top",
+      "tone": "dark",
+      "size": 156,
+      "motion": "pop"
+    },
+    {
+      "text": "スピードアップ！",
+      "at": 21.5,
+      "dur": 0.6,
+      "pos": "top",
+      "tone": "dark",
+      "size": 118,
+      "motion": "pop"
+    },
+    {
+      "text": "計算！",
+      "at": 22.1,
+      "dur": 0.44,
+      "pos": "top",
+      "tone": "dark",
+      "size": 156,
+      "motion": "pop"
+    },
+    {
+      "text": "あと*1つ！*",
+      "at": 22.54,
+      "dur": 0.93,
+      "pos": "top",
+      "tone": "dark",
+      "size": 156,
+      "motion": "shake"
+    },
+    {
+      "text": "止めろ！",
+      "at": 23.47,
+      "dur": 1.3,
+      "pos": "top",
+      "tone": "dark",
+      "size": 156,
+      "motion": "pop"
+    },
+    {
+      "text": "記録、\n*18ステージ* クリア！",
+      "at": 24.77,
+      "dur": 1.97,
+      "pos": "top",
+      "tone": "dark",
+      "size": 86,
+      "motion": "pop"
+    },
+    {
+      "text": "あなたは\n*何ステージまで？*",
+      "at": 26.73,
+      "dur": 1.57,
+      "pos": "top",
+      "tone": "dark",
+      "size": 104,
+      "motion": "pop"
+    },
+    {
+      "text": "*プロフィールのURL*\nから挑戦してね",
+      "at": 28.3,
+      "dur": 2.47,
+      "pos": "top",
+      "tone": "dark",
+      "size": 95,
+      "motion": "pop"
+    }
+  ],
+  "voice": {
+    "speaker": 113,
+    "speakerName": "あんこもん（ノーマル）",
+    "credit": "VOICEVOX:あんこもん",
+    "gain": 2.3,
+    "speed": 1.4,
+    "pause": 0.6,
+    "dir": "voice",
+    "lines": [
+      {
+        "id": "last",
+        "at": 0.02,
+        "text": "最後のライフが…",
+        "speed": 1.2
+      },
+      {
+        "id": "ask",
+        "at": 1.75,
+        "text": "ライフ4つで、どこまで行ける？",
+        "speed": 1.25,
+        "kana": "ライフヨ'ッツデ、ド'コマデ/イケル'？"
+      },
+      {
+        "id": "s1",
+        "at": 3.95,
+        "text": "かぞえろ！"
+      },
+      {
+        "id": "s2",
+        "at": 4.92,
+        "text": "文字の色は？"
+      },
+      {
+        "id": "s3",
+        "at": 5.92,
+        "text": "ふくらませろ！"
+      },
+      {
+        "id": "s4",
+        "at": 6.82,
+        "text": "止めろ！",
+        "kana": "トメ'ロ"
+      },
+      {
+        "id": "s5",
+        "at": 7.69,
+        "text": "かぞえろ！"
+      },
+      {
+        "id": "up1",
+        "at": 8.35,
+        "text": "スピードアップ！",
+        "speed": 1.35,
+        "kana": "_スピ'イド/ア'ップ"
+      },
+      {
+        "id": "s6",
+        "at": 9.15,
+        "text": "計算！"
+      },
+      {
+        "id": "s7",
+        "at": 9.82,
+        "text": "止めろ！",
+        "kana": "トメ'ロ"
+      },
+      {
+        "id": "left3",
+        "at": 10.44,
+        "text": "ライフ、あと3つ",
+        "speed": 1.4,
+        "kana": "ラ'イフ、ア'ト/ミッツ'"
+      },
+      {
+        "id": "s8",
+        "at": 11.62,
+        "text": "計算！"
+      },
+      {
+        "id": "s9",
+        "at": 12.12,
+        "text": "連打！"
+      },
+      {
+        "id": "ten",
+        "at": 12.62,
+        "text": "10ステージ目、いけるか？",
+        "speed": 1.2,
+        "kana": "ジュッステエジメ'/イケル'カ？"
+      },
+      {
+        "id": "up2",
+        "at": 14.82,
+        "text": "スピードアップ！",
+        "speed": 1.5,
+        "kana": "_スピ'イド/ア'ップ"
+      },
+      {
+        "id": "s11",
+        "at": 15.49,
+        "text": "ふくらませろ！",
+        "speed": 1.85
+      },
+      {
+        "id": "s12",
+        "at": 15.99,
+        "text": "止めろ！",
+        "speed": 1.6,
+        "kana": "トメ'ロ"
+      },
+      {
+        "id": "s13",
+        "at": 16.39,
+        "text": "連打！",
+        "speed": 1.6
+      },
+      {
+        "id": "s14",
+        "at": 16.79,
+        "text": "ふくらませろ！",
+        "speed": 1.85
+      },
+      {
+        "id": "s15",
+        "at": 17.29,
+        "text": "タッチ！",
+        "speed": 1.6
+      },
+      {
+        "id": "up3",
+        "at": 17.69,
+        "text": "スピードアップ！",
+        "speed": 1.65,
+        "kana": "_スピ'イド/ア'ップ"
+      },
+      {
+        "id": "s16",
+        "at": 18.29,
+        "text": "連打！",
+        "speed": 1.7
+      },
+      {
+        "id": "s17",
+        "at": 18.69,
+        "text": "かぞえろ！",
+        "speed": 1.7
+      },
+      {
+        "id": "s18",
+        "at": 19.09,
+        "text": "文字の色は？",
+        "speed": 1.75
+      },
+      {
+        "id": "left2",
+        "at": 19.73,
+        "text": "あと2つ！",
+        "speed": 1.3,
+        "kana": "ア'ト/フタツ'"
+      },
+      {
+        "id": "s19",
+        "at": 20.65,
+        "text": "よけろ！",
+        "speed": 1.6
+      },
+      {
+        "id": "s20",
+        "at": 21.12,
+        "text": "かぞえろ！",
+        "speed": 1.7
+      },
+      {
+        "id": "up4",
+        "at": 21.52,
+        "text": "スピードアップ！",
+        "speed": 1.7,
+        "kana": "_スピ'イド/ア'ップ"
+      },
+      {
+        "id": "s21",
+        "at": 22.12,
+        "text": "計算！",
+        "speed": 1.6
+      },
+      {
+        "id": "left1",
+        "at": 22.56,
+        "text": "あと1つ！",
+        "speed": 1.3,
+        "kana": "ア'ト/ヒト'ツ"
+      },
+      {
+        "id": "s22",
+        "at": 23.49,
+        "text": "止めろ！",
+        "kana": "トメ'ロ"
+      },
+      {
+        "id": "record",
+        "at": 24.84,
+        "text": "記録、18ステージ クリア！",
+        "speed": 1.25,
+        "kana": "キロク'、ジュウハチステエジ'/クリ'ア"
+      },
+      {
+        "id": "you",
+        "at": 26.78,
+        "text": "あなたは何ステージまで？",
+        "speed": 1.2
+      },
+      {
+        "id": "url",
+        "at": 28.32,
+        "text": "プロフィールのURLから挑戦してね",
+        "speed": 1.2
+      }
+    ]
+  },
+  "sfx": [
+    {
+      "type": "cut",
+      "at": 0,
+      "gain": 0.5
+    },
+    {
+      "type": "tap",
+      "at": 1.11,
+      "gain": 0.14
+    },
+    {
+      "type": "miss",
+      "at": 1.13,
+      "gain": 0.45
+    },
+    {
+      "type": "rewind",
+      "at": 1.73,
+      "gain": 0.12
+    },
+    {
+      "type": "cut",
+      "at": 3.93,
+      "gain": 0.5
+    },
+    {
+      "type": "tap",
+      "at": 4.53,
+      "gain": 0.14
+    },
+    {
+      "type": "clear",
+      "at": 4.55,
+      "gain": 0.16
+    },
+    {
+      "type": "cut",
+      "at": 4.9,
+      "gain": 0.5
+    },
+    {
+      "type": "tap",
+      "at": 5.11,
+      "gain": 0.14
+    },
+    {
+      "type": "clear",
+      "at": 5.55,
+      "gain": 0.16
+    },
+    {
+      "type": "cut",
+      "at": 5.9,
+      "gain": 0.5
+    },
+    {
+      "type": "tap",
+      "at": 5.92,
+      "gain": 0.14
+    },
+    {
+      "type": "tap",
+      "at": 6.17,
+      "gain": 0.14
+    },
+    {
+      "type": "tap",
+      "at": 6.4,
+      "gain": 0.14
+    },
+    {
+      "type": "tap",
+      "at": 6.43,
+      "gain": 0.14
+    },
+    {
+      "type": "clear",
+      "at": 6.45,
+      "gain": 0.16
+    },
+    {
+      "type": "cut",
+      "at": 6.8,
+      "gain": 0.5
+    },
+    {
+      "type": "tap",
+      "at": 7.23,
+      "gain": 0.14
+    },
+    {
+      "type": "clear",
+      "at": 7.25,
+      "gain": 0.16
+    },
+    {
+      "type": "cut",
+      "at": 7.67,
+      "gain": 0.5
+    },
+    {
+      "type": "tap",
+      "at": 8.05,
+      "gain": 0.14
+    },
+    {
+      "type": "clear",
+      "at": 8.07,
+      "gain": 0.16
+    },
+    {
+      "type": "speed",
+      "at": 8.33,
+      "gain": 0.16
+    },
+    {
+      "type": "cut",
+      "at": 8.33,
+      "gain": 0.5
+    },
+    {
+      "type": "cut",
+      "at": 9.13,
+      "gain": 0.5
+    },
+    {
+      "type": "clear",
+      "at": 9.52,
+      "gain": 0.16
+    },
+    {
+      "type": "cut",
+      "at": 9.8,
+      "gain": 0.5
+    },
+    {
+      "type": "tap",
+      "at": 10.38,
+      "gain": 0.14
+    },
+    {
+      "type": "miss",
+      "at": 10.4,
+      "gain": 0.45
+    },
+    {
+      "type": "cut",
+      "at": 11.6,
+      "gain": 0.5
+    },
+    {
+      "type": "cut",
+      "at": 12.1,
+      "gain": 0.5
+    },
+    {
+      "type": "tap",
+      "at": 12.11,
+      "gain": 0.14
+    },
+    {
+      "type": "tap",
+      "at": 12.28,
+      "gain": 0.14
+    },
+    {
+      "type": "tap",
+      "at": 12.46,
+      "gain": 0.14
+    },
+    {
+      "type": "cut",
+      "at": 12.6,
+      "gain": 0.5
+    },
+    {
+      "type": "tap",
+      "at": 12.85,
+      "gain": 0.14
+    },
+    {
+      "type": "tap",
+      "at": 13.24,
+      "gain": 0.14
+    },
+    {
+      "type": "tap",
+      "at": 13.8,
+      "gain": 0.14
+    },
+    {
+      "type": "tap",
+      "at": 14.44,
+      "gain": 0.14
+    },
+    {
+      "type": "speed",
+      "at": 14.8,
+      "gain": 0.16
+    },
+    {
+      "type": "cut",
+      "at": 14.8,
+      "gain": 0.5
+    },
+    {
+      "type": "cut",
+      "at": 15.47,
+      "gain": 0.5
+    },
+    {
+      "type": "tap",
+      "at": 15.67,
+      "gain": 0.14
+    },
+    {
+      "type": "tap",
+      "at": 15.95,
+      "gain": 0.14
+    },
+    {
+      "type": "cut",
+      "at": 15.97,
+      "gain": 0.5
+    },
+    {
+      "type": "tap",
+      "at": 16.15,
+      "gain": 0.14
+    },
+    {
+      "type": "clear",
+      "at": 16.17,
+      "gain": 0.16
+    },
+    {
+      "type": "cut",
+      "at": 16.37,
+      "gain": 0.5
+    },
+    {
+      "type": "tap",
+      "at": 16.48,
+      "gain": 0.14
+    },
+    {
+      "type": "tap",
+      "at": 16.65,
+      "gain": 0.14
+    },
+    {
+      "type": "cut",
+      "at": 16.77,
+      "gain": 0.5
+    },
+    {
+      "type": "tap",
+      "at": 17,
+      "gain": 0.14
+    },
+    {
+      "type": "clear",
+      "at": 17.02,
+      "gain": 0.16
+    },
+    {
+      "type": "cut",
+      "at": 17.27,
+      "gain": 0.5
+    },
+    {
+      "type": "speed",
+      "at": 17.67,
+      "gain": 0.16
+    },
+    {
+      "type": "cut",
+      "at": 17.67,
+      "gain": 0.5
+    },
+    {
+      "type": "cut",
+      "at": 18.27,
+      "gain": 0.5
+    },
+    {
+      "type": "tap",
+      "at": 18.38,
+      "gain": 0.14
+    },
+    {
+      "type": "tap",
+      "at": 18.53,
+      "gain": 0.14
+    },
+    {
+      "type": "cut",
+      "at": 18.67,
+      "gain": 0.5
+    },
+    {
+      "type": "cut",
+      "at": 19.07,
+      "gain": 0.5
+    },
+    {
+      "type": "tap",
+      "at": 19.32,
+      "gain": 0.14
+    },
+    {
+      "type": "miss",
+      "at": 19.69,
+      "gain": 0.45
+    },
+    {
+      "type": "cut",
+      "at": 20.63,
+      "gain": 0.5
+    },
+    {
+      "type": "cut",
+      "at": 21.1,
+      "gain": 0.5
+    },
+    {
+      "type": "tap",
+      "at": 21.23,
+      "gain": 0.14
+    },
+    {
+      "type": "clear",
+      "at": 21.25,
+      "gain": 0.16
+    },
+    {
+      "type": "speed",
+      "at": 21.5,
+      "gain": 0.16
+    },
+    {
+      "type": "cut",
+      "at": 21.5,
+      "gain": 0.5
+    },
+    {
+      "type": "cut",
+      "at": 22.1,
+      "gain": 0.5
+    },
+    {
+      "type": "miss",
+      "at": 22.52,
+      "gain": 0.45
+    },
+    {
+      "type": "cut",
+      "at": 23.47,
+      "gain": 0.5
+    },
+    {
+      "type": "tap",
+      "at": 24.2,
+      "gain": 0.14
+    },
+    {
+      "type": "miss",
+      "at": 24.22,
+      "gain": 0.45
+    },
+    {
+      "type": "success",
+      "at": 24.77,
+      "gain": 0.3
+    },
+    {
+      "type": "cut",
+      "at": 24.77,
+      "gain": 0.5
+    },
+    {
+      "type": "cut",
+      "at": 26.73,
+      "gain": 0.5
+    },
+    {
+      "type": "cut",
+      "at": 28.3,
+      "gain": 0.5
+    },
+    {
+      "type": "tap",
+      "at": 29.4,
+      "gain": 0.4
+    }
+  ]
+}

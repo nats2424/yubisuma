@@ -1,0 +1,75 @@
+{
+  "player": "自動操作（record-solo.mjs の HUMAN の設定。5 回とも同じ）",
+  "runs": [
+    {
+      "run": 1,
+      "seed": 1232,
+      "cleared": 15,
+      "lastStage": 19,
+      "sec": 130,
+      "misses": [
+        "4 3秒ぴったり！",
+        "7 止めろ！",
+        "13 3秒ぴったり！",
+        "19 3秒ぴったり！"
+      ],
+      "used": false
+    },
+    {
+      "run": 2,
+      "seed": 1233,
+      "cleared": 18,
+      "lastStage": 22,
+      "sec": 155,
+      "misses": [
+        "7 止めろ！",
+        "18 文字の色は？",
+        "21 計算！",
+        "22 止めろ！"
+      ],
+      "used": true
+    },
+    {
+      "run": 3,
+      "seed": 1234,
+      "cleared": 24,
+      "lastStage": 28,
+      "sec": 195,
+      "misses": [
+        "18 計算！",
+        "19 よけろ！",
+        "25 文字の色は？",
+        "28 計算！"
+      ],
+      "used": false
+    },
+    {
+      "run": 4,
+      "seed": 1235,
+      "cleared": 19,
+      "lastStage": 23,
+      "sec": 169,
+      "misses": [
+        "7 3秒ぴったり！",
+        "8 文字の色は？",
+        "19 ふくらませろ！",
+        "23 計算！"
+      ],
+      "used": false
+    },
+    {
+      "run": 5,
+      "seed": 1236,
+      "cleared": 17,
+      "lastStage": 21,
+      "sec": 153,
+      "misses": [
+        "14 3秒ぴったり！",
+        "15 計算！",
+        "19 かぞえろ！",
+        "21 文字の色は？"
+      ],
+      "used": false
+    }
+  ]
+}

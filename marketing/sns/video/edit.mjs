@@ -20,9 +20,10 @@
 //             tone  "light"（既定。白文字＋濃紺の縁＝暗い・濃い背景用）／"dark"（濃紺の文字＋白い縁＝明るい背景用）
 //             size  文字の実寸 px（1080 幅基準）。省くと幅に収まる最大（上限 88）。64 未満はエラーにする（スマホで読めないため）
 //             pos:"top"（上に置く。既定は下）、*…*（強調：下線を引く。emScale を書くと、その倍率で大きくもする）、
+//             motion:"pop"（出た瞬間に弾む＝呼びかけ・強調）／"shake"（小さく揺れる＝ミス・否定）。どちらも 0.25 秒以内で止まる
 //             | と reveal（| より後ろを reveal 秒後に出す。場所は先に取るので、出た瞬間に文字が動かない）
 //  voice      { speaker, credit, speed, dir, lines:[{ id, at, text, kana }] }  ナレーション。wav は voice.mjs で作って dir に置く。テロップと同じことだけを読ませる
-//  sfx        [{ type:"tap"|"success", at, gain? }]  効果音（この中で波形を合成する。外の音源は使わない）
+//  sfx        [{ type:"tap"|"success"|"cut"|"clear"|"miss"|"speed"|"rewind", at, gain? }]  効果音（この中で波形を合成する。外の音源は使わない）
 //  通常クリップの need  素材がまだ無いときの説明文。src が無ければ「素材待ち」の仮画面で尺だけ埋め、
 //             出力名に -DO-NOT-POST を付け、画面にも「仮・公開不可」を出す（仮の動画を誤って投稿しないため）。src が届けば自動で本番の書き出しになる
 //  endcardCenter  true でエンドカードの中身を画面の真ん中へ寄せる（公式の画像は左上寄り。画像は変えず、動画の中でだけずらす）
@@ -151,6 +152,13 @@ const SFX = {
     const u = t - k * 0.09;
     return u < 0 ? a : a + 0.4 * Math.min(1, u / 0.004) * Math.exp(-u / 0.28) * (Math.sin(2 * Math.PI * hz * u) + 0.3 * Math.sin(4 * Math.PI * hz * u));
   }, 0) },
+  // 速いカットの連続用（12/31 のラッシュ）。声とぶつからないよう、どれも短くする
+  // cut＝切り替わりの低い「トッ」、clear＝短い 2 音、miss＝下がる「ブッ」、speed＝駆け上がり、rewind＝巻き戻しの「キュルキュル」
+  cut: { sec: 0.16, wave: (t) => Math.sin(2 * Math.PI * (70 * t - 4.5 * Math.exp(-t / 0.03))) * Math.exp(-t / 0.05) },
+  clear: { sec: 0.3, wave: (t) => [783.99, 1174.7].reduce((a, hz, k) => { const u = t - k * 0.06; return u < 0 ? a : a + 0.5 * Math.min(1, u / 0.003) * Math.exp(-u / 0.07) * Math.sin(2 * Math.PI * hz * u); }, 0) },
+  miss: { sec: 0.45, wave: (t) => { const p = 2 * Math.PI * (150 * t + 9 * (1 - Math.exp(-t / 0.15))); return Math.min(1, t / 0.004) * Math.exp(-t / 0.16) * (Math.sin(p) + 0.45 * Math.sin(3 * p) + 0.25 * Math.sin(5 * p)) * 0.6; } },
+  speed: { sec: 0.5, wave: (t) => Math.min(1, t / 0.01) * Math.min(1, (0.5 - t) / 0.12) * 0.6 * Math.sin(2 * Math.PI * (330 * t + 900 * t * t)) },
+  rewind: { sec: 2, wave: (t) => Math.min(1, t / 0.05) * Math.min(1, (2 - t) / 0.2) * 0.45 * Math.sin(2 * Math.PI * (900 * t - 130 * t * t) + 9 * Math.sin(2 * Math.PI * 13 * t)) },
 };
 function writeWav(file, { sec, wave }) {
   const len = Math.round(sec * RATE), b = Buffer.alloc(44 + len * 2);
@@ -217,12 +225,14 @@ for (const [i, c] of (cfg.captions ?? []).entries()) {
   if (tone !== 'light' && tone !== 'dark') fail(`captions[${i}] の tone は light か dark`);
   console.log(`テロップ ${i}: ${px}px ${c.text.replace(/\n/g, '／')}`);
   if (NOCAP) continue;
+  const MOTION = { pop: '{\\fscx112\\fscy112\\t(0,110,\\fscx100\\fscy100)}', shake: '{\\frz4\\t(0,60,\\frz-4)\\t(60,120,\\frz3)\\t(120,180,\\frz-2)\\t(180,240,\\frz0)}' };
+  if (c.motion && !MOTION[c.motion]) fail(`captions[${i}] の motion は ${Object.keys(MOTION).join(' / ')}`);
   const ms = Math.round((c.reveal ?? 0) * 1000);
   let on = false;
   const body = c.text.replace(/\n/g, '\\N')
     .replace(/\*/g, () => { on = !on; return on ? `{\\u1\\fs${Math.round(px * em * FS)}}` : `{\\u0\\fs${Math.round(px * FS)}}`; })
     .replace('|', `{\\alpha&HFF&\\t(${ms},${ms + 1},\\alpha&H00&)}`);
-  ass += `Dialogue: 1,${ts(c.at)},${ts(c.at + c.dur)},,${c.pos === 'top' ? 'Top' : 'Cap'}${tone},0,0,0,,{\\fs${Math.round(px * FS)}}${body}\n`;
+  ass += `Dialogue: 1,${ts(c.at)},${ts(c.at + c.dur)},,${c.pos === 'top' ? 'Top' : 'Cap'}${tone},0,0,0,,${MOTION[c.motion] ?? ''}{\\fs${Math.round(px * FS)}}${body}\n`;
 }
 let at = 0;
 for (const c of clips) {

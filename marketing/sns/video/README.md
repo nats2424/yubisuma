@@ -133,7 +133,8 @@ PO の指摘（2026-12-26「小さすぎて見づらい」）で決めた。も�
 **書き出したら**（PO に見せる前に、上から確かめる）
 
 - [ ] `node check-captions.mjs 設定.json` が全部 ○（[テロップの読みやすさの基準](#テロップの読みやすさの基準)）
-- [ ] スマホ幅 390px に縮めたコマで、全部のテロップが読める
+- [ ] スマホ幅 390px に縮めたコマで、全部のテロップが読める（`node sheet.mjs 設定.json` で一覧を作る）
+- [ ] 速い切り替え・巻き戻しがあるなら、大きな面の明滅が 1 秒に 3 回を超えない（光過敏への配慮。面を横に速く流すと超えやすい）
 - [ ] 声とテロップが同じことを言っている。1 度に伝えるのは 1 つ
 - [ ] 声なしで見ても意味が通る。計算上の数字は、実測に見えない言葉（「計算」「目安」）が画面にもある
 - [ ] 声が場面ごとに、前の結果を受けて次へつながっている。0.6 秒以上の無音がない（エンドカードを除く。`ffmpeg -i 動画 -af silencedetect=noise=-38dB:d=0.6 -f null -`）
@@ -246,3 +247,24 @@ node check-captions.mjs materials/majority-osoji/edit-a.json
 - お題は先に `src/games/majority/questions.ts` に入れる。`topic` が問題文と完全に一致しないと、別のお題が出る。
 - 声の「これが、多数派ゲーム」は、間を空けると「ラスハ」と聞こえやすい（音声認識で確認）。`kana` で「コレガ'/タスウハゲ'エム」とつなげて読ませる。
 - 2 行のテロップの下端は y 490 前後（`captionTopY: 190`）。スマホの枠は y 550 より下に置く。
+
+## ひとり用ラッシュ「ライフ4つで、どこまで行ける？」（Issue #66・12/31 投稿予定）
+
+- **完成品**：`final/S-solo-rush.mp4`（32.3 秒）と、スマホ幅のコマ一覧（`-frames-390px.png`）。**承認待ち・未投稿**。
+- **芯・台本の点検・事実の照合・概要欄の文案**：`../packs/2026-12-31-solo-rush.md`。
+- **素材**：`materials/solo-rush/play.mp4`（1 回の通しプレイ、無編集）・`play.json`（ステージごとの秒・成否・タップした場所）・`runs.json`（5 回分の記録）。
+- **作り直す順**（VOICEVOX を動かしてから）：
+
+```
+node rush-solo/build.mjs plan                        # カット表 → edit.json（テロップ・声・効果音の秒）
+node voice.mjs materials/solo-rush/edit.json
+node rush-solo/build.mjs render                      # play.mp4 を切って並べる → main.mp4
+node edit.mjs materials/solo-rush/edit.json
+node check-captions.mjs materials/solo-rush/edit.json
+node sheet.mjs materials/solo-rush/edit.json 9
+```
+
+- 直すのは `rush-solo/build.mjs` の `CUTS`（どのステージの何秒を、どれだけ見せ、何と言うか）だけ。`edit.json` は書き出されるので手で直さない。
+- **遊び直して撮る**：`record-solo.mjs`（自動操作が最後まで遊ぶ。先頭のコメントに、要る道具と腕前の設定 `HUMAN`）。記録は出た数字をそのまま使う。撮り直したら `play.mp4`・`play.json` を差し替え、`CUTS` のステージの中身と記録に合うよう直す。
+- `edit.mjs` に足した設定：`captions` の `motion`（`pop`＝弾む・`shake`＝揺れる）、`sfx` の `cut`・`clear`・`miss`・`speed`・`rewind`。
+- 「スピードアップ」は自動の読みだと「スキードアップ」と聞こえやすい（音声認識で確認）。`kana` で「_スピ'イド/ア'ップ」と 2 つに分けると、「スピード」は単独でも聞き取れた。
