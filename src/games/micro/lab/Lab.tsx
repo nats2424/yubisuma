@@ -5,6 +5,8 @@ import { TUNING } from '../tuning';
 import { CHORE_META } from './chore-logic';
 import { LAB_META, type LabMeta } from './logic';
 import { LAB_COMPONENTS } from './registry';
+import { SCENES } from './story';
+import { StoryDiary, StoryList, StoryStage, type DayLog } from './StoryStage';
 import { LAB_TUNING } from './tuning';
 
 // 試作を触るためだけの画面。本番のアプリ（App.tsx）からはどこからも読み込まない
@@ -21,7 +23,13 @@ const GROUPS = [
 ];
 
 type Play = { group: number; index: number; medley: boolean; round: number; seed: number; cleared: number };
-type Mode = { kind: 'list' } | { kind: 'play'; play: Play } | { kind: 'over'; cleared: number; of: number };
+type Story = { index: number; day: boolean; round: number; seed: number; logs: DayLog[] };
+type Mode =
+  | { kind: 'list' }
+  | { kind: 'story'; story: Story }
+  | { kind: 'diary'; logs: DayLog[] }
+  | { kind: 'play'; play: Play }
+  | { kind: 'over'; cleared: number; of: number };
 
 const newSeed = () => Math.floor(random() * 2 ** 31);
 
@@ -31,6 +39,29 @@ export default function Lab() {
   const start = (group: number, index: number, medley: boolean) =>
     setMode({ kind: 'play', play: { group, index, medley, round: 0, seed: newSeed(), cleared: 0 } });
 
+  const startStory = (index: number, day: boolean) => setMode({ kind: 'story', story: { index, day, round: 0, seed: newSeed(), logs: [] } });
+
+  if (mode.kind === 'story') {
+    const { story } = mode;
+    const next = (log: DayLog) => {
+      const logs = [...story.logs, log];
+      if (story.index + 1 >= SCENES.length) setMode({ kind: 'diary', logs });
+      else setMode({ kind: 'story', story: { ...story, index: story.index + 1, round: story.round + 1, seed: newSeed(), logs } });
+    };
+    return (
+      <main className="practice-main lab">
+        <StoryStage
+          key={story.round}
+          scene={SCENES[story.index]}
+          speed={speed}
+          seed={story.seed}
+          onNext={story.day ? next : undefined}
+          onAgain={() => setMode({ kind: 'story', story: { ...story, round: story.round + 1, seed: newSeed() } })}
+          onList={() => setMode({ kind: 'list' })}
+        />
+      </main>
+    );
+  }
   if (mode.kind === 'play') {
     const { play } = mode;
     const { metas } = GROUPS[play.group];
@@ -58,16 +89,10 @@ export default function Lab() {
   return (
     <main className="practice-main lab">
       <div className="stack">
-        <section className="challenge-hero">
-          <p className="micro-label">試作</p>
-          <h1>ミニゲーム{LAB_META.length + CHORE_META.length}種</h1>
-          {mode.kind === 'over' ? (
-            <p>
-              {mode.of}種のうち {mode.cleared}種クリア
-            </p>
-          ) : (
-            <p className="muted">本番のラッシュにはまだ入っていません。</p>
-          )}
+        {mode.kind === 'diary' && <StoryDiary logs={mode.logs} />}
+        <section className="story-hero">
+          <p>試作（本番には入っていません）</p>
+          <h1>スキマ時間あるある</h1>
           <div className="lab-speeds" role="group" aria-label="速さ">
             {SPEEDS.map((s) => (
               <button key={s.value} className={`btn small${speed === s.value ? ' primary' : ''}`} aria-pressed={speed === s.value} onClick={() => setSpeed(s.value)}>
@@ -75,7 +100,19 @@ export default function Lab() {
               </button>
             ))}
           </div>
+          <button className="btn primary" onClick={() => startStory(0, true)}>
+            朝から寝るまで、つづけて遊ぶ
+          </button>
         </section>
+        <StoryList onPick={(i) => startStory(i, false)} />
+        {/* お題の出し方を見比べられるように、命令形のままの 20 種も残す */}
+        <details className="story-old" open={mode.kind === 'over'}>
+          <summary>くらべる用：命令形のままの{LAB_META.length + CHORE_META.length}種</summary>
+          {mode.kind === 'over' && (
+            <p>
+              {mode.of}種のうち {mode.cleared}種クリア
+            </p>
+          )}
         {GROUPS.map((g, gi) => (
           <section key={g.title} className="stack lab-group">
             <h2>{g.title}</h2>
@@ -92,6 +129,7 @@ export default function Lab() {
             </div>
           </section>
         ))}
+        </details>
       </div>
     </main>
   );

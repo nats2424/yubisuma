@@ -1,5 +1,4 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import type { MicroProps } from '../hooks';
 import { CritterArt, TimeBar } from './art';
 import {
   ArrowArt,
@@ -46,11 +45,12 @@ import {
   type Dir,
   type Pt,
 } from './chore-logic';
-import { FAIL, quickScore, usePlay } from './hooks';
+import { failBy, LATE, quickScore, usePlay, type LabProps } from './hooks';
+import { IceArt } from './story-art';
 import { useStroke } from './stroke';
 import { labSpeed } from './tuning';
 
-const fail = () => FAIL;
+const fail = () => LATE;
 const at = (p: Pt) => ({ left: `${p.x}%`, top: `${p.y}%` });
 
 export function Sparkles() {
@@ -73,7 +73,7 @@ function useLatest<T>(v: T) {
 }
 
 // たため：矢印の向きにはらうたびに、そで → 身ごろの順にたたまれて小さくなる
-export function Fold({ seed, duration, onDone }: MicroProps) {
+export function Fold({ seed, duration, onDone }: LabProps) {
   const speed = labSpeed('fold', duration);
   const steps = useMemo(() => foldSteps(seed, speed), [seed, speed]);
   const [done, setDone] = useState(0);
@@ -126,7 +126,7 @@ const BIN_LOOK: Record<Bin, { name: string; color: string }> = {
 };
 
 // 分別しろ：ゴミを左右のゴミ箱へはらう
-export function Sort({ seed, duration, onDone }: MicroProps) {
+export function Sort({ seed, duration, onDone }: LabProps) {
   const speed = labSpeed('sort', duration);
   const q = useMemo(() => sortQuestion(seed, speed), [seed, speed]);
   const [thrown, setThrown] = useState<('left' | 'right')[]>([]);
@@ -142,7 +142,7 @@ export function Sort({ seed, duration, onDone }: MicroProps) {
       if (dir !== 'left' && dir !== 'right') return;
       used.current = true;
       setThrown([...thrown, dir]);
-      if (!sortOk(q.left, q.items[thrown.length], dir)) finish(FAIL);
+      if (!sortOk(q.left, q.items[thrown.length], dir)) finish(failBy('wrong'));
       else if (thrown.length + 1 === q.items.length) finish({ score: quickScore(duration, elapsed), success: true });
     },
   });
@@ -184,7 +184,7 @@ export function Sort({ seed, duration, onDone }: MicroProps) {
 }
 
 // 吸いとれ：吸い口を指で動かしてほこりを吸う。靴下を吸うとつまって失敗
-export function Vacuum({ seed, duration, onDone }: MicroProps) {
+export function Vacuum({ seed, duration, onDone }: LabProps) {
   const speed = labSpeed('vacuum', duration);
   const room = useMemo(() => vacuumRoom(seed, speed), [seed, speed]);
   const [run, setRun] = useState(VACUUM_START);
@@ -199,7 +199,7 @@ export function Vacuum({ seed, duration, onDone }: MicroProps) {
   const stroke = useStroke({ onStart: (p, ratio) => move(p, p, ratio), onMove: move });
   const clean = run.got.length === room.dust.length;
   useEffect(() => {
-    if (run.sock !== null) finish(FAIL);
+    if (run.sock !== null) finish(failBy('sock'));
     else if (clean) finish({ score: quickScore(duration, now.current), success: true });
   }, [run, clean, duration, finish, now]);
   return (
@@ -228,7 +228,7 @@ export function Vacuum({ seed, duration, onDone }: MicroProps) {
 const TEETH = [0, 1, 2, 3, 4];
 
 // 歯をみがけ：上下の歯を左右にこする。みがくほど黄色い歯が白くなる
-export function Brush({ duration, onDone }: MicroProps) {
+export function Brush({ duration, onDone }: LabProps) {
   const speed = labSpeed('brush', duration);
   const need = brushNeed(speed);
   const [run, setRun] = useState(BRUSH_START);
@@ -279,7 +279,7 @@ export function Brush({ duration, onDone }: MicroProps) {
 }
 
 // 鍵を開けろ：鍵穴の周りを指で回す。開くと扉が大きく開いて、中で待っている
-export function Key({ seed, duration, onDone }: MicroProps) {
+export function Key({ seed, duration, onDone, story }: LabProps) {
   const speed = labSpeed('key', duration);
   const turns = useMemo(() => keyTurns(seed, speed), [seed, speed]);
   const [run, setRun] = useState(KEY_START);
@@ -319,13 +319,19 @@ export function Key({ seed, duration, onDone }: MicroProps) {
           </span>
         )}
       </span>
+      {/* 帰りを急ぐ理由。残り時間といっしょに溶けていく */}
+      {story && (
+        <span className="story-ice">
+          <IceArt melt={elapsed / duration} />
+        </span>
+      )}
       <TimeBar elapsed={elapsed} duration={duration} />
     </div>
   );
 }
 
 // 詰めこめ：食材を同じ形のすき間へ運ぶ
-export function Fridge({ seed, duration, onDone }: MicroProps) {
+export function Fridge({ seed, duration, onDone }: LabProps) {
   const speed = labSpeed('fridge', duration);
   const q = useMemo(() => fridgeQuestion(seed, speed), [seed, speed]);
   const [run, setRun] = useState(FRIDGE_START);

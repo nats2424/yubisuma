@@ -22,13 +22,13 @@ const GROW_FILL: Record<GrowShape, string> = { cat: '#ff9cc2', onigiri: '#ffffff
 // 絵と点線を 1 枚の SVG に描き、どちらも同じ点（形の重心）を中心に拡大する。
 // 別々の要素を CSS で重ねると、拡大の途中で中心がずれて見えることがあるため。
 // 100 が点線の最大（scale 1）の大きさ。押しすぎた絵（endScale）まで入るよう、周りに余白を取る
-export function GrowArt({ shape, scale, target }: { shape: GrowShape; scale: number; target: number }) {
+export function GrowArt({ shape, scale, target, fill = GROW_FILL[shape] }: { shape: GrowShape; scale: number; target: number; fill?: string }) {
   const c = GROW_CENTER[shape];
   const around = (k: number) => `scale(${k}) translate(${-c.x} ${-c.y})`;
   return (
     <svg className="lab-grow-art" viewBox="-70 -70 140 140" aria-hidden focusable="false">
       <g transform={around(scale)}>
-        <path d={GROW_PATH[shape]} fill={GROW_FILL[shape]} stroke={INK} strokeWidth="3" strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
+        <path d={GROW_PATH[shape]} fill={fill} stroke={INK} strokeWidth="3" strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
         {shape === 'onigiri' && <path d="M34 66 H66 V91 H34 Z" fill={INK} />}
         <circle cx="38" cy="50" r="4" fill={INK} />
         <circle cx="62" cy="50" r="4" fill={INK} />
@@ -59,11 +59,20 @@ export function PressArt({ down }: { down: boolean }) {
   );
 }
 
+export const CRITTER_COLOR = '#ffb454';
+
 // 耳・しっぽ・手・帽子の組み合わせで作る動物。silhouette なら同じ形を墨 1 色で描く
-export function CritterArt({ c, silhouette = false }: { c: Critter; silhouette?: boolean }) {
+export const CritterArt = (p: { c: Critter; silhouette?: boolean }) => (
+  <svg viewBox="0 0 120 130" aria-hidden focusable="false">
+    <CritterShape {...p} />
+  </svg>
+);
+
+// 中身だけ。ほかの絵（場面のコマ）の中にも同じ動物を置けるように分けておく
+export function CritterShape({ c, silhouette = false }: { c: Critter; silhouette?: boolean }) {
   const f = (color: string) => (silhouette ? INK : color);
   const line = { stroke: INK, strokeWidth: 3, strokeLinejoin: 'round', strokeLinecap: 'round' } as const;
-  const body = f('#ffb454');
+  const body = f(CRITTER_COLOR);
   const ears: Record<Critter['ears'], ReactNode> = {
     cat: <path d="M30 46 L30 20 L50 34 L70 34 L90 20 L90 46 Z" fill={body} {...line} />,
     rabbit: (
@@ -80,7 +89,7 @@ export function CritterArt({ c, silhouette = false }: { c: Critter; silhouette?:
     ),
   };
   return (
-    <svg viewBox="0 0 120 130" aria-hidden focusable="false">
+    <>
       <g transform={c.tail === 'left' ? 'translate(120 0) scale(-1 1)' : undefined}>
         <path d="M84 108 Q112 112 108 84" fill="none" stroke={INK} strokeWidth="13" strokeLinecap="round" />
         <path d="M84 108 Q112 112 108 84" fill="none" stroke={body} strokeWidth="7" strokeLinecap="round" />
@@ -101,7 +110,7 @@ export function CritterArt({ c, silhouette = false }: { c: Critter; silhouette?:
           <path d="M53 62 Q60 69 67 62" fill="none" {...line} />
         </>
       )}
-    </svg>
+    </>
   );
 }
 

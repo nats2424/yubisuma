@@ -27,6 +27,10 @@ export const shuffleWith = <T,>(r: () => number, arr: readonly T[]): T[] => {
   return a;
 };
 
+// 失敗の理由。「スキマ時間あるある」の結末を、画で起きたことに合わせて言い分けるために使う
+// （生焼けなのに「焦げた」と出ると、画と言葉が食い違って笑えないため）
+export type Why = 'late' | 'wrong' | 'over' | 'under' | 'spill' | 'raw' | 'burnt' | 'shut' | 'ghost' | 'seen' | 'sock' | 'broken';
+
 // 指示の文言
 export type LabMeta = { id: LabId; title: string; hint: string };
 export const LAB_META: LabMeta[] = [
@@ -48,6 +52,8 @@ export const pourTarget = (seed: number): number => between(rng(seed), P.pour.ta
 // 押した時間の合計 → 水位（%）。100 を超えたらあふれる
 export const pourLevel = (heldMs: number, speed: number): number => (heldMs / (P.pour.fillMs / speed)) * 100;
 export const pourOk = (level: number, target: number): boolean => level <= 100 && Math.abs(level - target) <= P.pour.tolerance;
+// 外したときの理由。一度も注いでいなければ「時間切れ」
+export const pourWhy = (level: number, target: number): Why => (level <= 0 ? 'late' : level > 100 ? 'spill' : level > target ? 'over' : 'under');
 
 // ---------- 2. 点線に合わせろ ----------
 
@@ -69,6 +75,7 @@ export const growScale = (heldMs: number, speed: number): number => {
   return P.grow.startScale + (P.grow.endScale - P.grow.startScale) * t ** P.grow.curve;
 };
 export const growOk = (scale: number, target: number): boolean => Math.abs(scale - target) <= P.grow.tolerance;
+export const growWhy = (scale: number, target: number): Why => (scale <= P.grow.startScale ? 'late' : scale > target ? 'over' : 'under');
 
 // ---------- 3. 見られたら止まれ（だるまさんがころんだ） ----------
 

@@ -1,14 +1,14 @@
 import type { ComponentType } from 'react';
-import type { MicroProps } from '../hooks';
 import { Brush, Fold, Fridge, Key, Sort, Vacuum } from './chore-swipe';
 import { Change, Elevator, Flip, Stack } from './chore-tap';
 import { Daruma, Grow, Pour } from './hold';
+import type { LabProps } from './hooks';
 import { Bigger, Memory, Order, Ring, Shadow, Shoot } from './tap';
 import type { LabId } from './tuning';
 import { Wipe } from './wipe';
 
-// 部品の受け渡しは本番と同じ MicroProps。採用したものは本番の registry.ts へそのまま移せる
-export const LAB_COMPONENTS: Record<LabId, ComponentType<MicroProps>> = {
+// 部品の受け渡しは本番の MicroProps に任意の項目を足したもの（LabProps）。採用したものは本番の registry.ts へそのまま移せる
+export const LAB_COMPONENTS: Record<LabId, ComponentType<LabProps>> = {
   pour: Pour,
   grow: Grow,
   daruma: Daruma,

@@ -127,6 +127,13 @@ export const LAB_TUNING = {
   ...CHORE_TUNING,
 } satisfies Record<string, MicroTuning>;
 
+// 「スキマ時間あるある」の間の取り方。難しさには影響しない
+export const STORY_TUNING = {
+  introMs: 2200, // 場面の一言と遊び方を見せる時間。大きくすると、ゆっくり読める
+  endingMs: 2200, // 結末を見せる時間（つづけて遊ぶとき）
+  beatMs: 420, // 結末の前半（「電車、」）から後半（「乗り過ごした」）までの間
+};
+
 export type LabId = keyof typeof LAB_TUNING;
 
 // 制限時間から今の倍率を逆算する。本番の部品（MicroProps）は制限時間しか受け取らないので、同じ受け渡しのまま移せるように

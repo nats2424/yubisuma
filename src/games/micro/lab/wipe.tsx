@@ -1,20 +1,20 @@
 import { useEffect, useRef, useState, type PointerEvent } from 'react';
-import type { MicroProps } from '../hooks';
 import { SunriseArt, TimeBar } from './art';
-import { FAIL, quickScore, usePlay } from './hooks';
+import { LATE, quickScore, usePlay, type LabProps } from './hooks';
 import { WIPE_BRUSH, WIPE_COLS, WIPE_ROWS, wipedCells, wipeNeed } from './logic';
+import { StationArt } from './story-art';
 import { labSpeed } from './tuning';
 
 // こすれ：くもりをこすって下の絵を出す。見た目は canvas で滑らかに消し、割合の判定はマス目で数える
 // （canvas の画素を毎回読むと、遅い端末でこする動きが引っかかるため）
-export function Wipe({ duration, onDone }: MicroProps) {
+export function Wipe({ duration, onDone, story }: LabProps) {
   const speed = labSpeed('wipe', duration);
   const need = wipeNeed(speed);
   const canvas = useRef<HTMLCanvasElement>(null);
   const last = useRef<{ x: number; y: number } | null>(null);
   const cells = useRef(new Set<number>());
   const [ratio, setRatio] = useState(0);
-  const { elapsed, ended, finish } = usePlay(duration, onDone, () => FAIL);
+  const { elapsed, ended, finish } = usePlay(duration, onDone, () => LATE);
 
   useEffect(() => {
     const c = canvas.current;
@@ -65,7 +65,7 @@ export function Wipe({ duration, onDone }: MicroProps) {
   return (
     <div className={`micro-stage lab-wipe${cleared ? ' cleared' : ''}`}>
       <TimeBar elapsed={elapsed} duration={duration} />
-      <SunriseArt />
+      {story ? <StationArt /> : <SunriseArt />}
       <canvas
         ref={canvas}
         onPointerDown={(e) => rub(e, true)}

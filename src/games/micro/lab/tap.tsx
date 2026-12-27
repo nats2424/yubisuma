@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
-import type { MicroProps } from '../hooks';
 import { BurstArt, CritterArt, TimeBar, UfoArt } from './art';
-import { FAIL, quickScore, usePlay } from './hooks';
+import { FAIL, failBy, LATE, quickScore, usePlay, type LabProps } from './hooks';
 import {
   BIGGER_NEED,
   biggerAnswer,
@@ -22,12 +21,13 @@ import {
   shotHits,
   targetX,
 } from './logic';
+import { MosquitoArt, SprayArt } from './story-art';
 import { labSpeed } from './tuning';
 
-const fail = () => FAIL;
+const fail = () => LATE;
 
 // 小さい順：押した数字が線でつながっていく
-export function Order({ seed, duration, onDone }: MicroProps) {
+export function Order({ seed, duration, onDone }: LabProps) {
   const speed = labSpeed('order', duration);
   const tiles = useMemo(() => orderTiles(seed, speed), [seed, speed]);
   const [done, setDone] = useState<number[]>([]);
@@ -72,7 +72,7 @@ export function Order({ seed, duration, onDone }: MicroProps) {
 const PANEL_MARKS = ['●', '▲', '■', '★'];
 
 // 光った順：画面いっぱいの 4 枚が順に光る。同じ順にタップする
-export function Memory({ seed, duration, onDone }: MicroProps) {
+export function Memory({ seed, duration, onDone }: LabProps) {
   const speed = labSpeed('memory', duration);
   const seq = useMemo(() => memorySequence(seed), [seed]);
   const [taps, setTaps] = useState<{ panel: number; at: number }[]>([]);
@@ -101,7 +101,7 @@ export function Memory({ seed, duration, onDone }: MicroProps) {
 }
 
 // 重なったら押せ：縮む輪が丸に重なる瞬間にタップ（場所はどこでもよい）
-export function Ring({ seed, duration, onDone }: MicroProps) {
+export function Ring({ seed, duration, onDone }: LabProps) {
   const speed = labSpeed('ring', duration);
   const beats = useMemo(() => ringBeats(seed, speed), [seed, speed]);
   const [taps, setTaps] = useState<number[]>([]);
@@ -136,7 +136,7 @@ export function Ring({ seed, duration, onDone }: MicroProps) {
 }
 
 // どっちの数：画面を左右に割り、数の大小で選ぶ（字の大きさはわざと逆にする）
-export function Bigger({ seed, duration, onDone }: MicroProps) {
+export function Bigger({ seed, duration, onDone }: LabProps) {
   const speed = labSpeed('bigger', duration);
   const questions = useMemo(() => biggerQuestions(seed, speed), [seed, speed]);
   const [idx, setIdx] = useState(0);
@@ -172,7 +172,7 @@ export function Bigger({ seed, duration, onDone }: MicroProps) {
 }
 
 // 影はどれ：耳・しっぽ・手・帽子のどれかが違う影が混ざる
-export function Shadow({ seed, duration, onDone }: MicroProps) {
+export function Shadow({ seed, duration, onDone }: LabProps) {
   const speed = labSpeed('shadow', duration);
   const q = useMemo(() => shadowQuestion(seed, speed), [seed, speed]);
   const [picked, setPicked] = useState<number | null>(null);
@@ -206,7 +206,7 @@ export function Shadow({ seed, duration, onDone }: MicroProps) {
 }
 
 // 撃ち落とせ：弾が届くまでの間に的が動くので、少し先をねらって撃つ
-export function Shoot({ seed, duration, onDone }: MicroProps) {
+export function Shoot({ seed, duration, onDone, story }: LabProps) {
   const speed = labSpeed('shoot', duration);
   const [shots, setShots] = useState<number[]>([]);
   const { elapsed, ended, finish } = usePlay(duration, onDone, fail);
@@ -214,7 +214,7 @@ export function Shoot({ seed, duration, onDone }: MicroProps) {
   const allLanded = shots.length >= SHOOT_AMMO && shots.every((s) => elapsed >= s + SHOOT_FLIGHT_MS);
   useEffect(() => {
     if (hitShot !== undefined) finish({ score: quickScore(duration, hitShot), success: true });
-    else if (allLanded) finish(FAIL);
+    else if (allLanded) finish(failBy('wrong'));
   }, [hitShot, allLanded, duration, finish]);
   const shoot = () => {
     if (!ended && shots.length < SHOOT_AMMO) setShots([...shots, elapsed]);
@@ -225,14 +225,14 @@ export function Shoot({ seed, duration, onDone }: MicroProps) {
     <div className="micro-stage lab-shoot" onPointerDown={shoot}>
       <TimeBar elapsed={elapsed} duration={duration} />
       <span className={`lab-ufo${hitShot !== undefined ? ' hit' : ''}`} style={{ left: `${x}%` }}>
-        {hitShot !== undefined ? <BurstArt /> : <UfoArt />}
+        {hitShot !== undefined ? <BurstArt /> : story ? <MosquitoArt /> : <UfoArt />}
       </span>
       {shots.map((s, i) => {
         const p = (elapsed - s) / SHOOT_FLIGHT_MS;
         // 外れた弾は画面の上へ抜ける
         return p > 1.4 || s === hitShot ? null : <span key={i} className="lab-bullet" style={{ top: `${86 - p * 62}%` }} />;
       })}
-      <span className="lab-cannon" />
+      <span className="lab-cannon">{story && <SprayArt />}</span>
       <span className="lab-ammo" aria-label={`残り${SHOOT_AMMO - shots.length}発`}>
         {Array.from({ length: SHOOT_AMMO }, (_, i) => (
           <i key={i} className={i < SHOOT_AMMO - shots.length ? '' : 'used'} />

@@ -1,15 +1,21 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { MicroResult } from '../core';
-import { useElapsed, useTimeUp } from '../hooks';
+import { useElapsed, useTimeUp, type MicroProps } from '../hooks';
+import type { Why } from './logic';
+
+export type LabResult = MicroResult & { why?: Why };
+// 本番の MicroProps に任意の項目を足しただけなので、部品は本番の一覧へもそのまま移せる。
+// story：同じ遊びのまま、絵と文字を場面に合わせる
+export type LabProps = Omit<MicroProps, 'onDone'> & { onDone: (r: LabResult) => void; story?: boolean };
 
 // 1 本分の共通の流れ：経過時間・終わったら画面を止める・結果は 1 回だけ返す。
 // 長押し中に時間切れになっても絵が動き続けないよう、終わったら経過時間も止める
-export function usePlay(duration: number, onDone: (r: MicroResult) => void, atTimeUp: () => MicroResult) {
+export function usePlay(duration: number, onDone: (r: LabResult) => void, atTimeUp: () => LabResult) {
   const [ended, setEnded] = useState(false);
   const sent = useRef(false);
   const elapsed = useElapsed(!ended);
   const finish = useCallback(
-    (r: MicroResult) => {
+    (r: LabResult) => {
       if (sent.current) return;
       sent.current = true;
       setEnded(true);
@@ -51,4 +57,6 @@ export function useHold(elapsed: number, enabled: boolean, onRelease: (heldMs: n
 
 // 速く正解するほど高い点（本番の「かぞえろ」「仲間はずれ」と同じ付け方）
 export const quickScore = (duration: number, elapsed: number) => Math.max(1, Math.round(duration - elapsed));
-export const FAIL: MicroResult = { score: 0, success: false };
+export const FAIL: LabResult = { score: 0, success: false };
+export const failBy = (why: Why): LabResult => ({ ...FAIL, why });
+export const LATE = failBy('late');

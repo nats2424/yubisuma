@@ -1,5 +1,4 @@
 import { useEffect, useMemo, useState } from 'react';
-import type { MicroProps } from '../hooks';
 import { CritterArt, TimeBar } from './art';
 import { CoinArt, DishArt, DoorMark, GhostArt, PancakeArt, PancakePlateArt, PanArt } from './chore-art';
 import {
@@ -20,13 +19,13 @@ import {
   stackOk,
 } from './chore-logic';
 import { Sparkles } from './chore-swipe';
-import { FAIL, quickScore, usePlay } from './hooks';
+import { failBy, LATE, quickScore, usePlay, type LabProps } from './hooks';
 import { labSpeed } from './tuning';
 
-const fail = () => FAIL;
+const fail = () => LATE;
 
 // 重ねろ：左右に動く皿をタップで落とし、下の皿に重ねる。ずれると崩れる
-export function Stack({ seed, duration, onDone }: MicroProps) {
+export function Stack({ seed, duration, onDone }: LabProps) {
   const speed = labSpeed('stack', duration);
   const need = stackNeed(speed);
   const fall = stackFallMs(speed);
@@ -41,7 +40,7 @@ export function Stack({ seed, duration, onDone }: MicroProps) {
   // 皿が落ちきるのを見せてから判定を出す
   useEffect(() => {
     if (!landed) return;
-    if (broken) finish(FAIL);
+    if (broken) finish(failBy('broken'));
     else if (full) finish({ score: quickScore(duration, elapsed), success: true });
     // elapsed は毎フレーム変わる。finish は 1 回しか効かないので、落ちきった最初の時点の値が使われる
   }, [landed, broken, full, duration, finish]);
@@ -81,7 +80,7 @@ export function Stack({ seed, duration, onDone }: MicroProps) {
 }
 
 // 開？閉？：扉の向こうから来るのが友だちなら開け、おばけなら閉める
-export function Elevator({ seed, duration, onDone }: MicroProps) {
+export function Elevator({ seed, duration, onDone }: LabProps) {
   const speed = labSpeed('elevator', duration);
   const visitors = useMemo(() => elevatorVisitors(seed, speed), [seed, speed]);
   const settle = elevatorSettleMs(speed);
@@ -98,7 +97,7 @@ export function Elevator({ seed, duration, onDone }: MicroProps) {
   const push = (button: 'open' | 'close') => {
     if (ended || moving) return;
     setPushed([...pushed, { button, at: elapsed }]);
-    if (!elevatorOk(v, button)) finish(FAIL);
+    if (!elevatorOk(v, button)) finish(failBy(button === 'open' ? 'ghost' : 'shut'));
     else if (pushed.length + 1 === visitors.length) finish({ score: quickScore(duration, elapsed), success: true });
   };
   const buttons = v.openLeft ? (['open', 'close'] as const) : (['close', 'open'] as const);
@@ -129,7 +128,7 @@ export function Elevator({ seed, duration, onDone }: MicroProps) {
 }
 
 // お釣りは？：硬貨をタップして皿に移し、ぴったりの金額にする。超えたら失敗
-export function Change({ seed, duration, onDone }: MicroProps) {
+export function Change({ seed, duration, onDone, story }: LabProps) {
   const speed = labSpeed('change', duration);
   const q = useMemo(() => changeQuestion(seed, speed), [seed, speed]);
   const [paid, setPaid] = useState<number[]>([]);
@@ -140,14 +139,14 @@ export function Change({ seed, duration, onDone }: MicroProps) {
     const next = [...paid, i];
     const total = paidSum(q, next);
     setPaid(next);
-    if (total > q.target) finish(FAIL);
+    if (total > q.target) finish(failBy('over'));
     else if (total === q.target) finish({ score: quickScore(duration, elapsed), success: true });
   };
   return (
     <div className={`micro-stage chore lab-change${sum === q.target ? ' exact' : sum > q.target ? ' over' : ''}`}>
       <TimeBar elapsed={elapsed} duration={duration} />
       <p className="lab-register">
-        <span>お釣り</span>
+        <span>{story ? 'お会計' : 'お釣り'}</span>
         <b>{q.target}円</b>
       </p>
       <span className="lab-tray">
@@ -167,7 +166,7 @@ export function Change({ seed, duration, onDone }: MicroProps) {
 }
 
 // ひっくり返せ：きつね色になったところでタップ。早いと生、遅いとこげる
-export function Flip({ seed, duration, onDone }: MicroProps) {
+export function Flip({ seed, duration, onDone }: LabProps) {
   const speed = labSpeed('flip', duration);
   const cook = useMemo(() => flipCookMs(seed), [seed]);
   const air = flipAirMs(speed);
@@ -183,14 +182,14 @@ export function Flip({ seed, duration, onDone }: MicroProps) {
   useEffect(() => {
     if (!black) return;
     setBad('burnt');
-    finish(FAIL);
+    finish(failBy('burnt'));
   }, [black, finish]);
   const tap = () => {
     if (ended || flying || served) return;
     const grade = bakedGrade(baked);
     if (grade !== 'good') {
       setBad(grade);
-      finish(FAIL);
+      finish(failBy(grade));
       return;
     }
     setFlips([...flips, elapsed]);
