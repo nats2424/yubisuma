@@ -10,11 +10,13 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { requireCore } from './core.mjs';
+import { STANDARD_OUTRO } from './outro.mjs';
 
 const HOST = process.env.VOICEVOX ?? 'http://127.0.0.1:50021';
 const [cfgPath, ...only] = process.argv.slice(2);
 if (!cfgPath) { console.error('使い方: node voice.mjs <設定.json> [id …]'); process.exit(2); }
-requireCore(cfgPath); // 芯が決まる前に台本を読ませない
+// 芯が決まる前に台本を読ませない。全動画で共通の締めだけは、動画ごとの芯がないので確かめない
+if (path.resolve(cfgPath) !== STANDARD_OUTRO) requireCore(cfgPath);
 const { voice } = JSON.parse(fs.readFileSync(cfgPath, 'utf8'));
 const dir = path.resolve(path.dirname(cfgPath), voice.dir ?? 'voice');
 fs.mkdirSync(dir, { recursive: true });

@@ -24,8 +24,9 @@ const MIN_RATIO = 4.5, MIN_PX = 64;
 
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'sukima-check-'));
 const plain = path.join(tmp, 'plain.mp4');
-const r = spawnSync(process.execPath, [path.join(here, 'edit.mjs'), cfgPath, plain], { env: { ...process.env, NOCAP: '1' }, encoding: 'utf8' });
+const r = spawnSync(process.execPath, [path.join(here, 'edit.mjs'), cfgPath, plain], { env: { ...process.env, NOCAP: '1', CAPTIONS_OUT: path.join(tmp, 'captions.json') }, encoding: 'utf8' });
 if (r.status !== 0) { console.error(r.stderr); process.exit(1); }
+const captions = JSON.parse(fs.readFileSync(path.join(tmp, 'captions.json'), 'utf8')); // 設定のテロップ＋締めのテロップ
 
 const grab = (file, t) => {
   const x = spawnSync(FFMPEG, ['-loglevel', 'error', '-ss', t.toFixed(3), '-i', file, '-frames:v', '1', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-'], { maxBuffer: W * H * 4 });
@@ -42,7 +43,7 @@ const WHITE = [255, 255, 255], NAVY = [11, 27, 77];
 
 const rows = [];
 let ng = 0;
-for (const c of cfg.captions) {
+for (const c of captions) {
   const [fill, edge] = c.tone === 'dark' ? [NAVY, WHITE] : [WHITE, NAVY];
   // 出始め・途中・終わりを見る（場面が切り替わったり、背景が動いたりするため）
   const from = c.at + (c.reveal ?? 0) + 0.08, to = c.at + c.dur - 0.08;
@@ -76,7 +77,7 @@ for (const c of cfg.captions) {
 }
 /** edit.mjs が決めた文字の実寸。edit.mjs の出力（NOCAP でも計算はする）から受け取る */
 function captionPx(c) {
-  const line = r.stdout.split('\n').find((l) => l.startsWith(`テロップ ${cfg.captions.indexOf(c)}:`));
+  const line = r.stdout.split('\n').find((l) => l.startsWith(`テロップ ${captions.indexOf(c)}:`));
   return Number(/ (\d+)px/.exec(line)[1]);
 }
 fs.rmSync(tmp, { recursive: true, force: true });

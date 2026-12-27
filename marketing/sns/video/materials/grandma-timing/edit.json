@@ -7,6 +7,7 @@
   ],
   "aiBadge": false,
   "endcard": true,
+  "outro": { "skip": "締めの標準（2026-12-27）より前に完成した動画" },
   "endcardCenter": true,
   "captionY": 375,
   "clips": [

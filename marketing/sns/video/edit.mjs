@@ -9,6 +9,7 @@
 //  fps        既定 30
 //  aiBadge    右上の「AI生成」表示（既定 true）。false にしてよいのは、概要欄の表記と各 SNS の AI ラベルで必ず示すときだけ
 //  endcard    最後に公式エンドカードを付けるか（既定 true）。長さは endcardSec（既定 1.5 秒）
+//  outro      締め（リンクを押す → 部屋を作る → QR。3.5 秒）。省くと標準の締めが本編の最後に自動で入る。clips・captions・voice には書かない（outro.mjs）
 //  clips      つなぐ順の配列。2 種類
 //    通常   { src, start?, dur? }                        素材を 9:16 に切り出して使う（音があれば残す）
 //    ゲーム { kind:"game", src, popAt, before?, after?, crop?, scale? }
@@ -36,6 +37,7 @@ import { spawnSync } from 'node:child_process';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import { requireCore } from './core.mjs';
+import { loadOutro } from './outro.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const repo = path.resolve(here, '../../..');
@@ -86,7 +88,7 @@ function info(file) {
 }
 
 // ---- クリップを切り出し範囲に直す ----
-const clips = cfg.clips.map((c, i) => {
+const cut = (c, i) => {
   const file = rel(c.src ?? fail(`clips[${i}] に src がない`));
   if (c.need && !fs.existsSync(file)) {
     if (!(c.dur > 0)) fail(`clips[${i}] は素材待ちなので dur が要る`);
@@ -107,8 +109,21 @@ const clips = cfg.clips.map((c, i) => {
   // 素材が台本の尺より短いと、後ろのテロップが全部ずれるので知らせる
   if (c.kind !== 'game' && c.dur && dur < c.dur - 0.05) console.warn(`注意: ${c.src} が ${(c.dur - dur).toFixed(2)} 秒足りない。以降のテロップがずれる`);
   return { ...c, file, start, dur, audio: meta.audio && c.kind !== 'game' };
-});
-const MAIN = clips.reduce((a, c) => a + c.dur, 0);
+};
+const clips = cfg.clips.map(cut);
+const total = () => clips.reduce((a, c) => a + c.dur, 0);
+// 締めは本編の長さが決まってから、その後ろに足す
+let outro;
+try { outro = loadOutro(cfg, cfgDir, total()); } catch (e) { fail(e.message); }
+if (outro) {
+  console.log(`締め: ${total().toFixed(2)} 秒から ${outro.clip.dur} 秒${outro.lines.length ? '' : '（本編に声がないので、テロップだけ）'}`);
+  if (outro.lines.length && cfg.voice.speakerName !== outro.speakerName) console.warn(`注意: 本編の声（${cfg.voice.speakerName}）と締めの声（${outro.speakerName}）が違う`);
+  clips.push(cut(outro.clip, clips.length));
+} else console.warn(`注意: 締めを入れない（${cfg.outro.skip}）`);
+const captions = [...(cfg.captions ?? []), ...(outro?.captions ?? [])];
+// check-captions.mjs が、締めのテロップも同じように測れるように渡す
+if (process.env.CAPTIONS_OUT) fs.writeFileSync(process.env.CAPTIONS_OUT, JSON.stringify(captions));
+const MAIN = total();
 const DRAFT = clips.some((c) => c.missing);
 if (DRAFT && !/DO-NOT-POST/.test(path.basename(out))) out = out.replace(/(\.mp4)?$/i, '-DO-NOT-POST.mp4');
 
@@ -162,15 +177,15 @@ function writeWav(file, { sec, wave }) {
 }
 const sounds = [];
 let talkEnd = 0;
-for (const l of cfg.voice?.lines ?? []) {
-  const file = rel(path.join(cfg.voice.dir ?? 'voice', `${l.id}.wav`));
+for (const l of [...(cfg.voice?.lines ?? []), ...(outro?.lines ?? [])]) {
+  const file = l.file ?? rel(path.join(cfg.voice.dir ?? 'voice', `${l.id}.wav`));
   const { dur } = info(file);
   if (l.at < talkEnd - 0.01) console.warn(`注意: ナレーション ${l.id} が前の文と ${(talkEnd - l.at).toFixed(2)} 秒重なる`);
   talkEnd = l.at + dur;
   if (talkEnd > MAIN + 0.01) console.warn(`注意: ナレーション ${l.id} が本編より ${(talkEnd - MAIN).toFixed(2)} 秒長い`);
-  sounds.push({ file, at: l.at, gain: cfg.voice.gain ?? 1 });
+  sounds.push({ file, at: l.at, gain: l.gain ?? cfg.voice.gain ?? 1 });
 }
-for (const [i, x] of (cfg.sfx ?? []).entries()) {
+for (const [i, x] of [...(cfg.sfx ?? []), ...(outro?.sfx ?? [])].entries()) {
   if (!SFX[x.type]) fail(`sfx[${i}] の type は ${Object.keys(SFX).join(' / ')}`);
   const file = path.join(tmp, `sfx-${x.type}.wav`);
   writeWav(file, SFX[x.type]);
@@ -203,7 +218,7 @@ const capSty = (name, align, mv) => `${sty(`${name}light`, 100, 10, align, mv, 6
 let ass = '[Script Info]\nScriptType: v4.00+\nPlayResX: 1080\nPlayResY: 1920\nWrapStyle: 2\nScaledBorderAndShadow: yes\n\n[V4+ Styles]\n' +
   'Format: Name,Fontname,Fontsize,PrimaryColour,SecondaryColour,OutlineColour,BackColour,Bold,Italic,Underline,StrikeOut,ScaleX,ScaleY,Spacing,Angle,BorderStyle,Outline,Shadow,Alignment,MarginL,MarginR,MarginV,Encoding\n' +
   `${capSty('Cap', 2, capY)}${capSty('Top', 8, cfg.captionTopY ?? 230)}${sty('AI', 34, 5, 9, 230, 170)}\n${sty('Wait', 44, 5, 5, 0, 60)}\n\n[Events]\nFormat: Layer,Start,End,Name,Style,MarginL,MarginR,MarginV,Effect,Text\n`;
-for (const [i, c] of (cfg.captions ?? []).entries()) {
+for (const [i, c] of captions.entries()) {
   if (typeof c.text !== 'string' || typeof c.at !== 'number' || typeof c.dur !== 'number') fail(`captions[${i}] は { text, at, dur } が要る`);
   if (c.at + c.dur > MAIN + 0.01) console.warn(`注意: captions[${i}] が本編 ${MAIN.toFixed(2)} 秒より後ろまで続く`);
   const lines = c.text.split('\n');
