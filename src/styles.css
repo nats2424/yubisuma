@@ -1154,7 +1154,6 @@ html:has(.home-sheet[open]) {
   color: var(--muted);
 }
 
-
 .entry {
   width: 100%;
   max-width: 440px;

@@ -6,10 +6,11 @@ import { GAMES } from '../games/registry';
 import { resolveOptions, type GameDef } from '../games/types';
 import { markJoinByCode } from '../lib/analytics';
 import { generateRoomCode, NAME_MAX, normalizeRoomCode, ROOM_CODE_LENGTH, saveName } from '../lib/identity';
-import { isTrialGame, TRIAL_GAMES, type TrialGameId } from '../room/trialRoom';
+import { isTrialGame, TRIAL_GAMES } from '../room/trialRoom';
 import { CpuAvatar } from './cpu';
 import GameIcon from './GameIcon';
 import { GameFacts } from './HomeGames';
+import { goTrial } from './Trial';
 
 // トップで押したものごとの中身。名前は「押したあと」に聞く（最初の画面に入力欄があると、登録が要るように見えるため）
 export type Sheet = { kind: 'create' } | { kind: 'game'; game: GameDef } | { kind: 'join' } | { kind: 'solo' };
@@ -17,11 +18,6 @@ export type Sheet = { kind: 'create' } | { kind: 'game'; game: GameDef } | { kin
 const TITLE_ID = 'home-sheet-title';
 const ERROR_ID = 'home-sheet-error';
 const NAME_ERROR = 'ニックネームを入力してください';
-
-// おためしへ移る。href には固定の文字列だけを書く決まり（security-static.test.ts）なので、リンクではなくボタンから移る（Trial.tsx と同じ）
-const goTrial = (id: TrialGameId) => {
-  location.hash = `#/trial/${id}`;
-};
 
 type NameProps = { name: string; onName: (name: string) => void };
 
@@ -158,8 +154,9 @@ function GameSheet({ game: g, ...props }: { game: GameDef } & NameProps) {
       <p>{g.tagline}</p>
       {pace && <p className="hint">{pace}</p>}
       <CreateForm {...props} game={g} label="このゲームで部屋を作る" />
+      {/* ここでゲームは決まっているので、着いた先ですぐ始める（AC-T1：入口 → ゲームを選ぶ の 2 タップ） */}
       {isTrialGame(id) && (
-        <button className="btn block" onClick={() => goTrial(id)}>
+        <button className="btn block" onClick={() => goTrial(id, true)}>
           <CpuAvatar tier="normal" className="btn-cpu" />
           CPU と試す
         </button>
@@ -253,7 +250,7 @@ function SoloSheet() {
           const g = GAMES[id];
           return (
             <li key={id}>
-              <button className="sheet-pick" onClick={() => goTrial(id)}>
+              <button className="sheet-pick" onClick={() => goTrial(id, true)}>
                 <GameIcon id={id} emoji={g.emoji} size={36} />
                 <span>
                   {g.name}
