@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="ja"><meta charset="utf-8">
+<!-- 全動画の締め「登録なし、30秒で遊べます」の絵。render.mjs が window.draw(秒) を 1 コマずつ呼んで撮る（乱数・実時間を使わない）。
+     ①プロフィールのリンクを押す → ②トップで「部屋を作る」を押す → ③出てきた QR を友達が読み取る。
+     ②③は実際のアプリの画面をそのまま貼る（切り出しと拡大だけ）。①は SNS ごとに見た目が違い、撮るにはログインも要るので、特定の SNS に似せない絵にした。
+     テロップは上（2 行で y 190〜490）に載るので、スマホの枠は y 560 より下に置く。右の 160px は投稿アプリのボタンが重なるので、大事なものを置かない -->
+<style>@font-face{font-family:Dela;src:url(../fonts/DelaGothicOne-Regular.ttf)}body{margin:0;width:1080px;height:1920px;overflow:hidden;font-family:Dela}svg{display:block}</style>
+<div id="root"></div>
+<script>
+const INK = '#1c1a17', SKIN = '#ffd9b8', BG = '#ffe3a3';
+const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
+const lerp = (a, b, k) => a + (b - a) * k;
+const ease = (t, a, b) => { const k = clamp((t - a) / (b - a)); return k * k * (3 - 2 * k); };
+const back = (t, a, b) => { const k = clamp((t - a) / (b - a)) - 1; return 1 + 2.7 * k ** 3 + 1.7 * k ** 2; };
+const st = (w) => `stroke="${INK}" stroke-width="${w}" stroke-linejoin="round" stroke-linecap="round"`;
+const F = { x: 140, y: 570, w: 700, h: 950, r: 54 }; // スマホの画面
+const CSS = F.w / 360; // アプリの 1px が動画の何 px か
+
+/** スマホの枠と中身 */
+const phone = (inner) => `<rect x="${F.x + 4}" y="${F.y + 8}" width="${F.w + 36}" height="${F.h + 36}" rx="${F.r + 20}" fill="${INK}"/>`
+  + `<rect x="${F.x - 20}" y="${F.y - 20}" width="${F.w + 40}" height="${F.h + 40}" rx="${F.r + 20}" fill="${INK}"/>`
+  + `<clipPath id="scr"><rect x="${F.x}" y="${F.y}" width="${F.w}" height="${F.h}" rx="${F.r}"/></clipPath><g clip-path="url(#scr)">${inner}</g>`;
+/** 実際のアプリの画面。top は見せ始める高さ、zoom は寄り（アプリの座標・左右は中央） */
+const app = (name, top, zoom = 1) => {
+  const k = CSS * zoom;
+  return `<image href="${window.SHOTS[name]}" x="${F.x + F.w / 2 - 180 * k}" y="${F.y - top * k}" width="${360 * k}" height="${window.VIEW_H * k}"/>`;
+};
+/** 押す指。(x, y) が指先。press 0〜1 で押し込み、押した瞬間から輪が広がる */
+function finger(x, y, t, tap, from = [260, 420]) {
+  const come = ease(t, tap - 0.45, tap - 0.1), press = ease(t, tap - 0.08, tap) * (1 - ease(t, tap + 0.1, tap + 0.22)), u = clamp((t - tap) / 0.35);
+  const ring = t >= tap && u < 1 ? `<circle cx="${x}" cy="${y}" r="${30 + 120 * u}" fill="none" stroke="#fff" stroke-width="${22 * (1 - u) + 2}"/><circle cx="${x}" cy="${y}" r="${30 + 120 * u}" fill="none" stroke="${INK}" stroke-width="${10 * (1 - u) + 1}"/>` : '';
+  return `${ring}<g transform="translate(${x + from[0] * (1 - come)} ${y + 14 + from[1] * (1 - come)}) rotate(-24) scale(${1.25 - 0.14 * press})">`
+    + `<path d="M-30 32 A30 30 0 0 1 30 32 V150 Q46 130 74 138 Q88 128 108 142 Q128 138 134 164 V262 Q130 322 84 340 V420 H-44 V336 Q-86 300 -104 232 Q-112 196 -84 190 Q-62 188 -30 226Z" fill="${SKIN}" ${st(10)}/>`
+    + `<path d="M30 150 V206 M74 140 V206 M108 146 V206" fill="none" ${st(8)}/><path d="M-14 30 A14 14 0 0 1 14 30 V44 Q0 52 -14 44Z" fill="#fff0e2" ${st(5)}/>`
+    + `<rect x="-62" y="366" width="164" height="120" rx="20" fill="#4a74f5" ${st(10)}/></g>`;
+}
+
+/** ① プロフィール（どの SNS にも似せない） */
+function profile(t, tap) {
+  const cx = F.x + F.w / 2, on = t >= tap - 0.04, d = on ? 10 : 0;
+  const bar = (y, w, h = 26) => `<rect x="${cx - w / 2}" y="${y}" width="${w}" height="${h}" rx="${h / 2}" fill="#d9d3c7"/>`;
+  return `<rect x="${F.x}" y="${F.y}" width="${F.w}" height="${F.h}" fill="#fff"/>`
+    + `<text x="${cx}" y="${F.y + 92}" font-size="50" text-anchor="middle" fill="${INK}">プロフィール</text><path d="M${F.x} ${F.y + 132} H${F.x + F.w}" stroke="#e6e0d4" stroke-width="5"/>`
+    + `<clipPath id="ava"><circle cx="${cx}" cy="${F.y + 268}" r="100"/></clipPath><image href="${window.SHOTS.avatar}" x="${cx - 100}" y="${F.y + 168}" width="200" height="200" clip-path="url(#ava)"/><circle cx="${cx}" cy="${F.y + 268}" r="100" fill="none" ${st(7)}/>`
+    + bar(F.y + 402, 380) + bar(F.y + 446, 270)
+    + `<rect x="${cx - 290 + 12}" y="${F.y + 520 + 14}" width="580" height="150" rx="75" fill="${INK}"/>`
+    + `<g transform="translate(${d} ${d * 1.2})"><rect x="${cx - 290}" y="${F.y + 520}" width="580" height="150" rx="75" fill="${on ? '#ffc21a' : '#ffd23f'}" ${st(9)}/>`
+    + `<g transform="translate(${cx - 222} ${F.y + 595}) rotate(-45)" fill="none" ${st(11)}><rect x="-46" y="-17" width="54" height="34" rx="17"/><rect x="-8" y="-17" width="54" height="34" rx="17"/></g>`
+    + `<text x="${cx + 44}" y="${F.y + 613}" font-size="50" text-anchor="middle" fill="${INK}">SUKIMAで遊ぶ</text></g>`
+    + bar(F.y + 740, 560, 150).replace('rx="75"', 'rx="26"').replace('#d9d3c7', '#eee9de');
+}
+
+/** ③ 友達のスマホ。カメラで QR を読み取る。
+    動画の QR を見た人が読み取っても誰もいない部屋に着くだけなので、わざと読み取れなくする：
+    友達のスマホで本物の QR の右上の角を隠し、友達の画面の中の QR は寄って上と右を切る（render.mjs が全コマ、読み取れないことを確かめる） */
+function friend(t, from, done) {
+  const k = ease(t, from, from + 0.4), x = lerp(612, 596, k), y = lerp(760, 640, k), w = 310, h = 560, ok = back(t, done, done + 0.25);
+  const corner = (cx, cy, sx, sy) => `<path d="M${cx + sx * 54} ${cy} H${cx} V${cy + sy * 54}" fill="none" stroke="#ffd23f" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"/>`;
+  const L = x + 40, R = x + w - 40, T = y + 130, B = T + (w - 80);
+  return `<g transform="rotate(5 ${x + w / 2} ${y + h / 2})">`
+    + `<path d="M${x + w - 40} ${y + h - 120} C${x + w + 120} ${y + h - 80} ${x + w + 170} ${y + h + 240} ${x + w + 330} ${y + h + 420}" fill="none" stroke="${INK}" stroke-width="150" stroke-linecap="round"/><path d="M${x + w - 40} ${y + h - 120} C${x + w + 120} ${y + h - 80} ${x + w + 170} ${y + h + 240} ${x + w + 330} ${y + h + 420}" fill="none" stroke="#1f9e6e" stroke-width="130" stroke-linecap="round"/>`
+    + `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="46" fill="${INK}" stroke="#fff" stroke-width="8"/><rect x="${x + 18}" y="${y + 18}" width="${w - 36}" height="${h - 36}" rx="32" fill="#3b3f4c"/>`
+    + `<rect x="${L + 18}" y="${T + 18}" width="${w - 116}" height="${w - 116}" fill="#fff"/><clipPath id="cam"><rect x="${L + 18}" y="${T + 18}" width="${w - 116}" height="${w - 116}"/></clipPath><g clip-path="url(#cam)"><image href="${window.SHOTS.qr}" x="${L + 18}" y="${T + 18 - (w - 116) * 0.3}" width="${(w - 116) * 1.3}" height="${(w - 116) * 1.3}"/></g>`
+    + corner(L, T, 1, 1) + corner(R, T, -1, 1) + corner(L, B, 1, -1) + corner(R, B, -1, -1)
+    + (t < done ? `<path d="M${L + 6} ${lerp(T + 20, B - 20, 0.5 - 0.5 * Math.cos((t - from) * 7))} H${R - 6}" stroke="#ff5b3a" stroke-width="10" stroke-linecap="round"/>` : '')
+    + `<path d="M${x + w + 60} ${y + h - 60} Q${x + w} ${y + h - 190} ${R - 44} ${B - 40}" fill="none" stroke="${INK}" stroke-width="92" stroke-linecap="round"/><path d="M${x + w + 60} ${y + h - 60} Q${x + w} ${y + h - 190} ${R - 44} ${B - 40}" fill="none" stroke="${SKIN}" stroke-width="74" stroke-linecap="round"/>`
+    + (t >= done ? `<g transform="translate(${(L + R) / 2} ${(T + B) / 2}) scale(${Math.max(0.01, ok)})"><circle r="78" fill="#1f9e6e" stroke="#fff" stroke-width="10"/><path d="M-34 2 L-9 28 L37 -25" fill="none" stroke="#fff" stroke-width="20" stroke-linecap="round" stroke-linejoin="round"/></g>` : '')
+    + '</g>';
+}
+
+window.draw = async (t) => {
+  const { home, room, tapLink, tapCreate, scanned } = window.CUT;
+  let s;
+  if (t < home) s = phone(profile(t, tapLink)) + finger(F.x + F.w / 2 + 150, F.y + 640, t, tapLink);
+  else if (t < room) {
+    const z = 1 + 0.03 * ease(t, home, room), top = 108, y = F.y + (window.BUTTON_Y - top) * CSS * z;
+    s = phone(app(t >= tapCreate - 0.04 ? 'pressed' : 'home', top, z)) + finger(F.x + F.w / 2 + 150, y + 14, t, tapCreate);
+  } else s = phone(app('lobby', 68, lerp(1.16, 1.19, ease(t, room, room + 0.8)))) + friend(t, room, scanned);
+  document.getElementById('root').innerHTML = `<svg width="1080" height="1920" viewBox="0 0 1080 1920"><defs><pattern id="dots" width="56" height="56" patternUnits="userSpaceOnUse"><circle cx="28" cy="28" r="5" fill="${INK}" opacity=".08"/></pattern></defs><rect width="1080" height="1920" fill="${BG}"/><rect width="1080" height="1920" fill="url(#dots)"/>${s}</svg>`;
+  await document.fonts.ready;
+  await Promise.all([...document.querySelectorAll('image')].map((i) => i.decode()));
+};
+</script>
+</html>
