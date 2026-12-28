@@ -1,5 +1,5 @@
 # Supabase 無料プロジェクトの一時停止対策と、本番の部屋接続の監視。
-# 置き場所：.github/workflows/supabase-keepalive.yml（PO が置く。手順は docs/dev/12-keepalive.md）
+# 有効にする手順と限界：docs/dev/12-keepalive.md
 # 失敗するとジョブが赤くなり、GitHub から失敗メールが届く。
 name: Supabase keepalive
 

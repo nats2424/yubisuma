@@ -19,7 +19,8 @@ for (let i = 1; i <= tries; i++) {
   try {
     // PostgREST 経由で 1 行読む。行を読むのでデータベースへの問い合わせになる
     const res = await fetch(`${url}/rest/v1/${table}?select=id&limit=1`, {
-      headers: { apikey: key, Authorization: `Bearer ${key}` },
+      // 旧形式の anon キー（eyJ…）は JWT なので Authorization にも入れる。新形式（sb_publishable_…）は JWT ではないので apikey だけ
+      headers: key.startsWith('eyJ') ? { apikey: key, Authorization: `Bearer ${key}` } : { apikey: key },
       signal: AbortSignal.timeout(15000),
     });
     const rows = res.ok ? await res.json().catch(() => null) : null;

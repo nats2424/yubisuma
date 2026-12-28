@@ -9,7 +9,7 @@
 | `supabase/keepalive.sql` | 1 行だけの `keepalive` テーブル（anon は読むだけ）。SQL Editor で 1 回実行する |
 | `scripts/ops/keepalive.mjs` | REST（PostgREST）でその 1 行を読む。1 回の実行で 3 回、5 秒間隔。全部失敗したら失敗終了 |
 | `scripts/ops/realtime-check.mjs` | 使い捨ての部屋に参加し、自分宛てに送って戻るかを見る（部屋接続の死活監視） |
-| `docs/ops/workflows/supabase-keepalive.yml` | 上の 2 つを 1 日 3 回実行する GitHub Actions。失敗するとメールが届く |
+| `.github/workflows/supabase-keepalive.yml` | 上の 2 つを 1 日 3 回実行する GitHub Actions。失敗するとメールが届く |
 
 単なるトップページへのアクセスや Edge Function だけでは DB の活動にならないため、テーブルを読む形にしている。使うのは anon キーだけ（service role は使わない）。キー・URL はスクリプトのログに出さない（状態コードだけ出す）。
 
@@ -17,8 +17,7 @@
 
 1. Supabase の SQL Editor で `supabase/keepalive.sql` を実行する（本番 DB にテーブルが 1 つ増える）。
 2. GitHub の Settings > Secrets and variables > Actions に `SUPABASE_URL` と `SUPABASE_ANON_KEY`（本番と同じ値）を登録する。
-3. `docs/ops/workflows/supabase-keepalive.yml` を `.github/workflows/` にコピーして main に入れる。※自動エージェントは workflows を編集できないため、人が置く。
-4. Actions タブから「Supabase keepalive」を手動実行し、緑になることを確認する。
+3. Actions タブから「Supabase keepalive」を手動実行し、緑になることを確認する。
 
 ## 失敗したとき
 
