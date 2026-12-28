@@ -1,7 +1,8 @@
 // おためし部屋（J-37）の CPU の判断の入口（設計 docs/dev/02-architecture.md §15.5）。
 // CPU は「局面ごとに 1 回だけ判断する」。状態が変わるたびに判断し直すと乱数を引き直して振る舞いが揺れ、
 // シード固定のテストも崩れるため。判断の結果は「時刻 at に送るゲームのアクション」か「何もしない（null）」。
-// ここと reaction.ts・rush.ts・quiz.ts はすべて純粋関数（DOM・ストレージ・通信・Date.now を使わない。乱数は random() だけ）
+// ここと reaction.ts・rush.ts・quiz.ts・match.ts はすべて純粋関数（DOM・ストレージ・通信・Date.now を使わない。乱数は random() だけ）
+import { decideMatch, matchKey } from './match';
 import { decideQuiz, quizKey } from './quiz';
 import { decideReaction, reactionKey, reactionMedian } from './reaction';
 import { decideRush, rushClearRate, rushKey } from './rush';
@@ -16,10 +17,12 @@ export type Skill = { reactionMedianMs: number | null; rushClearRate: number | n
 // 判断が要る局面の名前。前回と同じなら判断しない。null は「この局面ではすることがない」
 //   reaction：'r<round>:wait'・'r<round>:go'（まだ結果がないとき）／rush：'s<stage>'（play・生存・未提出のとき）
 //   quiz：'q<round>:answer'（未回答のとき）・'q<round>:next'（答え合わせで「次へ」を押していないとき）
+//   match：'m<round>:write'（まだ書いていないとき）
 export const cpuKey = (gameId: string, state: unknown, cpu: CpuProfile): string | null => {
   if (gameId === 'reaction') return reactionKey(state, cpu);
   if (gameId === 'rush') return rushKey(state, cpu);
   if (gameId === 'quiz') return quizKey(state, cpu);
+  if (gameId === 'match') return matchKey(state, cpu);
   return null;
 };
 
@@ -34,5 +37,6 @@ export const decideCpu = (gameId: string, state: unknown, cpu: CpuProfile, skill
   if (gameId === 'reaction') return decideReaction(state, cpu, skill, now, t);
   if (gameId === 'rush') return decideRush(state, cpu, skill, now, t);
   if (gameId === 'quiz') return decideQuiz(state, cpu, now, t);
+  if (gameId === 'match') return decideMatch(state, cpu, now, t);
   return null;
 };
