@@ -115,6 +115,10 @@ function Write({ s, me, playing, send, now, onFocus }: Pick<GameViewProps<MatchS
     input.current?.focus({ preventScroll: true });
   }, [playing]);
 
+  // 自分で送った人には自動で送らない。書き直しの途中（変換中のひらがななど）で、送った答えを上書きしないため。
+  // saved の有無で見ると、1 回目の自動送信が届いた後に書き足した分を送れなくなるので、自分で送ったかを別に覚える
+  const committed = useRef(saved !== null);
+
   // 締め切りの直前に、書きかけの文を送る。押し忘れただけで答えが消えると悔しいため。
   // 長すぎるときは入る分だけ送る（何も残らないよりよい）
   const latest = useRef({ draft, saved, send });
@@ -124,6 +128,7 @@ function Write({ s, me, playing, send, now, onFocus }: Pick<GameViewProps<MatchS
     const ids = AUTO_SEND_MS.map((before) =>
       setTimeout(
         () => {
+          if (committed.current) return;
           const { draft: d, saved: done, send: post } = latest.current;
           const text = cleanAnswer(d) ?? cleanAnswer([...d.trim()].slice(0, ANSWER_MAX).join(''));
           if (text !== null && text !== done) post({ type: 'write', round: s.round, text });
@@ -151,7 +156,10 @@ function Write({ s, me, playing, send, now, onFocus }: Pick<GameViewProps<MatchS
   if (!playing) return <p className="match-status">{count}</p>;
 
   const submit = () => {
-    if (text === null) return;
+    // 最後に送った答えと同じなら送らない（Enter の押しっぱなしで連投しないため）。
+    // 届くのを待っている答えがあれば、それと比べる。すぐ前の答えに戻す操作まで止めないため
+    if (text === null || text === (pending ?? saved)) return;
+    committed.current = true;
     setPending(text);
     send({ type: 'write', round: s.round, text });
   };
@@ -233,7 +241,7 @@ function Gather({ s, playing, players, send, now }: Pick<GameViewProps<MatchStat
   const [attacked, press] = usePressed();
 
   const n = s.groups.length;
-  const target = picked === null ? undefined : s.groups.find((g) => g.ids.includes(picked));
+  const target = picked === null ? undefined : s.groups.find((g) => !g.hidden && g.ids.includes(picked));
   const silent = s.order.filter((id) => !wroteIn(s.answers, id));
 
   const tap = (g: Group) => {
@@ -410,7 +418,7 @@ function Result({ s, players }: { s: MatchState; players: GamePlayer[] }) {
             </h2>
             {last && (
               <p className="match-poster-sub">
-                {s.log.length}問目「{last.topic.q}」で{last.damage}ダメージ
+                {s.log.length}問目『{last.topic.q}』で{last.damage}ダメージ
               </p>
             )}
           </>
