@@ -9,7 +9,6 @@ import {
   questionOf,
   ranking,
   roundOf,
-  sampleOf,
   TRUTH_POINTS,
   votersOf,
   type BluffAction,
@@ -98,7 +97,8 @@ function Write({ state: s, me, send, now }: Props) {
 
   const mine = saved?.text ?? (sent === 'lie' ? text : undefined);
   const left = s.order.length - Object.keys(s.lies).length;
-  const sample = sampleOf(s);
+  // 1 問目だけ、何を書けばいいかの見本を出す。問題に合った嘘を見本にすると、その嘘が使えなくなるので、関係のない言葉にする
+  const placeholder = s.round === 1 ? '例：ゆでたまご' : '嘘を書く';
 
   return (
     <>
@@ -120,7 +120,7 @@ function Write({ state: s, me, send, now }: Props) {
             }}
             // 上限より長めに受ける（変換の途中で切られると、かなが欠けるため）。長さは送る前に確かめる
             maxLength={40}
-            placeholder={sample ? `例：${sample}` : '嘘を書く'}
+            placeholder={placeholder}
             autoComplete="off"
             enterKeyHint="send"
           />
@@ -142,6 +142,7 @@ function Write({ state: s, me, send, now }: Props) {
           >
             おまかせ<small>ゲームの嘘を借りる（だましても0点）</small>
           </button>
+          <p className="hint">時間になったら、書きかけの言葉をそのまま出します。</p>
         </form>
       )}
       {(done || !playing) && (
@@ -314,7 +315,8 @@ function Reveal({ state: s, me, players, send }: Props) {
 }
 
 // 結果。点数より、何回だましたか・見ぬいたかを大きく出す（D-16・D-101）
-function Result({ state: s, me, players }: Props) {
+function Result({ state: s, me, players, send }: Props) {
+  const [hiding, setHiding] = useState(false);
   // 同じ人数を騙した嘘が並んでも、画面が長くならないように 3 つまで
   const best = bestLies(s).slice(0, 3);
   return (
@@ -323,15 +325,17 @@ function Result({ state: s, me, players }: Props) {
         <section className="quiz-award hardest">
           <p className="quiz-award-title">今日いちばんの嘘</p>
           {best.map((l) => (
-            <div key={`${l.round}:${l.text}`} className="bluff-best">
+            <div key={`${l.round}:${l.option}`} className="bluff-best">
               <p className="quiz-award-main">「{l.text}」</p>
               <p className="quiz-award-note">
                 {names(players, l.by)}の嘘に、{l.count}人だまされた！
               </p>
               <Question q={questionOf(s, l.round).q} fill={l.text} small />
               <p className="quiz-award-note">本当は「{questionOf(s, l.round).answer}」</p>
+              {hiding && <HideButton onHide={() => send({ type: 'hide', round: l.round, option: l.option })} />}
             </div>
           ))}
+          {s.order.includes(me) && <HideToggle on={hiding} onToggle={() => setHiding(!hiding)} />}
         </section>
       )}
       <Panel title="最終結果">

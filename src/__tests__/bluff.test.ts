@@ -11,7 +11,6 @@ import {
   ranking,
   reduce,
   roundOf,
-  sampleOf,
   schedule,
   VOTE_MS,
   WRITE_MS,
@@ -81,6 +80,9 @@ describe('嘘の判定', () => {
     expect(cleanLie(' 「ｺｱﾗ」。 ')).toBe('コアラ');
     expect(cleanLie('１２３\nＡＢ')).toBe('123 AB');
     expect(cleanLie('コ​ア‮ラ')).toBe('コアラ');
+    expect(cleanLie('ア\u0301\u0302ラ')).toBe('アラ');
+    // かっこは全体が 1 組のときだけ外す
+    expect(['コアラ（オス）', '「友だち」の家', '「愛」と「平和」'].map(cleanLie)).toEqual(['コアラ(オス)', '「友だち」の家', '「愛」と「平和」']);
     for (const blank of ['', '  ', 'ㅤㅤ', '⠀', '「」']) expect(lieProblem(cleanLie(blank), q)).toBe('empty');
     for (const bad of [null, undefined, 1, {}, ['a'], 'あ'.repeat(101)]) expect(cleanLie(bad)).toBe('');
   });
@@ -97,10 +99,11 @@ describe('嘘の判定', () => {
     expect(lieProblem('目', byId('BF-25'))).toBe('truth');
     expect(lieProblem('毛並み', byId('BF-25'))).toBeNull();
     expect(lieProblem('サングラスの色', byId('BF-25'))).toBeNull();
+    expect([lieProblem('アクマ', byId('BF-13')), lieProblem('子ぐま', byId('BF-13'))]).toEqual([null, 'truth']);
   });
 
-  it('絵文字だけ・URL・重ねた記号は受け付けない', () => {
-    for (const t of ['🐶🐶', '!!!', 'https://a.b', 'www.a', 'abc.com', 'あ́̂̃']) expect(lieProblem(cleanLie(t), q), t).toBe('format');
+  it('絵文字だけ・URL は受け付けない', () => {
+    for (const t of ['🐶🐶', '!!!', 'https://a.b', 'www.a', 'abc.com']) expect(lieProblem(cleanLie(t), q), t).toBe('format');
   });
 
   it('はっきりした言葉だけを止め、たまたま含むふつうの言葉は通す', () => {
@@ -171,15 +174,13 @@ describe('進行', () => {
     expect([s.phase, s.round, s.next]).toEqual(['write', 2, []]);
   });
 
-  it('答えは 5 つ以上並び、本当の答えは 1 つだけ。足りない分は用意した嘘で埋め、1 問目の見本は使わない', () => {
+  it('答えは 5 つ以上並び、本当の答えは 1 つだけ。足りない分は用意した嘘で埋め', () => {
     for (let seed = 0; seed < 50; seed++) {
       setRandomSource(rng(seed));
       const three = P.slice(0, 3);
       const options = roundOf(written(three)).options;
       expect(options).toHaveLength(MIN_OPTIONS);
       expect(options.filter((o) => o.truth)).toHaveLength(1);
-      const s = start(three);
-      expect(roundOf(tick(s)).options.map((o) => o.text)).not.toContain(sampleOf(s));
       // 自分の嘘のほかに、選べる答えが 4 つある
       expect(options.filter((o) => !isMine(o, 'a'))).toHaveLength(4);
     }
@@ -249,7 +250,7 @@ describe('得点', () => {
     expect(playerRound(s, r, 'b')).toEqual({ spotted: false, fooled: 1, points: 1 });
     expect(playerRound(s, r, 'c').points).toBe(0);
     expect(ranking(s).map((x) => [x.id, x.rank, x.points])).toEqual([['a', 1, 4], ['b', 2, 1], ['c', 3, 0], ['d', 3, 0]]);
-    expect(bestLies(s)).toEqual([{ round: 1, text: 'うそa', by: ['a'], count: 2 }]);
+    expect(bestLies(s)).toEqual([{ round: 1, option: indexOf(s, 'a'), text: 'うそa', by: ['a'], count: 2 }]);
   });
 
   it('同じ嘘を書いた 2 人は両方に入る。おまかせの嘘では入らない', () => {

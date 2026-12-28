@@ -14,7 +14,7 @@ export type BluffQuestion = {
   answer: string;
   // 答え合わせに出す一行の解説
   note: string;
-  // ゲームが用意した嘘。人数が少ないとき・「おまかせ」で使う。先頭は 1 問目の書き方の見本にもなる
+  // ゲームが用意した嘘。人数が少ないとき・「おまかせ」で使う
   decoys: readonly [string, string, string];
   // 本当の答えに近すぎる言葉。near は含んでいたら、same は全体が同じなら受け付けない。
   // 短い言葉（「目」など）を near に入れると関係ない言葉まで弾くので、same に入れる
@@ -161,8 +161,8 @@ export const BLUFF_QUESTIONS: readonly BluffQuestion[] = [
     answer: 'ドア',
     note: '机を買うより、ドアを買うほうが安かった',
     decoys: ['段ボール箱', '売れ残りの本', 'ビールケース'],
-    near: ['ドア', '扉', 'とびら'],
-    same: ['戸'],
+    near: ['扉', 'とびら', 'のドア', 'いドア', '玄関ドア', 'ドア板'],
+    same: ['戸', 'ドアの板'],
     tags: ['ネットの会社'],
     source: 'Amazon',
     url: 'https://www.aboutamazon.com/working-at-amazon/how-a-door-became-a-desk-and-a-symbol-of-amazon',
@@ -174,7 +174,8 @@ export const BLUFF_QUESTIONS: readonly BluffQuestion[] = [
     answer: '風船ガム',
     note: '当時の社長が2014年に明かした。子どもは味に戸惑ったという',
     decoys: ['チョコ', 'コーラ', 'フライドポテト'],
-    near: ['ガム', '風船', 'ふうせん'],
+    near: ['風船', 'ふうせん', 'フーセン', 'バブルガム', 'チューインガム'],
+    same: ['ガム'],
     source: 'CBS News',
     url: 'https://www.cbsnews.com/news/why-mcdonalds-created-bubble-gum-flavored-broccoli',
     approved: OK,
@@ -185,8 +186,9 @@ export const BLUFF_QUESTIONS: readonly BluffQuestion[] = [
     answer: 'クマ',
     note: 'ケンブリッジ大学の決まりは「犬は禁止」だった',
     decoys: ['ヤギ', 'ブタ', 'フクロウ'],
-    near: ['クマ', '熊'],
-    same: ['ベア', 'グリズリー'],
+    // 「クマ」を near に入れると「アクマ」まで弾くので、言いかえを個別に並べる
+    near: ['熊', 'シロクマ', '子グマ', 'ヒグマ', 'グリズリー'],
+    same: ['ベア', '大きなクマ', '小さなクマ', '本物のクマ', '野生のクマ', 'クマの子', 'テディベア'],
     tags: ['変わったペット'],
     source: 'トリニティ・カレッジ',
     url: 'https://www.trin.cam.ac.uk/news/the-byrothon-a-24-hour-reading-of-alumnus-lord-byrons-works/',
@@ -223,7 +225,8 @@ export const BLUFF_QUESTIONS: readonly BluffQuestion[] = [
     answer: 'コーヒーポット',
     note: 'コーヒーが残っているかを席から見るため。カメラは1991年、ネット公開は1993年',
     decoys: ['駐車場', '研究室の金魚', 'トイレの行列'],
-    near: ['コーヒー', '珈琲', 'ポット'],
+    near: ['コーヒー', '珈琲'],
+    same: ['ポット', '電気ポット', 'お湯のポット'],
     source: 'ケンブリッジ大学',
     url: 'https://www.cl.cam.ac.uk/coffee/qsf/timeline.html',
     approved: OK,

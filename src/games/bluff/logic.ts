@@ -33,6 +33,8 @@ export type Option = {
   truth: boolean;
   // だれかが「ふせる」を押した
   hidden: boolean;
+  // その問題が終わってからふせた。文字は消すが、得点は変えない（結果画面で「ふせる」を押して順位をひっくり返せないように）
+  late?: boolean;
 };
 
 export type BluffRound = {
@@ -134,12 +136,6 @@ export const questionOf = (s: BluffState, round = s.round): BluffQuestion => s.q
 const EMPTY_ROUND: BluffRound = { options: [], votes: {} };
 export const roundOf = (s: BluffState, round = s.round): BluffRound => s.log[round - 1] ?? EMPTY_ROUND;
 
-// 1 問目だけ、入力欄の薄い文字に出す書き方の見本（説明を読まなくても、何を書くか分かるように）
-export const sampleOf = (s: BluffState): string | null => (s.round === 1 ? questionOf(s).decoys[0] : null);
-
-// ゲームが出してよい嘘。見本に出した嘘は全員が嘘だと知っているので使わない
-const decoysOf = (s: BluffState): string[] => questionOf(s).decoys.filter((d) => d !== sampleOf(s));
-
 const write = (s: BluffState, round: number, now: number): BluffState => {
   const { id } = s.questions[round - 1];
   return { ...s, round, phase: 'write', until: now + WRITE_MS, lies: {}, next: [], seen: [...s.seen.filter((x) => x !== id), id] };
@@ -155,14 +151,14 @@ const vote = (s: BluffState, now: number): BluffState => {
     if (!o) options.push((o = { text, by: [], auto: [], truth: false, hidden: false }));
     (auto ? o.auto : o.by).push(id);
   }
-  for (const text of shuffle(decoysOf(s))) {
+  for (const text of shuffle(questionOf(s).decoys)) {
     if (options.length >= MIN_OPTIONS) break;
     if (!find(text)) options.push({ text, by: [], auto: [], truth: false, hidden: false });
   }
   return { ...s, phase: 'vote', until: now + VOTE_MS, lies: {}, log: [...s.log, { options: shuffle(options), votes: {} }] };
 };
 
-const withRound = (s: BluffState, r: BluffRound): BluffState => ({ ...s, log: [...s.log.slice(0, -1), r] });
+const withRound = (s: BluffState, r: BluffRound, round = s.round): BluffState => ({ ...s, log: s.log.map((x, i) => (i === round - 1 ? r : x)) });
 
 const reveal = (s: BluffState, now: number): BluffState => {
   const r = roundOf(s);
@@ -178,6 +174,19 @@ const addLie = (s: BluffState, by: string, lie: Lie, now: number): BluffState =>
   return s.order.every((id) => Object.hasOwn(next.lies, id)) ? vote(next, now) : next;
 };
 
+// 嫌な言葉をふせる。終わった問題や結果画面でもふせられる（いちばん人を騙した嘘は結果画面に大きく出るため。SEC-08）
+const hide = (s: BluffState, round: number, option: number): BluffState => {
+  if (!Number.isInteger(round) || !Number.isInteger(option)) return s;
+  const r = s.log[round - 1];
+  const o = r?.options[option];
+  // 答え合わせのあとの本当の答えは、ふせる理由がない
+  if (!o || o.hidden || (o.truth && !(s.phase === 'vote' && round === s.round))) return s;
+  // 嘘は文字ごと消し、この先どの画面にも出ないようにする。本当の答えは、あとで戻すので残す
+  const current = round === s.round && s.phase !== 'over';
+  const hidden = { ...o, hidden: true, text: o.truth ? o.text : '', ...(current ? {} : { late: true }) };
+  return withRound(s, { ...r, options: r.options.map((x) => (x === o ? hidden : x)) }, round);
+};
+
 // 自分が出した嘘（おまかせも含む）には投票できない
 export const isMine = (o: Option, id: string): boolean => o.by.includes(id) || o.auto.includes(id);
 
@@ -189,8 +198,10 @@ export const reduce = (s: BluffState, act: BluffAction, by: string, now: number)
     if (s.phase === 'vote') return reveal(s, now);
     return s.phase === 'reveal' ? afterReveal(s, now) : s;
   }
+  if (!s.order.includes(by)) return s;
+  if (act.type === 'hide') return hide(s, act.round, act.option);
   // round を合わせるのは、遅れて届いた操作を次の問題の操作として数えないため
-  if (!s.order.includes(by) || act.round !== s.round) return s;
+  if (act.round !== s.round) return s;
   switch (act.type) {
     case 'lie': {
       // 1 問に 1 回だけ受け付ける（送り直しで全員の画面を書き換え続けられないように）
@@ -201,7 +212,7 @@ export const reduce = (s: BluffState, act: BluffAction, by: string, now: number)
     case 'auto': {
       if (s.phase !== 'write' || Object.hasOwn(s.lies, by)) return s;
       const used = Object.values(s.lies).map((l) => keyOf(l.text));
-      const all = decoysOf(s);
+      const all = questionOf(s).decoys;
       const free = all.filter((d) => !used.includes(keyOf(d)));
       return addLie(s, by, { text: pick(free.length > 0 ? free : all), auto: true }, now);
     }
@@ -213,16 +224,6 @@ export const reduce = (s: BluffState, act: BluffAction, by: string, now: number)
       const votes = { ...r.votes, [by]: act.option };
       const voted = withRound(s, { ...r, votes });
       return s.order.every((id) => Object.hasOwn(votes, id)) ? reveal(voted, now) : voted;
-    }
-    case 'hide': {
-      if ((s.phase !== 'vote' && s.phase !== 'reveal') || !Number.isInteger(act.option)) return s;
-      const r = roundOf(s);
-      const o = r.options[act.option];
-      // 答え合わせのあとの本当の答えは、ふせる理由がない
-      if (!o || o.hidden || (o.truth && s.phase === 'reveal')) return s;
-      // 嘘は文字ごと消し、この先どの画面にも出ないようにする。本当の答えは、あとで戻すので残す
-      const hidden = { ...o, hidden: true, text: o.truth ? o.text : '' };
-      return withRound(s, { ...r, options: r.options.map((x) => (x === o ? hidden : x)) });
     }
     case 'next': {
       if (s.phase !== 'reveal' || s.next.includes(by)) return s;
@@ -245,10 +246,10 @@ export const votersOf = (s: BluffState, r: BluffRound, option: number): string[]
 
 export type PlayerRound = { spotted: boolean; fooled: number; points: number };
 
-// spotted：本当の答えを選んだ／fooled：自分の嘘で騙した人数（おまかせ・ふせた嘘は数えない）
+// spotted：本当の答えを選んだ／fooled：自分の嘘で騙した人数（おまかせと、その問題の間にふせた嘘は数えない）
 export const playerRound = (s: BluffState, r: BluffRound, id: string): PlayerRound => {
   const spotted = Object.hasOwn(r.votes, id) && r.options[r.votes[id]]?.truth === true;
-  const fooled = r.options.reduce((n, o, i) => (!o.hidden && o.by.includes(id) ? n + votersOf(s, r, i).length : n), 0);
+  const fooled = r.options.reduce((n, o, i) => ((!o.hidden || o.late) && o.by.includes(id) ? n + votersOf(s, r, i).length : n), 0);
   return { spotted, fooled, points: (spotted ? TRUTH_POINTS : 0) + fooled * FOOL_POINTS };
 };
 
@@ -268,12 +269,12 @@ export const ranking = (s: BluffState): RankRow[] => {
   return rows.sort((a, b) => b.points - a.points).map((r) => ({ ...r, rank: 1 + rows.filter((x) => x.points > r.points).length }));
 };
 
-export type BestLie = { round: number; text: string; by: string[]; count: number };
+export type BestLie = { round: number; option: number; text: string; by: string[]; count: number };
 
 // 今日いちばんの嘘（いちばん多くの人を騙した、人が書いた嘘）。同数なら全部
 export const bestLies = (s: BluffState): BestLie[] => {
   const all = s.log.flatMap((r, i) =>
-    r.options.flatMap((o, k) => (o.by.length > 0 && !o.hidden ? [{ round: i + 1, text: o.text, by: o.by, count: votersOf(s, r, k).length }] : [])),
+    r.options.flatMap((o, k) => (o.by.length > 0 && !o.hidden ? [{ round: i + 1, option: k, text: o.text, by: o.by, count: votersOf(s, r, k).length }] : [])),
   );
   const top = Math.max(0, ...all.map((l) => l.count));
   return top === 0 ? [] : all.filter((l) => l.count === top);

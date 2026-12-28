@@ -2908,6 +2908,12 @@ input:focus {
   border-top: 2px dashed var(--line);
 }
 
+/* 賞の面はピンクで固定なので、文字も墨で固定する（ダークで薄くならないように） */
+.quiz-award .bluff-hide-toggle {
+  display: block;
+  color: var(--ink);
+}
+
 .bluff-best .bluff-q {
   margin: 6px 0;
 }
