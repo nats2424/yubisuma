@@ -38,8 +38,7 @@ export function GameFacts({ game: g }: { game: GameDef }) {
 }
 
 // 時刻表のような一覧。隙間時間に選ぶ人が最初に決めるのは「何分あるか」なので、時間ごとに 1 枚のカードにまとめる。
-// タブにしないのは、ほかの時間のゲームが隠れて「何があるか」が一目で分からなくなるため（タブの形は案 2 の HomeGamesTabs.tsx。
-// 見比べ中で、PO が選んだあと、選ばれなかった方を消す）
+// タブにしないのは、ほかの時間のゲームが隠れて「何があるか」が一目で分からなくなるため
 export default function HomeGames({ onPick }: { onPick: (game: GameDef, e: MouseEvent<HTMLButtonElement>) => void }) {
   return (
     <section className="home-games" aria-labelledby="home-games-title">
