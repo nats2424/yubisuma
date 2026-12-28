@@ -1,0 +1,409 @@
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
+import { ConfirmButton, Countdown, nameOf, Panel, Spectating, useStageTop } from '../../components/ui';
+import type { GamePlayer, GameViewProps } from '../types';
+import {
+  bestLies,
+  FOOL_POINTS,
+  isMine,
+  playerRound,
+  questionOf,
+  ranking,
+  roundOf,
+  sampleOf,
+  TRUTH_POINTS,
+  votersOf,
+  type BluffAction,
+  type BluffState,
+  type Option,
+} from './logic';
+import { BLANK, LIE_MAX } from './questions';
+import { cleanLie, lieLength, lieProblem, type LieProblem } from './text';
+
+// 送った操作がこの時間たってもホストの状態に載らなければ、届かなかったとみなして押し直せるようにする
+const RESEND_MS = 4_000;
+// 時間切れのこれだけ前に、書きかけの嘘を自動で出す（送信がホストに届くまでの余裕）
+const AUTO_SEND_MS = 1_500;
+
+const PROBLEM_TEXT: Record<Exclude<LieProblem, 'empty'>, string> = {
+  long: `${LIE_MAX}文字までにしてください`,
+  format: '文字で書いてください（URLや絵文字だけは使えません）',
+  ng: 'その言葉は使えません。別の言葉にしてください',
+  truth: '本当の答えに近すぎます。別の嘘にして',
+};
+
+const names = (players: GamePlayer[], ids: readonly string[]) => ids.map((id) => nameOf(players, id)).join('・');
+
+type Props = GameViewProps<BluffState, BluffAction>;
+
+// 押した瞬間に画面を変え（ホストに届くのを待たない）、届かなかったら元に戻す
+function usePending<T>(): [T | null, (v: T) => void] {
+  const [pending, setPending] = useState<T | null>(null);
+  useEffect(() => {
+    if (pending === null) return;
+    const id = setTimeout(() => setPending(null), RESEND_MS);
+    return () => clearTimeout(id);
+  }, [pending]);
+  return [pending, setPending];
+}
+
+// 問題文。空欄には、書いている嘘や答えを入れて見せる
+function Question({ q, fill, small }: { q: string; fill?: ReactNode; small?: boolean }) {
+  const [before, after] = q.split(BLANK);
+  // 空欄の直前の「 だけが行末に残らないように、空欄とひとかたまりにする
+  const quoted = before.endsWith('「');
+  return (
+    <p className={`bluff-q${small ? ' small' : ''}`}>
+      {quoted ? before.slice(0, -1) : before}
+      <span className="bluff-slot">
+        {quoted && '「'}
+        <span className={`bluff-blank${fill ? ' filled' : ''}`}>{fill || '？'}</span>
+      </span>
+      {after}
+    </p>
+  );
+}
+
+// ① 嘘を書く。問題ごとに作り直す（key）ので、前の問題の書きかけは残らない
+function Write({ state: s, me, send, now }: Props) {
+  const q = questionOf(s);
+  const [draft, setDraft] = useState('');
+  const [sent, setSent] = usePending<'lie' | 'auto'>();
+  // エラーは「出す」を押してから見せる（書いている途中の変換中の文字に反応しないように）。長さだけは数字で常に見せる
+  const [tried, setTried] = useState(false);
+  const playing = s.order.includes(me);
+  const saved = Object.hasOwn(s.lies, me) ? s.lies[me] : undefined;
+  const done = saved !== undefined || sent !== null;
+  const text = cleanLie(draft);
+  const problem = lieProblem(text, q);
+  const count = lieLength(text);
+
+  const submit = () => {
+    if (!playing || done || problem !== null) return;
+    setSent('lie');
+    send({ type: 'lie', round: s.round, text });
+  };
+  // 時間切れで書きかけが消えると悔しいので、出せる形なら代わりに出す
+  const latest = useRef(submit);
+  latest.current = submit;
+  useEffect(() => {
+    const id = setTimeout(() => latest.current(), Math.max(0, s.until - now() - AUTO_SEND_MS));
+    return () => clearTimeout(id);
+  }, [s.until, now]);
+
+  const onSubmit = (e: FormEvent) => {
+    e.preventDefault();
+    setTried(true);
+    submit();
+  };
+
+  const mine = saved?.text ?? (sent === 'lie' ? text : undefined);
+  const left = s.order.length - Object.keys(s.lies).length;
+  const sample = sampleOf(s);
+
+  return (
+    <>
+      <Question q={q.q} fill={mine ?? text} />
+      {playing && !done && (
+        <form className="bluff-form" onSubmit={onSubmit}>
+          <label className="bluff-label" htmlFor="bluff-lie">
+            空欄に入る、もっともらしい嘘
+            <span className={`mono${count > LIE_MAX ? ' over' : ''}`}>
+              {count}/{LIE_MAX}
+            </span>
+          </label>
+          <input
+            id="bluff-lie"
+            value={draft}
+            onChange={(e) => {
+              setDraft(e.target.value);
+              setTried(false);
+            }}
+            // 上限より長めに受ける（変換の途中で切られると、かなが欠けるため）。長さは送る前に確かめる
+            maxLength={40}
+            placeholder={sample ? `例：${sample}` : '嘘を書く'}
+            autoComplete="off"
+            enterKeyHint="send"
+          />
+          {((tried && problem) || problem === 'long') && problem && problem !== 'empty' && (
+            <p className="bluff-error" role="alert">
+              {PROBLEM_TEXT[problem]}
+            </p>
+          )}
+          <button className="btn primary block" type="submit" disabled={problem === 'empty' || problem === 'long'}>
+            この嘘でだます
+          </button>
+          <button
+            className="btn block bluff-auto"
+            type="button"
+            onClick={() => {
+              setSent('auto');
+              send({ type: 'auto', round: s.round });
+            }}
+          >
+            おまかせ<small>ゲームの嘘を借りる（だましても0点）</small>
+          </button>
+        </form>
+      )}
+      {(done || !playing) && (
+        <p className="notice" role="status">
+          {playing && (saved?.auto || sent === 'auto') && 'ゲームの嘘を借りました。'}
+          {left > 0 ? `あと${left}人が書いています` : 'まもなく始まります'}
+        </p>
+      )}
+    </>
+  );
+}
+
+// ② 本当だと思う答えを選ぶ
+function Vote({ state: s, me, send }: Props) {
+  const r = roundOf(s);
+  const [picked, setPicked] = usePending<number>();
+  const [hiding, setHiding] = useState(false);
+  const playing = s.order.includes(me);
+  const mine = Object.hasOwn(r.votes, me) ? r.votes[me] : (picked ?? undefined);
+  const voted = Object.keys(r.votes).length;
+  return (
+    <>
+      <Question q={questionOf(s).q} />
+      <p className="bluff-lead">{hiding ? 'ふせたい言葉はどれ？' : '本当の答えはどれ？'}</p>
+      <ul className="bluff-options">
+        {r.options.map((o, i) => {
+          const own = isMine(o, me);
+          return (
+            <li key={i}>
+              <button
+                className={`bluff-option${mine === i ? ' selected' : ''}${o.hidden ? ' hidden-lie' : ''}`}
+                disabled={!playing || own || mine !== undefined || hiding}
+                aria-pressed={mine === i}
+                onClick={() => {
+                  setPicked(i);
+                  send({ type: 'vote', round: s.round, option: i });
+                }}
+              >
+                {o.hidden ? 'ふせられた答え' : o.text}
+                {own && <span className="tag">あなたの嘘</span>}
+              </button>
+              {hiding && !o.hidden && <HideButton onHide={() => send({ type: 'hide', round: s.round, option: i })} />}
+            </li>
+          );
+        })}
+      </ul>
+      <p className="notice" role="status">
+        {!playing || mine !== undefined ? 'みんなを待っています' : '選べるのは1回だけ'}（{voted}/{s.order.length}人）
+      </p>
+      {playing && <HideToggle on={hiding} onToggle={() => setHiding(!hiding)} />}
+    </>
+  );
+}
+
+// 嫌な言葉をふせる操作。ふだんは小さな文字だけにして、選ぶ操作のじゃまをしない
+function HideToggle({ on, onToggle }: { on: boolean; onToggle: () => void }) {
+  return (
+    <button className="link bluff-hide-toggle" aria-pressed={on} onClick={onToggle}>
+      {on ? 'ふせるのをやめる' : '嫌な言葉をふせる'}
+    </button>
+  );
+}
+const HideButton = ({ onHide }: { onHide: () => void }) => (
+  <ConfirmButton className="btn small bluff-hide" label="ふせる" confirmLabel="本当に？" onConfirm={onHide} />
+);
+
+const headline = (total: number, fooled: number, spotted: number): string => {
+  if (fooled === total) return '全員だまされた！';
+  if (fooled > 0) return `${total}人中${fooled}人が\nだまされた！`;
+  if (spotted === total) return '全員、見ぬいた！';
+  if (spotted > 0) return `${spotted}人が見ぬいた！`;
+  return 'だれも\n選べなかった！';
+};
+
+// 嘘を書いた人の見せ方。用意した嘘・おまかせは、人の名前を「書いた人」として出さない
+const authorOf = (o: Option, players: GamePlayer[]): string => {
+  if (o.by.length > 0) return `書いたのは ${names(players, o.by)}`;
+  return o.auto.length > 0 ? `ゲームの嘘（${names(players, o.auto)}がおまかせ）` : 'ゲームの嘘';
+};
+
+// ③ 答え合わせ。騙した嘘 → 本当の答え → 残り、の順に少しずつ出す（CSS の遅れ）。
+// 先に嘘の作者を見せるのは、「お前か！」で笑ってから本当の答えに驚いてもらうため
+function Reveal({ state: s, me, players, send }: Props) {
+  const r = roundOf(s);
+  const q = questionOf(s);
+  const [hiding, setHiding] = useState(false);
+  const playing = s.order.includes(me);
+  const rows = r.options.map((o, i) => ({ o, i, voters: votersOf(s, r, i) }));
+  const lies = rows.filter((x) => !x.o.truth).sort((a, b) => b.voters.length - a.voters.length);
+  const fooling = lies.filter((x) => x.voters.length > 0);
+  const missed = lies.filter((x) => x.voters.length === 0);
+  const truth = rows.find((x) => x.o.truth);
+  const spotted = truth?.voters ?? [];
+  const fooledCount = fooling.reduce((n, x) => n + x.voters.length, 0);
+  const my = playerRound(s, r, me);
+  const pressed = s.next.includes(me);
+  const last = s.round >= s.rounds;
+
+  const lieText = (o: Option) => (o.hidden ? 'ふせられた嘘' : `「${o.text}」`);
+  const hide = (o: Option, i: number) => hiding && !o.hidden && <HideButton onHide={() => send({ type: 'hide', round: s.round, option: i })} />;
+
+  return (
+    <>
+      <div className="quiz-reveal" aria-live="polite">
+        <Question q={q.q} small />
+        <p className={`quiz-headline${fooledCount > 0 ? ' trapped' : ''}`}>{headline(s.order.length, fooledCount, spotted.length)}</p>
+        {fooling.length > 0 && (
+          <ul className="bluff-lies">
+            {fooling.map(({ o, i, voters }) => (
+              <li key={i}>
+                <p className="bluff-lie-text">
+                  {lieText(o)}
+                  {hide(o, i)}
+                </p>
+                <p className="bluff-lie-by">{authorOf(o, players)}</p>
+                <p className="bluff-lie-voters">
+                  だまされた人：{names(players, voters)}
+                </p>
+              </li>
+            ))}
+          </ul>
+        )}
+        <div className="quiz-answer bluff-truth">
+          <span className="quiz-answer-badge">本当の答え</span>
+          <p className="quiz-answer-text">{q.answer}</p>
+          <p className="quiz-why">{q.note}</p>
+          <p className="bluff-source">出典：{q.source}</p>
+        </div>
+        <div className="bluff-after">
+          <p>
+            <b>見ぬいた人</b>
+            {spotted.length > 0 ? names(players, spotted) : 'なし'}
+          </p>
+          {missed.length > 0 && (
+            <div>
+              <b>だれもだまされなかった嘘</b>
+              <ul>
+                {missed.map(({ o, i }) => (
+                  <li key={i}>
+                    <span>
+                      {lieText(o)}
+                      <span className="muted">{o.by.length > 0 ? names(players, o.by) : 'ゲームの嘘'}</span>
+                    </span>
+                    {hide(o, i)}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+        </div>
+      </div>
+      {playing && (
+        <>
+          <p className="notice">
+            あなた：<b className="mono">+{my.points}点</b>
+            {my.points > 0 && (
+              <span className="bluff-breakdown">
+                {[my.spotted && `見ぬいた ${TRUTH_POINTS}点`, my.fooled > 0 && `${my.fooled}人だました ${my.fooled * FOOL_POINTS}点`].filter(Boolean).join('・')}
+              </span>
+            )}
+          </p>
+          <button className="btn primary block" disabled={pressed} onClick={() => send({ type: 'next', round: s.round })}>
+            {pressed ? 'みんなを待っています' : last ? '結果を見る' : '次の問題へ'}（{s.next.length}/{s.order.length}人）
+          </button>
+          {lies.some((x) => !x.o.hidden) && <HideToggle on={hiding} onToggle={() => setHiding(!hiding)} />}
+        </>
+      )}
+    </>
+  );
+}
+
+// 結果。点数より、何回だましたか・見ぬいたかを大きく出す（D-16・D-101）
+function Result({ state: s, me, players }: Props) {
+  // 同じ人数を騙した嘘が並んでも、画面が長くならないように 3 つまで
+  const best = bestLies(s).slice(0, 3);
+  return (
+    <div className="stack">
+      {best.length > 0 && (
+        <section className="quiz-award hardest">
+          <p className="quiz-award-title">今日いちばんの嘘</p>
+          {best.map((l) => (
+            <div key={`${l.round}:${l.text}`} className="bluff-best">
+              <p className="quiz-award-main">「{l.text}」</p>
+              <p className="quiz-award-note">
+                {names(players, l.by)}の嘘に、{l.count}人だまされた！
+              </p>
+              <Question q={questionOf(s, l.round).q} fill={l.text} small />
+              <p className="quiz-award-note">本当は「{questionOf(s, l.round).answer}」</p>
+            </div>
+          ))}
+        </section>
+      )}
+      <Panel title="最終結果">
+        <ol className="ranking">
+          {ranking(s).map((r) => {
+            const first = r.rank === 1 && r.points > 0;
+            return (
+              <li key={r.id} className={[first ? 'first' : '', r.id === me ? 'me' : ''].filter(Boolean).join(' ')}>
+                <span className="quiz-rank-name">
+                  {first ? '🏆 ' : `${r.rank}位 `}
+                  {nameOf(players, r.id)}
+                  {r.id === me && <span className="muted">（あなた）</span>}
+                </span>
+                <span className="mono quiz-rank-score">
+                  {r.fooled}人だました
+                  <span className="muted">
+                    {r.spotted}回見ぬいた・{r.points}点
+                  </span>
+                </span>
+              </li>
+            );
+          })}
+        </ol>
+        <p className="hint">
+          本当の答えを見ぬいたら{TRUTH_POINTS}点、だました人1人につき{FOOL_POINTS}点。
+        </p>
+      </Panel>
+    </div>
+  );
+}
+
+const SCENES = {
+  write: { View: Write, label: '残り', urgentAt: 10 },
+  vote: { View: Vote, label: '残り', urgentAt: 5 },
+  reveal: { View: Reveal, label: '次まで', urgentAt: 0 },
+} as const;
+
+export default function BluffView(props: Props) {
+  const { state: s, me, now } = props;
+  const top = useStageTop(`${s.phase}${s.round}`);
+
+  if (s.phase === 'over') {
+    return (
+      <div className="quiz-stage" ref={top}>
+        <Result {...props} />
+      </div>
+    );
+  }
+
+  if (s.phase === 'ready') {
+    return (
+      <Panel>
+        <div className="quiz-ready">
+          <p className="quiz-ready-main">
+            うそで、
+            <br />
+            友だちをだまそう。
+          </p>
+          <p className="lead-sm">変だけど本当の話の空欄に、もっともらしい嘘を書こう</p>
+          <Countdown until={s.until} now={now} label="1問目まで" urgentAt={0} />
+        </div>
+      </Panel>
+    );
+  }
+
+  const { View, label, urgentAt } = SCENES[s.phase];
+  return (
+    <div className="stack quiz-stage" ref={top}>
+      <Panel title={`第${s.round}問 / ${s.rounds}`} aside={<Countdown until={s.until} now={now} label={s.phase === 'reveal' && s.round >= s.rounds ? '結果まで' : label} urgentAt={urgentAt} />}>
+        <View key={`${s.phase}${s.round}`} {...props} />
+      </Panel>
+      {!s.order.includes(me) && <Spectating />}
+    </div>
+  );
+}

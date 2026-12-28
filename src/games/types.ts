@@ -21,7 +21,7 @@ export type GameViewProps<S, A> = {
 export type GameCategory = 'quick' | 'long';
 
 export const CATEGORY_INFO: Record<GameCategory, { label: string; description: string }> = {
-  quick: { label: 'サクッと', description: '1〜5分。待ち時間やちょっとした休憩に' },
+  quick: { label: 'サクッと', description: '1〜10分。待ち時間やちょっとした休憩に' },
   long: { label: 'じっくり', description: '20分〜。腰を据えて何戦も遊べる' },
 };
 
