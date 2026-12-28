@@ -1,4 +1,4 @@
-// 3 週目の X 用の画像を作る（文字のカード 4 枚＋反射神経バトルの本物の画面 1 枚。どれも 1600×900）
+// 3 週目の X 用の画像を作る（文字のカード 4 枚＋反射神経バトルとクイズ大会の本物の画面 3 枚。どれも 1600×900）
 // 使い方：npm run build → npx vite preview --port 4796 → FONT_DIR=<フォルダ> node marketing/sns/recording/week-03/make.mjs
 // FONT_DIR には dela.ttf（marketing/sns/video/fonts/ のもの）と noto-500/700/900.ttf（Google Fonts の Noto Sans JP）を置く
 import { readFileSync } from 'node:fs';
@@ -74,4 +74,25 @@ await g.waitForTimeout(500);
 const res = await snap();
 const phone = (img, cap) => `<div style="width:226px"><div style="font-size:25px;text-align:center;margin-bottom:8px;white-space:nowrap">${cap}</div><div class="card" style="overflow:hidden;height:340px"><img src="data:image/png;base64,${img}" style="width:100%;display:block"></div></div>`;
 await shot('x-3-3-reaction', page(`<div style="display:flex;justify-content:space-between;margin-top:-12px">${phone(red, '赤は、待つ')}${phone(foul, '押しちゃった')}${phone(res, 'その結果')}</div><p style="font-size:18px;font-weight:700;margin-top:12px">※プレイは自動操作による再現です</p>`, false));
+
+// クイズ大会：おためし部屋（CPU 相手）に、台本の topic=問題番号で特定の 1 問を先頭に出す（src/lib/recording.ts）。
+// 答え合わせの前（answer 段階）で撮る。こちらは押さないので、正解は画面に出ない
+const quizShot = async (name, topic, title, sub) => {
+  const qc = await newCtx(b, { viewport: { width: 390, height: 700 } });
+  await qc.route(/fonts\.(googleapis|gstatic)\.com/, (r) => r.fulfill({ contentType: 'text/css', body: FONTS }));
+  const qp = await qc.newPage();
+  await qp.goto(`${ORIGIN}/${q('ユウキ', `seed=5&topic=${topic}`)}#/trial/quiz`);
+  await qp.getByRole('button', { name: 'はじめる' }).click();
+  await qp.locator('.quiz-option').first().waitFor({ timeout: 20000 });
+  await qp.waitForTimeout(600);
+  if ((await qp.locator('.quiz-answer, .quiz-reveal').count()) > 0) throw new Error('答えが出ている');
+  const img = (await qp.screenshot()).toString('base64');
+  await qc.close();
+  await shot(name, page(`<div style="display:flex;align-items:center;gap:40px;margin-top:-4px">
+    <div style="flex:1"><h1 style="font-size:40px">${title}</h1><p style="font-size:28px;margin-top:22px;line-height:1.5">${sub}</p></div>
+    <div style="width:226px"><div class="card" style="overflow:hidden;height:370px"><img src="data:image/png;base64,${img}" style="width:100%;display:block"></div></div></div>
+    <p style="font-size:18px;font-weight:700;position:absolute;left:36px;bottom:20px">※プレイは自動操作による再現です</p>`, false));
+};
+await quizShot('x-3-2-quiz-omisoka', 'Y-18', '大みそかと元日、<br>先に来るのは？', 'SUKIMAの「クイズ大会」の1問<br>答えはリプ欄に');
+await quizShot('x-3-4-quiz-gacha', 'Y-24', '1%のガチャを<br>100回まわすと？', 'SUKIMAの「クイズ大会」の1問<br>答えはリプ欄に');
 await b.close();
