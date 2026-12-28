@@ -78,6 +78,17 @@ describe('D-45 / J-26：ひと言（oneLiner）', () => {
   });
 });
 
+describe('Issue #70：どんなゲームかの短い説明（summary）', () => {
+  it('すべてのゲームに空でない・改行なし・20 文字以内の説明がある', () => {
+    for (const def of GAME_LIST) {
+      expect(def.summary.trim().length, def.id).toBeGreaterThan(0);
+      expect(def.summary, def.id).not.toMatch(/[\r\n]/);
+      // 360px のスマホの一覧で 1 行に収まる長さ
+      expect(def.summary.length, def.id).toBeLessThanOrEqual(20);
+    }
+  });
+});
+
 describe('D-50：指スマを外した後に古い端末・保存データから yubisuma が届く', () => {
   it('一覧・登録にない', () => {
     expect(GAME_LIST.some((g) => g.id === 'yubisuma')).toBe(false);

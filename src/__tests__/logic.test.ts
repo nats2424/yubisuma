@@ -245,6 +245,7 @@ describe('ホストの保護（AC-04・20・21）', () => {
     name: 'boom',
     emoji: '',
     tagline: '',
+    summary: '',
     oneLiner: '',
     rules: [],
     minPlayers: 1,

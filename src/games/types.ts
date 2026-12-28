@@ -48,6 +48,10 @@ export interface GameDef<S = any, A = any> {
   name: string;
   emoji: string;
   tagline: string;
+  // 初めて見た人に「どんなゲームか」を伝える短い説明。トップのゲーム一覧に出す（Issue #70）。
+  // tagline は気を引くキャッチコピー、oneLiner は始める直前の「やること」で、どちらも何のゲームかの説明ではない。
+  // 360px のスマホで 1 行に収めるため 20 文字以内にする
+  summary: string;
   // ロビーで大きく見せる 1 行の「やること」（J-26）。rules（くわしいルール）は折りたたみ側に回す。
   // 文章を読まずに数秒で遊び始められるよう、操作か目的だけを短く書く
   oneLiner: string;
