@@ -253,11 +253,15 @@ function Gather({ s, playing, players, send, now }: Pick<GameViewProps<MatchStat
           ? 'そろうかな…？'
           : n === 0
             ? 'だれも書かなかった…'
-            : !playing || n === 1
-              ? 'こうげきを待っています'
-              : target
-                ? `「${labelOf(target)}」と同じ意味のカードは？`
-                : '同じ意味なら、2枚押すとまとまる'}
+            : n === 1 && s.groups[0].ids.length > 1
+              ? silent.length === 0
+                ? '全員そろった！'
+                : '書いた人は全員そろった！'
+              : !playing || n === 1
+                ? 'こうげきを待っています'
+                : target
+                  ? `「${labelOf(target)}」と同じ意味のカードは？`
+                  : '同じ意味なら、2枚押すとまとまる'}
       </p>
       <ul className={`match-cards${open ? '' : ' opening'}`}>
         {cards.map(({ g, big, at }) => {
@@ -392,7 +396,8 @@ function Result({ s, players }: { s: MatchState; players: GamePlayer[] }) {
               {words.length > 0 ? (
                 <>
                   {words.map((w) => (
-                    <span key={w} className="match-word">
+                    // 12 文字の答えでも 1 行に収まるよう、長いほど小さくする（かっこの 2 文字分を足す）
+                    <span key={w} className="match-word" style={{ '--len': [...w].length + 2 } as CSSProperties}>
                       『{w}』
                     </span>
                   ))}

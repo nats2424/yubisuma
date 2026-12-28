@@ -3069,7 +3069,7 @@ button.match-card-main {
   width: 100%;
   display: flex;
   justify-content: center;
-  padding: 46px 0 34px;
+  padding: 46px 0 56px;
   border: var(--stroke) solid var(--line);
   border-radius: 14px;
   background-color: var(--stage-bg);
@@ -3100,12 +3100,13 @@ button.match-card-main {
 .match-damage {
   position: absolute;
   right: 0;
-  bottom: 2px;
+  bottom: 6px;
   left: 0;
   margin: 0;
   text-align: center;
   font-family: var(--font-pop);
-  font-size: calc(54px + 34px * var(--power));
+  white-space: nowrap;
+  font-size: calc(54px + 22px * var(--power));
   line-height: 1;
   color: #fff;
   -webkit-text-stroke: 9px var(--ink);
@@ -3268,7 +3269,7 @@ button.match-card-main {
 .match-word {
   max-width: 100%;
   overflow-wrap: anywhere;
-  font-size: 1.35em;
+  font-size: min(1.35em, calc(min(78vw, 560px) / var(--len)));
   color: #fff;
   -webkit-text-stroke: 7px var(--ink);
   paint-order: stroke fill;
