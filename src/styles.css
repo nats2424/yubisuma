@@ -2656,6 +2656,761 @@ input:focus {
   font-weight: 700;
 }
 
+/* 一致ゲーム */
+/* キーボードが出たスマホ（360×640 の上半分ほど）に、HP・お題・入力欄・送信がまとめて入るよう、縦の余白を詰める */
+.match-stage {
+  scroll-margin-top: 78px;
+}
+
+.match-panel {
+  padding: 12px 14px 14px;
+  gap: 10px;
+}
+
+.match-hp {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.match-hp-label {
+  font-family: var(--font-pop);
+  font-size: 14px;
+  line-height: 1;
+}
+
+.match-hp-track {
+  flex: 1;
+  height: 18px;
+  overflow: hidden;
+  border: var(--stroke) solid var(--line);
+  border-radius: 999px;
+  background: var(--surface-2);
+}
+
+.match-hp-fill {
+  display: block;
+  height: 100%;
+  background: var(--accent);
+  transition: width 0.7s cubic-bezier(0.2, 0.9, 0.3, 1);
+}
+
+.match-hp-num {
+  min-width: 66px;
+  text-align: right;
+  font-size: 18px;
+  line-height: 1;
+}
+
+.match-hp-num small {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.match-boss {
+  display: block;
+  flex: none;
+  width: 92px;
+  height: auto;
+  overflow: visible;
+}
+
+.match-says {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+/* 吹き出しは紙なので、両テーマとも白地に墨 */
+.match-bubble {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  min-height: 84px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 8px 10px;
+  border: var(--stroke) solid var(--ink);
+  border-radius: 16px;
+  background: var(--paper);
+  color: var(--ink);
+}
+
+.match-bubble::before {
+  content: '';
+  position: absolute;
+  left: -9.5px;
+  top: 50%;
+  width: 14px;
+  height: 14px;
+  border: solid var(--ink);
+  border-width: 0 0 var(--stroke) var(--stroke);
+  background: var(--paper);
+  transform: translateY(-50%) rotate(45deg);
+}
+
+.match-q {
+  margin: 0;
+  text-align: center;
+  font-size: clamp(16px, 4.8vw, 24px);
+  font-weight: 900;
+  line-height: 1.4;
+  word-break: auto-phrase;
+  text-wrap: balance;
+}
+
+.match-form {
+  display: flex;
+  gap: 8px;
+}
+
+.match-form input {
+  flex: 1;
+  min-width: 0;
+  font-weight: 900;
+}
+
+.match-form .btn {
+  flex: none;
+  min-width: 84px;
+  padding: 0 14px;
+}
+
+.match-status {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 10px;
+  min-height: 42px;
+  margin: 0;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.45;
+}
+
+.match-written b {
+  overflow-wrap: anywhere;
+}
+
+.match-written small {
+  display: block;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.match-count {
+  flex: none;
+  color: var(--muted);
+}
+
+.match-count b {
+  margin-right: 2px;
+  font-size: 18px;
+  color: var(--text);
+}
+
+/* カード */
+.match-guide {
+  margin: 0;
+  text-align: center;
+  font-size: 15px;
+  font-weight: 900;
+  overflow-wrap: anywhere;
+}
+
+.match-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 270px), 1fr));
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.match-card {
+  position: relative;
+  display: flex;
+  min-width: 0;
+  border: var(--stroke) solid var(--line);
+  border-radius: 14px;
+  background: var(--surface);
+  color: var(--text);
+}
+
+.match-card.pair {
+  background: var(--teal);
+  color: var(--ink);
+  box-shadow: var(--shadow-sm);
+}
+
+.match-card.big {
+  grid-column: 1 / -1;
+  background: var(--yellow);
+  box-shadow: var(--shadow);
+}
+
+/* 選んだカードは、持ち上げて点線の輪を付ける（「選択中」の文字でも分かる） */
+.match-card.on {
+  outline: 3px dashed var(--accent-text);
+  outline-offset: 2px;
+  transform: translate(-2px, -2px);
+}
+
+.match-card-main {
+  flex: 1;
+  min-width: 0;
+  min-height: 52px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 1px;
+  padding: 5px 12px;
+  border: 0;
+  border-radius: 12px;
+  background: none;
+  text-align: left;
+  line-height: 1.4;
+}
+
+button.match-card-main {
+  cursor: pointer;
+}
+
+.match-card-top {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.match-card-label {
+  min-width: 0;
+  font-size: 17px;
+  font-weight: 900;
+  overflow-wrap: anywhere;
+}
+
+.match-card-count {
+  flex: none;
+  font-size: 12px;
+  font-weight: 900;
+}
+
+.match-card.pair .match-card-count {
+  font-size: 16px;
+}
+
+.match-card.big .match-card-main {
+  padding-top: 10px;
+  padding-bottom: 10px;
+}
+
+.match-card.big .match-card-label {
+  font-family: var(--font-pop);
+  font-weight: 400;
+  font-size: clamp(24px, 7.6vw, 36px);
+  line-height: 1.25;
+}
+
+.match-card.big .match-card-count {
+  font-size: 22px;
+}
+
+.match-names {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 10px;
+  min-width: 0;
+  max-width: 100%;
+  font-size: 13px;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.match-names .pn {
+  gap: 4px;
+}
+
+.match-names .cpu-tag {
+  font-size: 10px;
+  line-height: 16px;
+  padding: 0 4px 0 5px;
+}
+
+.match-raw {
+  font-weight: 900;
+}
+
+.match-card-on {
+  align-self: flex-start;
+  padding: 0 8px;
+  border-radius: 999px;
+  background: var(--ink);
+  color: var(--paper);
+  font-size: 12px;
+  font-weight: 900;
+}
+
+.match-card-tools {
+  flex: none;
+  display: flex;
+  align-items: stretch;
+}
+
+.match-tool {
+  min-width: 48px;
+  min-height: 44px;
+  padding: 0 6px;
+  border: 0;
+  border-left: 2px dashed currentColor;
+  background: none;
+  color: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.match-tool.armed {
+  font-weight: 900;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* 開くまでは裏向きの面をかぶせる。動きを減らす設定では animation が消え、最初から開いた形になる */
+.match-cards.opening .match-card::after {
+  content: '？';
+  position: absolute;
+  inset: calc(var(--stroke) * -1);
+  display: grid;
+  place-items: center;
+  border: var(--stroke) solid var(--line);
+  border-radius: 14px;
+  background: var(--surface-2);
+  color: var(--muted);
+  font-family: var(--font-pop);
+  font-size: 22px;
+  opacity: 0;
+  animation: match-open 0.12s linear var(--at) both;
+}
+
+.match-cards.opening .match-card {
+  animation: match-pop 0.22s ease-out var(--at) backwards;
+}
+
+.match-cards.opening .match-card.big {
+  animation: match-don 0.45s cubic-bezier(0.2, 1.4, 0.4, 1) var(--at) backwards;
+}
+
+@keyframes match-open {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes match-pop {
+  50% {
+    scale: 1.04;
+  }
+}
+
+@keyframes match-don {
+  20% {
+    scale: 1.14;
+    rotate: -2deg;
+  }
+  60% {
+    scale: 0.97;
+  }
+}
+
+.match-silent {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 6px;
+}
+
+/* カードが多くて下にはみ出しても、こうげきだけはいつでも押せるように画面の下端に残す */
+.match-attack {
+  position: sticky;
+  bottom: 10px;
+  z-index: 2;
+}
+
+.match-attack .btn {
+  min-height: 58px;
+  font-family: var(--font-pop);
+  font-weight: 400;
+  font-size: 22px;
+}
+
+/* 下のカードが透けると読みにくいので、薄くせずに塗りつぶす */
+.match-attack .btn:disabled {
+  opacity: 1;
+  background: var(--surface-2);
+  color: var(--muted);
+}
+
+/* 攻撃 */
+.match-hit {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+}
+
+.match-arena {
+  position: relative;
+  width: 100%;
+  display: flex;
+  justify-content: center;
+  padding: 46px 0 34px;
+  border: var(--stroke) solid var(--line);
+  border-radius: 14px;
+  background-color: var(--stage-bg);
+  background-image: radial-gradient(var(--stage-dot) 25%, transparent 26%);
+  background-size: 14px 14px;
+  overflow: hidden;
+}
+
+.match-arena .match-boss {
+  width: min(56%, 230px);
+}
+
+.match-cry {
+  position: absolute;
+  top: 8px;
+  left: 50%;
+  translate: -50% 0;
+  margin: 0;
+  padding: 2px 14px;
+  border: 2px solid var(--ink);
+  border-radius: 999px;
+  background: var(--paper);
+  color: var(--ink);
+  font-weight: 900;
+  white-space: nowrap;
+}
+
+.match-damage {
+  position: absolute;
+  right: 0;
+  bottom: 2px;
+  left: 0;
+  margin: 0;
+  text-align: center;
+  font-family: var(--font-pop);
+  font-size: calc(54px + 34px * var(--power));
+  line-height: 1;
+  color: #fff;
+  -webkit-text-stroke: 9px var(--ink);
+  paint-order: stroke fill;
+  text-shadow: 4px 4px 0 var(--ink);
+  rotate: -4deg;
+  animation: match-slam 0.28s cubic-bezier(0.2, 1.6, 0.4, 1);
+}
+
+.match-damage small {
+  margin-left: 6px;
+  font-size: 20px;
+  -webkit-text-stroke-width: 6px;
+}
+
+.match-hit.hurt .match-boss,
+.match-hit.ouch .match-boss {
+  animation: match-shake 0.45s linear;
+}
+
+.match-hit.laugh .match-boss {
+  animation: match-laugh 0.32s ease-in-out 6;
+}
+
+.match-hit.down .match-boss {
+  animation: match-fall 0.7s cubic-bezier(0.5, 0, 0.7, 1);
+}
+
+@keyframes match-slam {
+  from {
+    opacity: 0;
+    scale: 2;
+  }
+}
+
+@keyframes match-shake {
+  15%,
+  55% {
+    translate: calc(-6px - 16px * var(--power)) 0;
+  }
+  35%,
+  75% {
+    translate: calc(6px + 16px * var(--power)) 0;
+  }
+}
+
+@keyframes match-laugh {
+  50% {
+    translate: 0 -8px;
+    scale: 1.03 0.97;
+  }
+}
+
+@keyframes match-fall {
+  from {
+    translate: 0 -46px;
+    rotate: 24deg;
+  }
+  70% {
+    translate: 0 0;
+    rotate: 0deg;
+  }
+  82% {
+    translate: 0 -8px;
+  }
+}
+
+.match-shots {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.match-shots > li {
+  max-width: 100%;
+  padding: 4px 14px;
+  border: var(--stroke) solid var(--line);
+  border-radius: 12px;
+  background: var(--yellow);
+  color: var(--ink);
+  box-shadow: var(--shadow-sm);
+  font-size: 20px;
+  font-weight: 900;
+  overflow-wrap: anywhere;
+  /* 0.7 秒（View.tsx の IMPACT_MS）でボスに届き、そのあと元の場所に戻る */
+  animation: match-fly 1.1s ease-in calc(0.05s * var(--i)) backwards;
+}
+
+.match-shots b {
+  margin-left: 6px;
+  color: #8f2410;
+}
+
+@keyframes match-fly {
+  0% {
+    translate: 0 0;
+  }
+  20% {
+    translate: 0 14px;
+  }
+  62% {
+    translate: 0 -170px;
+    scale: 0.7;
+  }
+  100% {
+    translate: 0 0;
+  }
+}
+
+.match-singles {
+  margin: 0;
+  text-align: center;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+
+/* 結果。ポスターは両テーマとも同じ色（そのまま画像として送れるように） */
+.match-poster {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding: 20px 12px 16px;
+  border: var(--stroke) solid var(--line);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  background-color: var(--yellow);
+  background-image: radial-gradient(rgb(0 0 0 / 0.1) 25%, transparent 26%);
+  background-size: 14px 14px;
+  color: var(--ink);
+  text-align: center;
+}
+
+.match-poster.fled {
+  background-color: var(--teal);
+}
+
+.match-poster .match-boss {
+  width: min(52%, 240px);
+}
+
+.match-poster-main {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: center;
+  max-width: 100%;
+  font-family: var(--font-pop);
+  font-weight: 400;
+  font-size: clamp(22px, 7vw, 38px);
+  line-height: 1.25;
+}
+
+.match-word {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  font-size: 1.35em;
+  color: #fff;
+  -webkit-text-stroke: 7px var(--ink);
+  paint-order: stroke fill;
+  text-shadow: 3px 3px 0 var(--ink);
+}
+
+.match-poster-line {
+  flex: 1 0 100%;
+  font-size: 1.2em;
+}
+
+.match-left b {
+  font-size: 1.7em;
+  font-weight: 400;
+  color: #fff;
+  -webkit-text-stroke: 7px var(--ink);
+  paint-order: stroke fill;
+}
+
+.match-poster-sub {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+  word-break: auto-phrase;
+  text-wrap: balance;
+}
+
+.match-partner {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  max-width: 100%;
+  margin: 2px 0 0;
+  padding: 6px 18px 8px;
+  border: 2px solid var(--ink);
+  border-radius: 14px;
+  background: var(--paper);
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.4;
+}
+
+.match-partner .match-names {
+  justify-content: center;
+  font-size: 19px;
+  font-weight: 900;
+}
+
+.match-partner small {
+  font-size: 13px;
+}
+
+.match-log {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.match-log > li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 2px 10px;
+  padding: 8px 10px;
+  border-radius: 12px;
+  background: var(--surface-2);
+}
+
+.match-log p {
+  margin: 0;
+}
+
+.match-log-q {
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.45;
+  word-break: auto-phrase;
+}
+
+.match-log-q .mono {
+  margin-right: 6px;
+}
+
+.match-log-a {
+  grid-row: 2;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 10px;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+
+.match-log-a > span {
+  min-width: 0;
+}
+
+.match-log-a .pair {
+  font-size: 16px;
+  font-weight: 900;
+  color: var(--text);
+}
+
+.match-log-d {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  font-size: 22px;
+  line-height: 1.1;
+}
+
+.match-log-d small {
+  font-size: 10px;
+  font-weight: 700;
+}
+
+@media (min-width: 600px) {
+  .match-panel {
+    padding: 18px 20px 20px;
+    gap: 14px;
+  }
+
+  .match-says .match-boss {
+    width: 150px;
+  }
+
+  .match-says {
+    gap: 22px;
+  }
+
+  .match-bubble {
+    min-height: 120px;
+  }
+}
+
 /* ---------- 大富豪 ---------- */
 /* カードは紙なので両テーマとも白地。墨線と小さな影でステッカーの世界観にそろえる */
 .card {

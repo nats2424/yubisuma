@@ -48,6 +48,18 @@ const ICONS: Record<string, ReactNode> = {
       <circle cx="24" cy="29" r="1.9" fill={INK} />
     </>
   ),
+  // 一致ゲーム：ボスの顔（角と半目）。中身は src/games/match/Boss.tsx と同じ「鬼」
+  match: (
+    <>
+      <Disc fill="#3fbf6f" />
+      <path {...ln} d="M13 20 Q8 15 11 8 Q15 12 20 14 M35 20 Q40 15 37 8 Q33 12 28 14" fill="#ffd23f" />
+      <path {...ln} d="M12 34 C10 21 14 13 24 13 C34 13 38 21 36 34 Q36 38 31 38 H17 Q12 38 12 34 Z" fill="#fff" />
+      <path {...ln} strokeWidth="3" d="M15.5 20 L22 23 M32.5 20 L26 23" fill="none" />
+      <circle cx="19.5" cy="26" r="1.9" fill={INK} />
+      <circle cx="28.5" cy="26" r="1.9" fill={INK} />
+      <path {...ln} d="M18 32 Q25 35 30 30" fill="none" />
+    </>
+  ),
   daifugo: (
     <>
       <Disc fill="#4a74f5" />
