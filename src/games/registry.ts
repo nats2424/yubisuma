@@ -178,7 +178,7 @@ export const GAME_LIST: GameDef[] = [
       '困る言葉が出たら「ふせる」で隠せます。',
     ],
     minPlayers: 2,
-    maxPlayers: 10,
+    maxPlayers: match.MAX_PLAYERS,
     minutes: '約3〜5分',
     pace: () => `最大${match.ROUNDS}問・1問${match.WRITE_MS / 1000}秒`,
     category: 'quick',
