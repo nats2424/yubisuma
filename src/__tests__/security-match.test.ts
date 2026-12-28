@@ -1,6 +1,6 @@
 // Security（Issue #64）：一致ゲーム（初めての自由入力のゲーム）を、悪意のある参加者 1 人が攻める。
 // 形の検証・round 違い・`__proto__` の答え・seen の形は match.test.ts / match-room.test.ts にあるので、ここでは繰り返さない。
-// 要修正は票 ID 付きの it.skip。許容リスクは「今の挙動の記録」としてテストに残す（docs/dev/05-security-report.md §9）。
+// 要修正は票 ID 付きの it.skip（SEC-07・SEC-08 は対応済みで it に戻した）。許容リスクは「今の挙動の記録」としてテストに残す（docs/dev/05-security-report.md §9）。
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import {
   ANSWER_MAX,
@@ -54,8 +54,8 @@ describe('答えの文字列', () => {
     expect(s.groups.map((g) => g.label)).toEqual([wide]);
   });
 
-  // 直し方：\p{Default_Ignorable_Code_Point}（U+200D・U+FE0F を除く）と U+2800 を cleanAnswer で除く
-  it.skip('SEC-08：空に見える答え・見た目が同じで別扱いになる答えを通さない', () => {
+  // 対応：\p{Default_Ignorable_Code_Point}（U+200D・U+FE0F を除く）と U+2800 を cleanAnswer で除く
+  it('SEC-08：空に見える答え・見た目が同じで別扱いになる答えを通さない', () => {
     for (const c of ['ㅤ', 'ﾠ', 'ᅟ', 'ᅠ', '⠀']) expect(cleanAnswer(c)).toBeNull();
     for (const c of ['ㅤ', '͏', '\u{E0100}']) expect(cleanAnswer('大根' + c)).toBe('大根');
   });
@@ -193,8 +193,8 @@ describe('部屋（疑似ネットワークに攻撃者を入れる）', () => {
     expect(topics.every((t) => TOPICS.some((x) => x.id === t.id && x.q === t.q))).toBe(true);
   });
 
-  // 直し方：match の reduce の先頭で order が 10 人を超える状態を無視する（今は人数の 2 乗の時間がかかる）
-  it.skip('SEC-07：参加者の並びを水増しした偽の状態 1 通で、ホストに重い計算をさせられない', () => {
+  // 対応：match の reduce の先頭で order が 10 人を超える状態を無視する
+  it('SEC-07：参加者の並びを水増しした偽の状態 1 通で、ホストに重い計算をさせられない', () => {
     const { room, start, forgeGame } = attacked();
     start();
     forgeGame({ ...gameOf(room.peers.a), order: Array.from({ length: 50 }, () => 'a'), answers: { a: 'い' }, until: 0 });
