@@ -1,5 +1,8 @@
 import type { GameCategory, GameDef } from './types';
 import { speedUpRuleText, TUNING } from './micro/tuning';
+import * as bluff from './bluff/logic';
+import { LIE_MAX } from './bluff/questions';
+import BluffView from './bluff/View';
 import * as daifugo from './daifugo/logic';
 import DaifugoView from './daifugo/View';
 import * as majority from './majority/logic';
@@ -162,6 +165,42 @@ export const GAME_LIST: GameDef[] = [
     schedule: quiz.schedule,
     isOver: quiz.isOver,
     View: QuizView,
+  },
+  {
+    id: 'bluff',
+    name: 'ブラフゲーム',
+    emoji: '🤥',
+    tagline: 'みんなが書いた嘘の中から、本当の答えを見つけ出せ',
+    oneLiner: 'うその答えを書いて、友だちをだまそう',
+    rules: [
+      `変だけど本当の話が、一か所だけ空欄で出ます。${bluff.WRITE_MS / 1000}秒以内に、もっともらしい嘘を${LIE_MAX}文字までで書きます。`,
+      '思いつかなければ「おまかせ」で、ゲームが用意した嘘を借りられます（だましても点は入りません）。',
+      'みんなの嘘と本当の答えが混ざって並びます。本当だと思うものを1つ選びます。自分の嘘は選べません。',
+      `本当の答えを選べたら${bluff.TRUTH_POINTS}点。自分の嘘にだまされた人1人につき${bluff.FOOL_POINTS}点。だまされても点は減りません。`,
+      '嫌な言葉があったら、だれでも「ふせる」で全員の画面から消せます。答え合わせでは、書いた人の名前が出ます。',
+    ],
+    minPlayers: bluff.MIN_PLAYERS,
+    maxPlayers: bluff.MAX_PLAYERS,
+    minutes: '約4〜9分',
+    pace: (o) => `${o.rounds}問・4人以上がおすすめ`,
+    category: 'quick',
+    options: [
+      {
+        key: 'rounds',
+        label: '問題数',
+        choices: [
+          { value: 3, label: '3問' },
+          { value: 5, label: '5問' },
+          { value: 7, label: '7問' },
+        ],
+        default: bluff.ROUNDS,
+      },
+    ],
+    init: bluff.init,
+    reduce: bluff.reduce,
+    schedule: bluff.schedule,
+    isOver: bluff.isOver,
+    View: BluffView,
   },
   {
     id: 'daifugo',

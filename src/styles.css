@@ -2656,6 +2656,268 @@ input:focus {
   font-weight: 700;
 }
 
+/* ブラフゲーム（見出し・本当の答え・賞は、クイズ大会の .quiz-* を使う） */
+.bluff-q {
+  margin: 0;
+  text-align: center;
+  font-size: clamp(17px, 5.2vw, 23px);
+  font-weight: 900;
+  line-height: 1.6;
+  /* 対応しているブラウザでは文節で折り返す */
+  word-break: auto-phrase;
+  overflow-wrap: anywhere;
+}
+
+.bluff-q.small {
+  font-size: 15px;
+}
+
+.bluff-slot {
+  white-space: nowrap;
+}
+
+/* 空欄。書いた言葉がそのまま入って見える */
+.bluff-blank {
+  display: inline-block;
+  max-width: 100%;
+  white-space: normal;
+  min-width: 3.5em;
+  margin: 0 3px;
+  padding: 0 8px;
+  border: 2px dashed var(--text);
+  border-radius: 8px;
+  background: var(--surface-2);
+  line-height: 1.4;
+}
+
+.bluff-blank.filled {
+  border-style: solid;
+  border-color: var(--line);
+  background: var(--yellow);
+  color: var(--ink);
+}
+
+.bluff-form {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.bluff-label {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.bluff-label .over,
+.bluff-error {
+  color: var(--bad);
+}
+
+.bluff-error {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.bluff-auto {
+  flex-direction: column;
+  gap: 0;
+  min-height: 54px;
+  line-height: 1.35;
+}
+
+.bluff-auto small {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--muted);
+}
+
+.bluff-lead {
+  margin: 0;
+  text-align: center;
+  font-weight: 900;
+}
+
+.bluff-options {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.bluff-options > li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.bluff-option {
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 48px;
+  padding: 6px 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 2px 8px;
+  border: var(--stroke) solid var(--line);
+  border-radius: 14px;
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: var(--shadow-sm);
+  font-size: 18px;
+  font-weight: 900;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+
+.bluff-option:active:not(:disabled) {
+  transform: translate(2px, 2px);
+  box-shadow: none;
+}
+
+.bluff-option:disabled {
+  cursor: default;
+}
+
+.bluff-option.selected {
+  background: var(--yellow);
+  color: var(--ink);
+}
+
+.bluff-option.hidden-lie {
+  border-style: dashed;
+  color: var(--muted);
+  font-size: 15px;
+}
+
+.bluff-hide {
+  flex: none;
+}
+
+.bluff-hide-toggle {
+  align-self: center;
+  margin: 0 auto;
+  color: var(--muted);
+}
+
+/* 騙した嘘。見出しのあとに出し、本当の答えはそのあと */
+.bluff-lies {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  animation: quiz-fade 0.3s ease-out 0.8s both;
+}
+
+.bluff-lies > li {
+  padding: 8px 12px;
+  border: var(--stroke) solid var(--line);
+  border-radius: 14px;
+  background: var(--surface-2);
+}
+
+.bluff-lies p {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.bluff-lie-text {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 18px;
+  font-weight: 900;
+}
+
+.bluff-lie-by {
+  font-weight: 900;
+  color: var(--accent-text);
+}
+
+.bluff-lie-voters {
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.quiz-answer.bluff-truth {
+  animation-delay: 2.4s;
+}
+
+.bluff-source {
+  margin: 6px 0 0;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.bluff-after {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-size: 14px;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+  animation: quiz-fade 0.3s ease-out 3.2s both;
+}
+
+.bluff-after p {
+  margin: 0;
+}
+
+.bluff-after b {
+  display: block;
+  font-size: 13px;
+  color: var(--accent-text);
+}
+
+.bluff-after ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.bluff-after li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.bluff-after li .muted {
+  margin-left: 6px;
+}
+
+.bluff-breakdown {
+  display: block;
+  font-size: 13px;
+}
+
+.bluff-best + .bluff-best {
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 2px dashed var(--line);
+}
+
+/* 賞の面はピンクで固定なので、文字も墨で固定する（ダークで薄くならないように） */
+.quiz-award .bluff-hide-toggle {
+  display: block;
+  color: var(--ink);
+}
+
+.bluff-best .bluff-q {
+  margin: 6px 0;
+}
+
 /* ---------- 大富豪 ---------- */
 /* カードは紙なので両テーマとも白地。墨線と小さな影でステッカーの世界観にそろえる */
 .card {

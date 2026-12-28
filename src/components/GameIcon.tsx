@@ -48,6 +48,17 @@ const ICONS: Record<string, ReactNode> = {
       <circle cx="24" cy="29" r="1.9" fill={INK} />
     </>
   ),
+  // ブラフゲーム：嘘をつくと鼻が伸びる顔
+  bluff: (
+    <>
+      <Disc fill="#5cc47c" />
+      <circle {...ln} cx="21" cy="25" r="13" fill="#fff" />
+      <circle cx="15.5" cy="21" r="1.9" fill={INK} />
+      <circle cx="24.5" cy="20" r="1.9" fill={INK} />
+      <path {...ln} d="M15 31.5 Q20 35 25.5 32" fill="none" />
+      <path {...ln} d="M20 24 L41.5 19.5 Q44 21.5 42 24 L21 28 Q18 26.5 20 24 Z" fill="#fff" />
+    </>
+  ),
   daifugo: (
     <>
       <Disc fill="#4a74f5" />

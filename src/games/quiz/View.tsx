@@ -1,6 +1,6 @@
 import { Fragment, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { PlayerName } from '../../components/cpu';
-import { Countdown, Panel, Spectating } from '../../components/ui';
+import { Countdown, Panel, Spectating, useStageTop } from '../../components/ui';
 import type { GamePlayer, GameViewProps } from '../types';
 import Figure from './Figure';
 import { ANSWER_MS, answersOf, highlights, ranking, roundSummary, type QuizAction, type QuizState } from './logic';
@@ -164,15 +164,7 @@ export default function QuizView({ state: s, me, players, send, now }: GameViewP
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [s.phase, s.round]);
 
-  // 問題や答え合わせが替わったとき、パネルが画面からはみ出していたら上端をそろえる。
-  // 前の「次の問題へ」を押すために下へ動かした位置のままだと、15 秒しかない問題文の頭が隠れるため
-  const top = useRef<HTMLDivElement>(null);
-  useLayoutEffect(() => {
-    const el = top.current;
-    if (!el) return;
-    const { top: y, bottom } = el.getBoundingClientRect();
-    if (y < parseFloat(getComputedStyle(el).scrollMarginTop) || bottom > window.innerHeight) el.scrollIntoView();
-  }, [s.phase, s.round]);
+  const top = useStageTop(`${s.phase}${s.round}`);
 
   if (s.phase === 'over') {
     return (
