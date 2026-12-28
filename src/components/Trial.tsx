@@ -14,7 +14,7 @@ import { CpuAvatar, CpuContext, cpuInfo, CpuTag, HumanAvatar, PlayerName } from 
 import ErrorBoundary, { reloadPage } from './ErrorBoundary';
 import GameIcon from './GameIcon';
 import { Brand } from './Layout';
-import { Panel } from './ui';
+import { Panel, RuleList } from './ui';
 
 // 文言（案。PdM と詰める）
 const NOTE_REAL_ROOM = '本物の部屋なら、URL を送るだけで友達が入れます';
@@ -299,15 +299,5 @@ function TrialBroken() {
         </button>
       </div>
     </Panel>
-  );
-}
-
-function RuleList({ rules }: { rules: string[] }) {
-  return (
-    <ol className="rules">
-      {rules.map((r) => (
-        <li key={r}>{r}</li>
-      ))}
-    </ol>
   );
 }

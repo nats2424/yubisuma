@@ -5,12 +5,15 @@ import { isRecordingMode, recordingConfig } from '../lib/recording';
 import { isOnlineMode } from '../lib/transport';
 import HomeComic from './HomeComic';
 import HomeGames from './HomeGames';
+import HomeGamesTabs from './HomeGamesTabs';
 import HomeSheet, { type Sheet } from './HomeSheet';
 import { Brand, DemoBanner } from './Layout';
 
 // トップ（Issue #70）。「何のゲームがあるか」を最初に見せ、すぐ下に「部屋を作る」を置く。
 // 名前やコードは押したあとにシートで聞き、最初の画面には入力欄を出さない
 export default function Home() {
+  // 見比べ用（Issue #70）：?home=b のときだけ、一覧を案 2（時間のタブ＋場面の絵）にする。PO が選んだあと、選ばれなかった方を消す
+  const [Games] = useState(() => (new URLSearchParams(location.search).get('home') === 'b' ? HomeGamesTabs : HomeGames));
   // 録画モードでは URL の name を優先する（タブごとに別の名前で撮るため。保存した名前はタブ間で共有される）
   const recordingName = recordingConfig()?.name ?? null;
   const [name, setName] = useState(() => recordingName ?? getSavedName());
@@ -55,21 +58,25 @@ export default function Home() {
           <p>友達と遊ぶミニゲーム集。無料・登録不要</p>
         </section>
 
-        <HomeGames onPick={(game, e) => open({ kind: 'game', game }, e)} />
+        <Games onPick={(game, e) => open({ kind: 'game', game }, e)} />
 
-        {/* 読み上げ名に「部屋を作る」を含むボタンは、最初の画面ではこの 1 つだけにする（録画スクリプトが名前で探すため） */}
-        <section className="home-act" aria-label="はじめる">
+        {/* スマホでは一覧が長く、ボタンが最初の画面からこぼれる。本来の位置に来るまで画面の下に貼り付ける（styles.css の .home-go）。
+            貼り付く範囲は親の中だけなので、副ボタンと同じ箱に入れず main の直下に置く。
+            読み上げ名に「部屋を作る」を含むボタンは、最初の画面ではこの 1 つだけにする（録画スクリプトが名前で探すため） */}
+        <div className="home-go">
           <button className="btn primary home-create" onClick={create}>
             部屋を作る
             <span aria-hidden>→</span>
           </button>
+        </div>
+        <div className="home-sub">
           <button className="btn" aria-haspopup="dialog" onClick={(e) => open({ kind: 'join' }, e)}>
             コードで入る
           </button>
           <button className="btn" aria-haspopup="dialog" onClick={(e) => open({ kind: 'solo' }, e)}>
             ひとりで試す
           </button>
-        </section>
+        </div>
 
         <HomeComic />
       </main>

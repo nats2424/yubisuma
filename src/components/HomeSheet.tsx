@@ -11,6 +11,7 @@ import { CpuAvatar } from './cpu';
 import GameIcon from './GameIcon';
 import { GameFacts } from './HomeGames';
 import { goTrial } from './Trial';
+import { RuleList } from './ui';
 
 // トップで押したものごとの中身。名前は「押したあと」に聞く（最初の画面に入力欄があると、登録が要るように見えるため）
 export type Sheet = { kind: 'create' } | { kind: 'game'; game: GameDef } | { kind: 'join' } | { kind: 'solo' };
@@ -151,7 +152,13 @@ function GameSheet({ game: g, ...props }: { game: GameDef } & NameProps) {
           <GameFacts game={g} />
         </div>
       </div>
-      <p>{g.tagline}</p>
+      <p>{g.summary}</p>
+      {/* もっと知りたい人だけが開く。閉じておくのは、360×640 で「このゲームで部屋を作る」まで見せるため。
+          rules_open は部屋の中の数字として見ているので、ここでは送らない */}
+      <details className="rules-more">
+        <summary>くわしいルール</summary>
+        <RuleList rules={g.rules} />
+      </details>
       {pace && <p className="hint">{pace}</p>}
       <CreateForm {...props} game={g} label="このゲームで部屋を作る" />
       {/* ここでゲームは決まっているので、着いた先ですぐ始める（AC-T1：入口 → ゲームを選ぶ の 2 タップ） */}

@@ -40,6 +40,17 @@ export function Panel({ title, aside, className, children }: { title?: ReactNode
   );
 }
 
+// くわしいルール（トップのシート・部屋・おためし部屋で同じ見た目にする）
+export function RuleList({ rules }: { rules: string[] }) {
+  return (
+    <ol className="rules">
+      {rules.map((r) => (
+        <li key={r}>{r}</li>
+      ))}
+    </ol>
+  );
+}
+
 export function Spectating() {
   return <p className="notice">観戦中です。次のゲームから参加できます。</p>;
 }
