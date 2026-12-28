@@ -2662,6 +2662,14 @@ input:focus {
   scroll-margin-top: 78px;
 }
 
+/* 入力欄に触れたとき、ゲーム名の行を送ってお題を上端に寄せられるだけの高さを残す
+   （ページが短いとスクロールできず、キーボードの上にお題と送信が入りきらない） */
+@media (pointer: coarse) {
+  .match-stage.writing {
+    min-height: calc(100dvh - 78px);
+  }
+}
+
 .match-panel {
   padding: 12px 14px 14px;
   gap: 10px;
@@ -2939,12 +2947,22 @@ button.match-card-main {
   padding: 0 4px 0 5px;
 }
 
+/* 黄・青緑・白の面は両テーマ共通なので、CPU の札も墨に固定する */
+.match-card.pair .cpu-tag,
+.match-partner .cpu-tag {
+  background: var(--ink);
+  color: var(--paper);
+}
+
 .match-raw {
   font-weight: 900;
 }
 
+/* 枠に貼り付ける。中に入れると高さが変わり、次に押すカードが指の下で動いてしまう */
 .match-card-on {
-  align-self: flex-start;
+  position: absolute;
+  top: -12px;
+  left: 10px;
   padding: 0 8px;
   border-radius: 999px;
   background: var(--ink);
