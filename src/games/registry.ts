@@ -4,6 +4,8 @@ import * as daifugo from './daifugo/logic';
 import DaifugoView from './daifugo/View';
 import * as majority from './majority/logic';
 import MajorityView from './majority/View';
+import * as match from './match/logic';
+import MatchView from './match/View';
 import * as quiz from './quiz/logic';
 import QuizView from './quiz/View';
 import * as reaction from './reaction/logic';
@@ -162,6 +164,30 @@ export const GAME_LIST: GameDef[] = [
     schedule: quiz.schedule,
     isOver: quiz.isOver,
     View: QuizView,
+  },
+  {
+    id: 'match',
+    name: '一致ゲーム',
+    emoji: '👾',
+    tagline: 'ボスのお題に、同じ答えをそろえて大ダメージ',
+    oneLiner: '相談なしで答えをそろえて、ボスを倒そう',
+    rules: [
+      `ボスのお題に、全員が${match.ANSWER_MAX}文字以内で答えます。相談はなし。同じ答えの人が多いほど大ダメージ。`,
+      `${match.ROUNDS}問以内にボスのHPを0にすれば、みんなの勝ち。`,
+      '同じ意味のカードは、2枚続けて押すとまとまります。まとめたら「こうげき！」。',
+      '困る言葉が出たら「ふせる」で隠せます。',
+    ],
+    minPlayers: 2,
+    maxPlayers: 10,
+    minutes: '約3〜5分',
+    pace: () => `最大${match.ROUNDS}問・1問${match.WRITE_MS / 1000}秒`,
+    category: 'quick',
+    init: match.init,
+    reduce: match.reduce,
+    schedule: match.schedule,
+    isOver: match.isOver,
+    seenOf: match.seenOf,
+    View: MatchView,
   },
   {
     id: 'daifugo',

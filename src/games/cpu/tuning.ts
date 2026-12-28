@@ -3,6 +3,7 @@
 // 公開後の trial_over.rank の分布を見て直す。値を変えたら `npm test`（validateCpuTuning・シミュレーション）で確かめる。
 // 「大きくすると CPU が強い / 弱い」を各値の横に書いている。
 import { MICRO_IDS } from '../micro/core';
+import { WRITE_MS } from '../match/logic';
 import { ANSWER_MS } from '../quiz/logic';
 import { GO_TIMEOUT_MS, MIN_HUMAN_MS } from '../reaction/logic';
 
@@ -36,6 +37,10 @@ export type CpuTuning = {
     correctRate: Record<CpuTier, number>; // 正解する確率。大きくすると強い。残りは、もう 1 つのまちがい
     answerMs: Record<CpuTier, [number, number]>; // 問題が出てから答えるまでの時間の範囲
     nextMs: number; // 答え合わせで「次へ」を押すまでの時間
+  };
+  // 一致ゲームは協力なので強さがない。何を書くかはお題の分布（match/topics.ts）のくじ引きで決め、ここは時間だけ
+  match: {
+    answerMs: Record<CpuTier, [number, number]>; // お題が出てから書き終えるまでの時間の範囲
   };
   // 腕前に合わせる（PO 判断 D-77。推奨の「採る」で仮置き）
   adapt: {
@@ -92,6 +97,9 @@ export const CPU_TUNING: CpuTuning = {
     correctRate: { fast: 0.3, normal: 0.55, slow: 0.4 },
     answerMs: { fast: [2500, 5000], normal: [4000, 7500], slow: [6000, 10000] },
     nextMs: 800,
+  },
+  match: {
+    answerMs: { fast: [3000, 6000], normal: [5000, 9000], slow: [7000, 13000] },
   },
   adapt: {
     enabled: true,
@@ -166,6 +174,10 @@ export function validateCpuTuning(t: CpuTuning): string[] {
     if (!isRange(q.answerMs[tier], 0, ANSWER_MS - 1000)) errors.push(`quiz.answerMs.${tier} は 0〜${ANSWER_MS - 1000} の小さい順の 2 つにしてください`);
   }
   if (!(Number.isFinite(q.nextMs) && q.nextMs >= 0 && q.nextMs <= 3000)) errors.push(`quiz.nextMs は 0〜3000 にしてください（今は ${q.nextMs}）`);
+
+  for (const tier of CPU_TIERS) {
+    if (!isRange(t.match.answerMs[tier], 0, WRITE_MS - 1000)) errors.push(`match.answerMs.${tier} は 0〜${WRITE_MS - 1000} の小さい順の 2 つにしてください`);
+  }
 
   const a = t.adapt;
   if (!Number.isInteger(a.fromRound) || a.fromRound < 2) errors.push(`adapt.fromRound は 2 以上の整数にしてください（今は ${a.fromRound}）`);
