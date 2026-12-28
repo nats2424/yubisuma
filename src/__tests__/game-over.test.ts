@@ -14,6 +14,7 @@ const PHASES: Record<string, { over: string; ongoing: string[] }> = {
   reaction: { over: 'over', ongoing: ['ready', 'wait', 'go', 'result'] },
   rush: { over: 'over', ongoing: ['play', 'result'] },
   quiz: { over: 'over', ongoing: ['ready', 'answer', 'reveal'] },
+  match: { over: 'over', ongoing: ['write', 'gather', 'hit'] },
   daifugo: { over: 'over', ongoing: ['exchange', 'play', 'roundEnd'] },
 };
 

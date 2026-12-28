@@ -67,6 +67,9 @@ export interface GameDef<S = any, A = any> {
   schedule?: (state: S) => Scheduled<A>;
   // ゲームが終わった（最終結果を出す）状態か。純粋関数。ラウンド途中の結果表示は false
   isOver?: (state: S) => boolean;
+  // この部屋で画面に出したお題の番号（古い順。前の回までの分も含む）。ロビーに戻っても忘れないゲームだけが持つ（ADR-15）。
+  // 部屋が覚えておき、次の init の prev に { seen: [...] } の形で渡す
+  seenOf?: (state: S) => string[];
   View: ComponentType<GameViewProps<S, A>>;
 }
 
