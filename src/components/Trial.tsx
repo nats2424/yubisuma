@@ -22,7 +22,10 @@ const NOTE_REAL_ROOM = '本物の部屋なら、URL を送るだけで友達が�
 const NOTE_ADAPT = 'CPU はあなたの腕前に合わせて強さが変わります';
 // クイズだけは腕前に合わせない。CPU の答えはくじ引きなので、「3人がひっかかった」を問題の難しさと受け取られないように書く
 const NOTE_QUIZ = 'CPU の答えは、決めた割合のくじ引きです。問題の難しさの目安にはなりません';
-const cpuNote = (id: TrialGameId) => (id === 'quiz' ? NOTE_QUIZ : NOTE_ADAPT);
+// ブラフゲームも同じ理由。CPU がだまされたことを「嘘がうまかった」と受け取られないように書く
+const NOTE_BLUFF = 'CPU はゲームが用意した嘘を書き、答えはくじ引きで選びます。あなたの嘘の出来は読んでいません';
+const NOTES: Partial<Record<TrialGameId, string>> = { quiz: NOTE_QUIZ, bluff: NOTE_BLUFF };
+const cpuNote = (id: TrialGameId) => NOTES[id] ?? NOTE_ADAPT;
 const TRAIT: Record<CpuTier, { short: string; long: string }> = {
   fast: { short: '速い', long: '速い・あわてがち' },
   normal: { short: 'ふつう', long: 'ふつう・正確' },
@@ -101,7 +104,7 @@ function TrialPick() {
               );
             })}
           </div>
-          <p className="hint trial-adapt">{NOTE_ADAPT}（クイズ大会をのぞく）</p>
+          <p className="hint trial-adapt">反射神経とラッシュでは、{NOTE_ADAPT}</p>
           <p className="trial-note">{NOTE_REAL_ROOM}</p>
         </div>
       </main>

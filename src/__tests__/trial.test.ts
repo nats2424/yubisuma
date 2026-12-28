@@ -88,23 +88,25 @@ describe('部屋の組み立て', () => {
     expect(orders.size).toBeGreaterThan(1);
   });
 
-  it('isTrialGame：反射神経・ラッシュ・クイズだけ（継承プロパティの名前も拾わない）', () => {
+  it('isTrialGame：反射神経・ラッシュ・クイズ・ブラフだけ（継承プロパティの名前も拾わない）', () => {
     expect(isTrialGame('reaction')).toBe(true);
     expect(isTrialGame('rush')).toBe(true);
     expect(isTrialGame('quiz')).toBe(true);
+    expect(isTrialGame('bluff')).toBe(true);
     for (const id of ['wordwolf', 'majority', 'daifugo', 'wolf', '__proto__', 'constructor', '']) expect(isTrialGame(id)).toBe(false);
   });
 
-  it('登録：反射神経・クイズは本物と同じ定義、ラッシュは reduce だけを包んだもの（ルール文・View・schedule・init は同じ）', () => {
+  it('登録：反射神経・クイズ・ブラフは本物と同じ定義、ラッシュは reduce だけを包んだもの（ルール文・View・schedule・init は同じ）', () => {
     const reg = trialRegistry(ME);
     expect(reg.reaction).toBe(GAMES.reaction);
     expect(reg.quiz).toBe(GAMES.quiz);
+    expect(reg.bluff).toBe(GAMES.bluff);
     expect(reg.rush).not.toBe(GAMES.rush);
     for (const k of ['id', 'name', 'rules', 'View', 'schedule', 'init', 'isOver', 'options', 'minPlayers', 'maxPlayers'] as const) {
       expect(reg.rush[k]).toBe(GAMES.rush[k]);
     }
     expect(reg.rush.reduce).not.toBe(GAMES.rush.reduce);
-    expect(Object.keys(reg).sort()).toEqual(['quiz', 'reaction', 'rush']);
+    expect(Object.keys(reg).sort()).toEqual(['bluff', 'quiz', 'reaction', 'rush']);
   });
 });
 
@@ -192,6 +194,7 @@ describe('TrialRoom の通し', () => {
   });
 
   it('runTrialGame（シミュレーションの駆動）でも全部のゲームが終わる', () => {
+    expect(runTrialGame(new SimClock(), 'bluff', HUMANS.normal).rank).not.toBeNull();
     expect(runTrialGame(new SimClock(), 'quiz', HUMANS.normal).rank).not.toBeNull();
     expect(runTrialGame(new SimClock(), 'reaction', HUMANS.normal).rank).not.toBeNull();
     expect(runTrialGame(new SimClock(), 'rush', HUMANS.normal).rank).not.toBeNull();
@@ -325,7 +328,7 @@ describe('人間の操作と時計', () => {
   });
 
   it('dispose() 後はタイマーが 1 つも残らない（ゲーム中に閉じても）', () => {
-    for (const id of ['reaction', 'rush', 'quiz'] as const) {
+    for (const id of ['reaction', 'rush', 'quiz', 'bluff'] as const) {
       const clock = new TestClock();
       const room = make(id, clock);
       room.start();
@@ -377,7 +380,7 @@ const FORBIDDEN = /(?:^|\/)(?:transport|engine|useRoom|useRoomMetrics|roomMetric
 describe('AC-T9：通信しない（静的）', () => {
   it('おためしのソースを読み込めている', () => {
     const paths = trialSources.map(([p]) => p);
-    for (const p of ['../room/trialRoom.ts', '../room/useTrial.ts', '../games/cpu/index.ts', '../games/cpu/reaction.ts', '../games/cpu/rush.ts', '../games/cpu/quiz.ts', '../games/cpu/tuning.ts']) {
+    for (const p of ['../room/trialRoom.ts', '../room/useTrial.ts', '../games/cpu/index.ts', '../games/cpu/reaction.ts', '../games/cpu/rush.ts', '../games/cpu/quiz.ts', '../games/cpu/bluff.ts', '../games/cpu/tuning.ts']) {
       expect(paths).toContain(p);
     }
   });
@@ -424,8 +427,8 @@ describe('AC-T9：通信しない（実行）', () => {
     for (const k of Object.keys(saved)) g[k] = saved[k];
   });
 
-  it('TrialRoom で反射神経とラッシュを 1 回ずつ最後まで遊んでも、WebSocket・BroadcastChannel・fetch を 1 回も使わない', () => {
-    for (const id of ['reaction', 'rush'] as const) {
+  it('TrialRoom で反射神経・ラッシュ・ブラフを 1 回ずつ最後まで遊んでも、WebSocket・BroadcastChannel・fetch を 1 回も使わない', () => {
+    for (const id of ['reaction', 'rush', 'bluff'] as const) {
       const r = runTrialGame(new SimClock(), id, HUMANS.normal);
       expect(r.rank).not.toBeNull();
     }

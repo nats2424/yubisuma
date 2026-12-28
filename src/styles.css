@@ -4156,6 +4156,21 @@ button.card {
 .trial .quiz-reveal .pn {
   gap: 4px;
 }
+.trial .bluff-best .pn {
+  gap: 4px;
+}
+/* 文の途中に名前が入るので、前後の文字と高さをそろえる */
+.trial .bluff-lie-by .quiz-names,
+.trial .bluff-best .quiz-names {
+  vertical-align: baseline;
+}
+.trial .bluff-best .quiz-names {
+  margin-right: 4px;
+}
+/* 名前が未保存だと名前自体が「あなた」なので重ねない。自分の行は点線の輪で分かる */
+.trial .bluff-you {
+  display: none;
+}
 .trial .quiz-reveal .cpu-tag {
   font-size: 10px;
   line-height: 16px;

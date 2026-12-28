@@ -2,12 +2,14 @@
 // 決まった腕前の人間を、CPU と同じく「局面ごとに 1 回判断する」関数で表し、TrialRoom.dispatch から人間として操作する（View と同じ入口）。
 // 乱数は random()（テストで setRandomSource によりシードを固定する）。数字は仮定
 // ファイル名が *.test.ts ではないので、vitest のテストとしては実行されない。
+import { isMine, roundOf, type BluffState } from '../../games/bluff/logic';
 import { cpuKey } from '../../games/cpu';
 import { random } from '../../games/random';
 import type { QuizState } from '../../games/quiz/logic';
 import type { ReactionState } from '../../games/reaction/logic';
 import type { RushState } from '../../games/rush/logic';
 import type { CpuTuning } from '../../games/cpu/tuning';
+import { pick } from '../../games/types';
 import type { Clock } from '../../lib/clock';
 import { TrialRoom, trialRank, type TrialGameId } from '../../room/trialRoom';
 
@@ -31,7 +33,7 @@ export const HUMANS: Record<'fast' | 'normal' | 'slow', HumanModel> = {
 };
 
 // 人間役の 1 回の判断（局面に入った瞬間に 1 回）
-const decideHuman = (gameId: TrialGameId, state: unknown, model: HumanModel, now: number): { at: number; action: unknown } | null => {
+const decideHuman = (gameId: TrialGameId, state: unknown, model: HumanModel, now: number, me: string): { at: number; action: unknown } | null => {
   if (gameId === 'reaction') {
     const s = state as ReactionState;
     const m = model.reaction;
@@ -48,6 +50,15 @@ const decideHuman = (gameId: TrialGameId, state: unknown, model: HumanModel, now
     if (s.phase === 'reveal') return { at: now + 4000, action: { type: 'next', round: s.round } };
     const q = s.questions[s.round - 1];
     return { at: now + 5000, action: { type: 'answer', round: s.round, choice: random() < 0.5 ? q.answer : q.trap, ms: 5000 } };
+  }
+  if (gameId === 'bluff') {
+    // 人間役は、10 回に 4 回だけ本当の答えを見ぬく（4 つから当てずっぽうなら 2.5 回）
+    const s = state as BluffState;
+    if (s.phase === 'reveal') return { at: now + 6000, action: { type: 'next', round: s.round } };
+    if (s.phase === 'write') return { at: now + 20_000, action: { type: 'lie', round: s.round, text: 'ゆでたまご' } };
+    const open = roundOf(s).options.flatMap((o, i) => (isMine(o, me) ? [] : [{ i, truth: o.truth }]));
+    const truth = random() < 0.4;
+    return { at: now + 8000, action: { type: 'vote', round: s.round, option: pick(open.filter((o) => o.truth === truth)).i } };
   }
   const s = state as RushState;
   const success = random() < model.rush.successAt(s.stage);
@@ -70,7 +81,7 @@ export const attachHuman = (room: TrialRoom, clock: Clock, me: string, gameId: T
     cancel?.();
     cancel = null;
     if (!g || key === null) return;
-    const plan = decideHuman(gameId, g.state, model, clock.now());
+    const plan = decideHuman(gameId, g.state, model, clock.now(), me);
     if (!plan) return;
     cancel = clock.setTimeout(() => {
       cancel = null;

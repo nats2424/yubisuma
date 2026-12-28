@@ -2,6 +2,7 @@
 // 強さ・確率・時間はすべて仮定の初期値。AC-T6 のシミュレーション（src/__tests__/trial-sim.test.ts）と
 // 公開後の trial_over.rank の分布を見て直す。値を変えたら `npm test`（validateCpuTuning・シミュレーション）で確かめる。
 // 「大きくすると CPU が強い / 弱い」を各値の横に書いている。
+import { VOTE_MS, WRITE_MS } from '../bluff/logic';
 import { MICRO_IDS } from '../micro/core';
 import { ANSWER_MS } from '../quiz/logic';
 import { GO_TIMEOUT_MS, MIN_HUMAN_MS } from '../reaction/logic';
@@ -35,6 +36,13 @@ export type CpuTuning = {
     trapRate: Record<CpuTier, number>; // ひっかけの答えを選ぶ確率。大きくすると弱い
     correctRate: Record<CpuTier, number>; // 正解する確率。大きくすると強い。残りは、もう 1 つのまちがい
     answerMs: Record<CpuTier, [number, number]>; // 問題が出てから答えるまでの時間の範囲
+    nextMs: number; // 答え合わせで「次へ」を押すまでの時間
+  };
+  // ブラフゲームも腕前に合わせない。CPU は嘘の出来を読めないので、だまされるかどうかはくじ引き
+  bluff: {
+    truthRate: Record<CpuTier, number>; // 本当の答えを選ぶ確率。大きくすると強い（だまされにくい）
+    writeMs: Record<CpuTier, [number, number]>; // 問題が出てから嘘を書き終えるまでの時間の範囲
+    voteMs: Record<CpuTier, [number, number]>; // 答えが並んでから選ぶまでの時間の範囲
     nextMs: number; // 答え合わせで「次へ」を押すまでの時間
   };
   // 腕前に合わせる（PO 判断 D-77。推奨の「採る」で仮置き）
@@ -91,6 +99,13 @@ export const CPU_TUNING: CpuTuning = {
     trapRate: { fast: 0.6, normal: 0.35, slow: 0.45 },
     correctRate: { fast: 0.3, normal: 0.55, slow: 0.4 },
     answerMs: { fast: [2500, 5000], normal: [4000, 7500], slow: [6000, 10000] },
+    nextMs: 800,
+  },
+  // 値はすべて仮定。人より先に書き終えて、人間を待たせないようにしている
+  bluff: {
+    truthRate: { fast: 0.25, normal: 0.4, slow: 0.35 },
+    writeMs: { fast: [3000, 6000], normal: [5000, 9000], slow: [7000, 13000] },
+    voteMs: { fast: [2500, 5000], normal: [4000, 7500], slow: [6000, 10000] },
     nextMs: 800,
   },
   adapt: {
@@ -166,6 +181,14 @@ export function validateCpuTuning(t: CpuTuning): string[] {
     if (!isRange(q.answerMs[tier], 0, ANSWER_MS - 1000)) errors.push(`quiz.answerMs.${tier} は 0〜${ANSWER_MS - 1000} の小さい順の 2 つにしてください`);
   }
   if (!(Number.isFinite(q.nextMs) && q.nextMs >= 0 && q.nextMs <= 3000)) errors.push(`quiz.nextMs は 0〜3000 にしてください（今は ${q.nextMs}）`);
+
+  const b = t.bluff;
+  for (const tier of CPU_TIERS) {
+    prob(`bluff.truthRate.${tier}`, b.truthRate[tier]);
+    if (!isRange(b.writeMs[tier], 0, WRITE_MS - 1000)) errors.push(`bluff.writeMs.${tier} は 0〜${WRITE_MS - 1000} の小さい順の 2 つにしてください`);
+    if (!isRange(b.voteMs[tier], 0, VOTE_MS - 1000)) errors.push(`bluff.voteMs.${tier} は 0〜${VOTE_MS - 1000} の小さい順の 2 つにしてください`);
+  }
+  if (!(Number.isFinite(b.nextMs) && b.nextMs >= 0 && b.nextMs <= 3000)) errors.push(`bluff.nextMs は 0〜3000 にしてください（今は ${b.nextMs}）`);
 
   const a = t.adapt;
   if (!Number.isInteger(a.fromRound) || a.fromRound < 2) errors.push(`adapt.fromRound は 2 以上の整数にしてください（今は ${a.fromRound}）`);

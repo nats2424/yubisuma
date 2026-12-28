@@ -50,3 +50,11 @@ describe.each<TrialGameId>(['reaction', 'rush'])('AC-T6 強さ（%s）', (gameId
     if (gameId === 'rush') expect(d.stageOver25 <= RUNS * 0.01, show(d)).toBe(true);
   });
 });
+
+// ブラフゲームは腕前に合わせないので、人間役は 1 種類だけ（10 回に 4 回見ぬく。sim/trialHuman.ts）
+it('AC-T6 強さ（bluff）：1 位が 30〜50%、最下位が 30% 以下', () => {
+  const d = simulate('bluff', 'normal', 3703);
+  expect(d.unfinished, show(d)).toBe(0);
+  expect(d.first >= 0.3 && d.first <= 0.5, show(d)).toBe(true);
+  expect(d.last <= 0.3, show(d)).toBe(true);
+});

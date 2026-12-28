@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
-import { ConfirmButton, Countdown, nameOf, Panel, Spectating, useStageTop } from '../../components/ui';
+import { PlayerName, PlayerNames } from '../../components/cpu';
+import { ConfirmButton, Countdown, Panel, Spectating, useStageTop } from '../../components/ui';
 import type { GamePlayer, GameViewProps } from '../types';
 import {
   bestLies,
@@ -29,8 +30,6 @@ const PROBLEM_TEXT: Record<Exclude<LieProblem, 'empty'>, string> = {
   ng: 'その言葉は使えません。別の言葉にしてください',
   truth: '本当の答えに近すぎます。別の嘘にして',
 };
-
-const names = (players: GamePlayer[], ids: readonly string[]) => ids.map((id) => nameOf(players, id)).join('・');
 
 type Props = GameViewProps<BluffState, BluffAction>;
 
@@ -218,10 +217,23 @@ const headline = (total: number, fooled: number, spotted: number): string => {
 };
 
 // 嘘を書いた人の見せ方。用意した嘘・おまかせは、人の名前を「書いた人」として出さない
-const authorOf = (o: Option, players: GamePlayer[]): string => {
-  if (o.by.length > 0) return `書いたのは ${names(players, o.by)}`;
-  return o.auto.length > 0 ? `ゲームの嘘（${names(players, o.auto)}がおまかせ）` : 'ゲームの嘘';
-};
+function Author({ o, players }: { o: Option; players: GamePlayer[] }) {
+  if (o.by.length > 0) {
+    return (
+      <>
+        書いたのは <PlayerNames players={players} ids={o.by} />
+      </>
+    );
+  }
+  if (o.auto.length === 0) return <>ゲームの嘘</>;
+  return (
+    <>
+      ゲームの嘘（
+      <PlayerNames players={players} ids={o.auto} />
+      がおまかせ）
+    </>
+  );
+}
 
 // ③ 答え合わせ。騙した嘘 → 本当の答え → 残り、の順に少しずつ出す（CSS の遅れ）。
 // 先に嘘の作者を見せるのは、「お前か！」で笑ってから本当の答えに驚いてもらうため
@@ -257,9 +269,12 @@ function Reveal({ state: s, me, players, send }: Props) {
                   {lieText(o)}
                   {hide(o, i)}
                 </p>
-                <p className="bluff-lie-by">{authorOf(o, players)}</p>
+                <p className="bluff-lie-by">
+                  <Author o={o} players={players} />
+                </p>
                 <p className="bluff-lie-voters">
-                  だまされた人：{names(players, voters)}
+                  だまされた人：
+                  <PlayerNames players={players} ids={voters} />
                 </p>
               </li>
             ))}
@@ -274,7 +289,7 @@ function Reveal({ state: s, me, players, send }: Props) {
         <div className="bluff-after">
           <p>
             <b>見ぬいた人</b>
-            {spotted.length > 0 ? names(players, spotted) : 'なし'}
+            {spotted.length > 0 ? <PlayerNames players={players} ids={spotted} /> : 'なし'}
           </p>
           {missed.length > 0 && (
             <div>
@@ -284,7 +299,7 @@ function Reveal({ state: s, me, players, send }: Props) {
                   <li key={i}>
                     <span>
                       {lieText(o)}
-                      <span className="muted">{o.by.length > 0 ? names(players, o.by) : 'ゲームの嘘'}</span>
+                      <span className="muted">{o.by.length > 0 ? <PlayerNames players={players} ids={o.by} /> : 'ゲームの嘘'}</span>
                     </span>
                     {hide(o, i)}
                   </li>
@@ -328,7 +343,8 @@ function Result({ state: s, me, players, send }: Props) {
             <div key={`${l.round}:${l.option}`} className="bluff-best">
               <p className="quiz-award-main">「{l.text}」</p>
               <p className="quiz-award-note">
-                {names(players, l.by)}の嘘に、{l.count}人だまされた！
+                <PlayerNames players={players} ids={l.by} />
+                の嘘に、{l.count}人だまされた！
               </p>
               <Question q={questionOf(s, l.round).q} fill={l.text} small />
               <p className="quiz-award-note">本当は「{questionOf(s, l.round).answer}」</p>
@@ -346,8 +362,8 @@ function Result({ state: s, me, players, send }: Props) {
               <li key={r.id} className={[first ? 'first' : '', r.id === me ? 'me' : ''].filter(Boolean).join(' ')}>
                 <span className="quiz-rank-name">
                   {first ? '🏆 ' : `${r.rank}位 `}
-                  {nameOf(players, r.id)}
-                  {r.id === me && <span className="muted">（あなた）</span>}
+                  <PlayerName players={players} id={r.id} />
+                  {r.id === me && <span className="muted bluff-you">（あなた）</span>}
                 </span>
                 <span className="mono quiz-rank-score">
                   {r.fooled}人だました
