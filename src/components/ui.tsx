@@ -1,5 +1,19 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import type { GamePlayer } from '../games/types';
+
+// 場面（問題・答え合わせなど）が替わったとき、パネルが画面からはみ出していたら上端をそろえる。
+// 前の「次の問題へ」を押すために下へ動かした位置のままだと、時間の限られた問題文の頭が隠れるため。
+// 上に貼り付くヘッダーの分は、付ける要素の scroll-margin-top（.quiz-stage）で空ける
+export function useStageTop(scene: string) {
+  const top = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const el = top.current;
+    if (!el) return;
+    const { top: y, bottom } = el.getBoundingClientRect();
+    if (y < parseFloat(getComputedStyle(el).scrollMarginTop) || bottom > window.innerHeight) el.scrollIntoView();
+  }, [scene]);
+  return top;
+}
 
 // 一定間隔で再描画する（カウントダウン表示用）
 export function useTicker(intervalMs = 250) {

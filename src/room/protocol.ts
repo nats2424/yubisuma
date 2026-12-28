@@ -32,8 +32,9 @@ const isStr = (x: unknown, max = Infinity): x is string => typeof x === 'string'
 // 各ゲームは ID をオブジェクトのキーに使うので、Object.prototype にある名前（__proto__ / constructor / toString など）は
 // 拒否する（票の集計が消える・「提出済み」扱いになるなどを防ぐ。SEC-03）。文字種も英数字・_・- に絞る
 const ID_RE = /^[A-Za-z0-9_-]+$/;
+// 'system' は、ホストのタイマーがゲームを進めるときの名前。これを名乗られると、だれでもゲームを先へ進められる（SEC-09）
 const isId = (x: unknown): x is string =>
-  typeof x === 'string' && x.length >= 1 && x.length <= MAX_ID_LEN && ID_RE.test(x) && !(x in Object.prototype);
+  typeof x === 'string' && x.length >= 1 && x.length <= MAX_ID_LEN && ID_RE.test(x) && !(x in Object.prototype) && x !== 'system';
 const isNum = (x: unknown): x is number => typeof x === 'number' && Number.isFinite(x);
 const isPosInt = (x: unknown): x is number => typeof x === 'number' && Number.isSafeInteger(x) && x > 0;
 const isNonNegInt = (x: unknown): x is number => typeof x === 'number' && Number.isSafeInteger(x) && x >= 0;
