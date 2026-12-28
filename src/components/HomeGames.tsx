@@ -1,42 +1,30 @@
 import type { MouseEvent } from 'react';
 import { GAME_LIST } from '../games/registry';
+import { groupByTime } from '../games/timeBand';
 import type { GameDef } from '../games/types';
 import GameIcon from './GameIcon';
 
-// 場面の札。「いつ遊ぶか」で選べるようにする表示だけの分類なので、GameDef の型は変えずに画面側で持つ（GameIcon と同じ考え方）。
-// ここに書いた順に一覧へ並ぶ
-const SCENES = [
-  { key: 'wait', label: '待ち時間に', games: ['reaction', 'rush', 'quiz'] },
-  { key: 'talk', label: 'おしゃべり', games: ['wordwolf', 'majority'] },
-  { key: 'long', label: 'じっくり', games: ['daifugo'] },
-] as const;
-type Scene = (typeof SCENES)[number];
-type Entry = { game: GameDef; scene?: Scene };
+const BANDS = groupByTime(GAME_LIST);
 
-// 同じ場面が隣り合うように並べる。表に無いゲーム（あとから足したもの）は、札なしで最後に必ず出す（一覧から漏れないように）
-const ENTRIES: Entry[] = (() => {
-  const listed: Entry[] = SCENES.flatMap((scene) =>
-    scene.games.flatMap((id) => {
-      const game = GAME_LIST.find((g) => g.id === id);
-      return game ? [{ game, scene }] : [];
-    }),
+// 人数。数字だけを見て選べるように、文字の代わりに人の印を付ける（読み上げには言葉で伝える）
+function PlayersFact({ game: g }: { game: GameDef }) {
+  return (
+    <span className="fact">
+      <svg viewBox="0 0 16 16" aria-hidden focusable="false">
+        <circle cx="8" cy="4.6" r="3.4" fill="currentColor" />
+        <path d="M1.4 15C1.4 6.9 14.6 6.9 14.6 15Z" fill="currentColor" />
+      </svg>
+      <span className="vh">人数</span>
+      {g.minPlayers === g.maxPlayers ? g.minPlayers : `${g.minPlayers}〜${g.maxPlayers}`}人
+    </span>
   );
-  const done = new Set(listed.map((e) => e.game.id));
-  return [...listed, ...GAME_LIST.filter((g) => !done.has(g.id)).map((game) => ({ game }))];
-})();
+}
 
-// 人数と時間。数字だけを見て選べるように、文字の代わりに人と時計の印を付ける（読み上げには言葉で伝える）
+// 人数と、そのゲームの正確な時間（シートで使う。一覧では時間の帯があるので、行には人数だけを出す）
 export function GameFacts({ game: g }: { game: GameDef }) {
   return (
     <span className="facts">
-      <span className="fact">
-        <svg viewBox="0 0 16 16" aria-hidden focusable="false">
-          <circle cx="8" cy="4.6" r="3.4" fill="currentColor" />
-          <path d="M1.4 15C1.4 6.9 14.6 6.9 14.6 15Z" fill="currentColor" />
-        </svg>
-        <span className="vh">人数</span>
-        {g.minPlayers === g.maxPlayers ? g.minPlayers : `${g.minPlayers}〜${g.maxPlayers}`}人
-      </span>
+      <PlayersFact game={g} />
       <span className="fact">
         <svg viewBox="0 0 16 16" aria-hidden focusable="false">
           <circle cx="8" cy="8" r="6.6" fill="none" stroke="currentColor" strokeWidth="2.2" />
@@ -49,28 +37,31 @@ export function GameFacts({ game: g }: { game: GameDef }) {
   );
 }
 
+// 時刻表のような一覧。隙間時間に選ぶ人が最初に決めるのは「何分あるか」なので、時間ごとに 1 枚のカードにまとめる。
+// タブにしないのは、ほかの時間のゲームが隠れて「何があるか」が一目で分からなくなるため
 export default function HomeGames({ onPick }: { onPick: (game: GameDef, e: MouseEvent<HTMLButtonElement>) => void }) {
   return (
     <section className="home-games" aria-labelledby="home-games-title">
-      <header>
-        <h2 id="home-games-title">遊べるゲーム</h2>
-        <p>押すとそのゲームで遊べます</p>
-      </header>
-      <ul>
-        {ENTRIES.map(({ game: g, scene }) => (
-          <li key={g.id}>
-            <button className={`game-tile${scene ? ` scene-${scene.key}` : ''}`} aria-haspopup="dialog" onClick={(e) => onPick(g, e)}>
-              <span className="tile-art">
-                <GameIcon id={g.id} emoji={g.emoji} size={40} />
-              </span>
-              {scene && <span className="tile-scene">{scene.label}</span>}
-              <span className="tile-name">{g.name}</span>
-              <span className="tile-tagline">{g.tagline}</span>
-              <GameFacts game={g} />
-            </button>
-          </li>
-        ))}
-      </ul>
+      <h2 id="home-games-title">いま、何分ある？</h2>
+      {BANDS.map((band) => (
+        <section key={band.key} className={`time-card time-${band.key}`} aria-labelledby={`time-${band.key}`}>
+          <h3 id={`time-${band.key}`}>{band.label}</h3>
+          <ul>
+            {band.games.map((g) => (
+              <li key={g.id}>
+                <button className="game-row" aria-haspopup="dialog" onClick={(e) => onPick(g, e)}>
+                  <GameIcon id={g.id} emoji={g.emoji} size={32} />
+                  <span className="row-text">
+                    <span className="row-name">{g.name}</span>
+                    <span className="row-tagline">{g.tagline}</span>
+                  </span>
+                  <PlayersFact game={g} />
+                </button>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ))}
     </section>
   );
 }

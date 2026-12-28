@@ -3,7 +3,6 @@ import { goRoom } from '../App';
 import { generateRoomCode, getSavedName, saveName } from '../lib/identity';
 import { isRecordingMode, recordingConfig } from '../lib/recording';
 import { isOnlineMode } from '../lib/transport';
-import { CpuAvatar } from './cpu';
 import HomeComic from './HomeComic';
 import HomeGames from './HomeGames';
 import HomeSheet, { type Sheet } from './HomeSheet';
@@ -48,17 +47,12 @@ export default function Home() {
 
       <main className="home-main">
         <section className="hero">
-          <p className="hero-lead">友達と遊ぶ、スキマ時間のミニゲーム集</p>
           <h1>
             <span>部屋を作って、</span>
             <span className="mark">URLを送るだけ。</span>
           </h1>
-          {/* 始める前の不安（お金・登録・インストール）を、読まなくても目に入る形で消す */}
-          <ul className="stickers">
-            <li className="sticker">無料</li>
-            <li className="sticker">登録不要</li>
-            <li className="sticker">ダウンロード不要</li>
-          </ul>
+          {/* 始める前の不安（お金・登録）を先に消す。飾ると一覧と取り合うので、ただの 1 行にする */}
+          <p>友達と遊ぶミニゲーム集。無料・登録不要</p>
         </section>
 
         <HomeGames onPick={(game, e) => open({ kind: 'game', game }, e)} />
@@ -73,7 +67,6 @@ export default function Home() {
             コードで入る
           </button>
           <button className="btn" aria-haspopup="dialog" onClick={(e) => open({ kind: 'solo' }, e)}>
-            <CpuAvatar tier="normal" className="btn-cpu" />
             ひとりで試す
           </button>
         </section>

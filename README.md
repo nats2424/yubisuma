@@ -125,6 +125,6 @@ VITE_BASE=/yubisuma/ npm run build && grep -E 'src=|href=' dist/index.html
 - `logic.ts` — `init`（開始時の状態。ホストが選んだ設定も受け取る）、`reduce`（操作で状態を更新する純粋関数）、必要なら `schedule`（時間経過で進めるアクション）
 - `View.tsx` — 状態を表示し、`send(action)` で操作を送るReactコンポーネント
 
-登録時に `category`（`'quick'` か `'long'`）を指定すると、ロビーで該当する枠に表示されます。トップの一覧には登録するだけで出ます（「待ち時間に」などの場面の札と並び順は `src/components/HomeGames.tsx` の `SCENES`、アイコンは `src/components/GameIcon.tsx` に足します）。ラウンド数などの設定は `options` で定義できます。
+登録時に `category`（`'quick'` か `'long'`）を指定すると、ロビーで該当する枠に表示されます。トップの一覧には登録するだけで出ます（`minutes` に書いた時間から、「〜3分」「〜5分」「20分〜」の区画に自動で入ります。分け方は `src/games/timeBand.ts`。アイコンは `src/components/GameIcon.tsx` に足します）。ラウンド数などの設定は `options` で定義できます。
 
 `reduce` はホスト端末でだけ実行されるので、乱数を使っても全員の結果は一致します。

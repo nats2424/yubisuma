@@ -530,32 +530,25 @@ input:focus {
 
 /* ---------- トップ（Issue #70） ----------
    360×640 の最初の画面に「ゲーム 6 本＋部屋を作る＋副ボタン」を収めるため、スマホでは余白を詰めている。
-   余白や文字を大きくするときは、360×640 で主ボタンが見えているかを確かめること */
+   余白や文字を大きくするときは、360×640 で副ボタンまで見えているかを確かめること */
 .home-main {
   width: 100%;
   max-width: 1180px;
   margin: 0 auto;
-  padding: 8px 16px 32px;
+  padding: 12px 16px 32px;
   display: grid;
-  gap: 12px;
+  gap: 14px;
 }
 
-.hero-lead {
-  margin: 0;
-  color: var(--muted);
-  font-size: 12px;
-  font-weight: 700;
-  line-height: 1.5;
-}
-
+/* 画面の幅に合わせて縮め、320px でも 1 行に収める（2 行にすると一覧とボタンが最初の画面からこぼれる） */
 .hero h1 {
   font-family: var(--font-pop);
   font-weight: 400;
-  font-size: 23px;
+  font-size: clamp(16px, 5.7vw, 25px);
   line-height: 1.3;
 }
 
-/* 「部屋を作って、」「URLを送るだけ。」のかたまりでだけ改行する */
+/* 文字がさらに大きく表示される端末でも、「部屋を作って、」「URLを送るだけ。」のかたまりでだけ改行する */
 .hero h1 span {
   display: inline-block;
 }
@@ -563,45 +556,19 @@ input:focus {
 .hero h1 .mark {
   background: var(--yellow);
   color: var(--ink);
-  padding: 0 8px;
+  padding: 0 6px;
   border: var(--stroke) solid var(--line);
   border-radius: 8px;
   transform: rotate(-2deg);
   box-shadow: 3px 3px 0 var(--line);
 }
 
-.stickers {
-  list-style: none;
-  margin: 8px 0 0;
-  padding: 0;
-  display: flex;
-  gap: 8px;
-  flex-wrap: wrap;
-}
-
-.sticker {
-  font-size: 12px;
-  font-weight: 900;
+.hero p {
+  margin: 5px 0 0;
+  color: var(--muted);
+  font-size: 14px;
+  font-weight: 700;
   line-height: 1.5;
-  padding: 1px 10px;
-  border: 2px solid var(--line);
-  border-radius: 999px;
-  color: var(--ink);
-}
-
-.sticker:nth-child(1) {
-  transform: rotate(-3deg);
-  background: var(--pink);
-}
-
-.sticker:nth-child(2) {
-  transform: rotate(2deg);
-  background: var(--teal);
-}
-
-.sticker:nth-child(3) {
-  transform: rotate(-1deg);
-  background: var(--yellow);
 }
 
 /* 見た目には出さず、読み上げにだけ伝える言葉 */
@@ -639,12 +606,10 @@ input:focus {
   height: 12px;
 }
 
-/* ゲーム一覧 */
-.home-games > header {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 0 10px;
+/* ゲーム一覧：時間の区画ごとに 1 枚。枠と影は区画にだけ付け、中の行は細い線で分ける（枠が増えるとごちゃごちゃして見えるため） */
+.home-games {
+  display: grid;
+  gap: 10px;
 }
 
 .home-games h2 {
@@ -653,130 +618,162 @@ input:focus {
   font-size: 18px;
 }
 
-.home-games > header p {
-  margin: 0;
-  font-size: 12px;
-  font-weight: 700;
-  color: var(--muted);
-}
-
-.home-games ul {
-  list-style: none;
-  margin: 12px 0 0;
-  padding: 0;
+.time-card {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 14px 8px;
-}
-
-.game-tile {
-  --scene: var(--purple);
-  position: relative;
-  width: 100%;
-  height: 100%;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  padding: 0 0 5px;
-  text-align: center;
-  color: var(--text);
+  grid-template-columns: 66px minmax(0, 1fr);
   background: var(--surface);
   border: var(--stroke) solid var(--line);
   border-radius: 14px;
   box-shadow: 3px 3px 0 var(--line);
-  cursor: pointer;
-  transition: transform 0.08s, box-shadow 0.08s;
 }
 
-.game-tile:active {
-  transform: translate(2px, 2px);
-  box-shadow: 1px 1px 0 var(--line);
-}
-
-/* 場面ごとにコマの色をそろえ、札を読まなくても仲間が分かるようにする（色だけに頼らず札の文字も付ける） */
-.scene-wait {
-  --scene: var(--yellow);
-}
-
-.scene-talk {
-  --scene: var(--pink);
-}
-
-.scene-long {
-  --scene: var(--teal);
-}
-
-/* 札の上半分は漫画のコマ（色ベタ＋網点）。下の線を斜めにして、3 コマ漫画の仕切りとそろえる */
-.tile-art {
-  position: relative;
-  width: 100%;
-  height: 49px;
+.time-card h3 {
   display: grid;
-  place-items: end center;
-  overflow: hidden;
-  border-radius: 11px 11px 0 0;
-}
-
-.tile-art::before {
-  content: '';
-  position: absolute;
-  inset: -20px -4px 6px;
-  background:
-    radial-gradient(circle, rgb(28 26 23 / 0.15) 1.3px, transparent 1.6px) 0 0 / 7px 7px,
-    var(--scene);
-  border-bottom: var(--stroke) solid var(--line);
-  transform: skewY(-4deg);
-}
-
-/* アイコンに白いフチを付けて、同じ色のコマの上でも沈まないようにする（切り抜いたステッカーの見立て） */
-.tile-art > * {
-  position: relative;
-  width: 38px;
-  height: 38px;
-  border-radius: 50%;
-  background: var(--paper);
-  box-shadow: 0 0 0 2px var(--paper);
-  margin-bottom: 2px;
-}
-
-/* 場面の札は上の線にまたがせて貼る：中に置くとアイコンと重なり、札が縦に伸びて最初の画面に収まらないため */
-.tile-scene {
-  position: absolute;
-  top: -11px;
-  left: 5px;
-  padding: 0 7px;
-  font-size: 11px;
-  font-weight: 900;
-  line-height: 16px;
+  place-items: center;
+  font-family: var(--font-pop);
+  font-weight: 400;
+  font-size: 16px;
+  letter-spacing: -0.03em;
   white-space: nowrap;
   color: var(--ink);
-  background: var(--paper);
-  border: 2px solid var(--line);
-  border-radius: 999px;
-  transform: rotate(-3deg);
+  background: var(--band);
+  border-right: var(--stroke) solid var(--line);
+  /* カードの角丸（14px）から枠線の太さを引いた値。overflow: hidden で切ると、行のフォーカスの輪まで切れる */
+  border-radius: 11.5px 0 0 11.5px;
 }
 
-/* 幅が足りないときは、半分ずつに折る（「ラッ／シュ」のような切れ方を防ぐ） */
-.tile-name {
+.time-short {
+  --band: var(--yellow);
+}
+
+.time-mid {
+  --band: var(--pink);
+}
+
+.time-long {
+  --band: var(--teal);
+}
+
+.time-card ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.time-card ul,
+.time-card li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.time-card li + li {
+  border-top: 1.5px solid var(--surface-2);
+}
+
+.game-row {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 44px;
+  padding: 0 9px 0 7px;
+  text-align: left;
+  color: var(--text);
+  background: none;
+  border: 0;
+  border-radius: 0 11px 11px 0;
+  cursor: pointer;
+}
+
+.game-row:active {
+  background: var(--surface-2);
+}
+
+.game-row:focus-visible {
+  outline-offset: -3px;
+}
+
+.game-row > svg {
+  flex: none;
+  width: 30px;
+  height: 30px;
+}
+
+.row-text {
   flex: 1;
-  display: block;
-  align-content: center;
-  padding: 2px 2px 1px;
-  font-size: 13px;
-  font-weight: 900;
-  line-height: 1.25;
-  text-wrap: balance;
+  min-width: 0;
 }
 
-.tile-tagline {
+.row-name {
+  display: block;
+  font-size: 16px;
+  font-weight: 900;
+  line-height: 1.35;
+  white-space: nowrap;
+  /* 仮名の字間を詰める：360px で「ミニゲームラッシュ」を 16px のまま 1 行に収めるため */
+  font-feature-settings: 'palt';
+}
+
+.row-tagline {
   display: none;
 }
 
-.game-tile .facts {
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 0;
+/* 幅をそろえ、印は左・数字は右に寄せる。「3〜6人」だけ短くても、上下の行と桁がそろう */
+.game-row .fact {
+  flex: none;
+  justify-content: space-between;
+  min-width: 65px;
   font-size: 13px;
+  font-weight: 700;
+  line-height: 1.35;
+  font-variant-numeric: tabular-nums;
+}
+
+/* 320px 前後：名前を欠けさせないため、印を省いて人数の数字だけにする */
+@media (max-width: 350px) {
+  .time-card {
+    grid-template-columns: 58px minmax(0, 1fr);
+  }
+  .time-card h3 {
+    font-size: 14px;
+  }
+  .game-row {
+    gap: 6px;
+    padding: 0 8px 0 6px;
+  }
+  .game-row > svg {
+    width: 26px;
+    height: 26px;
+  }
+  .row-name {
+    font-size: 15px;
+  }
+  .game-row .fact {
+    min-width: 0;
+  }
+  .game-row .fact svg {
+    display: none;
+  }
+}
+
+/* 押せる手がかりの「›」。360px ではゲーム名と人数だけで幅を使い切るので、余裕のある幅から出す */
+@media (min-width: 380px) {
+  .game-row::after {
+    content: '';
+    flex: none;
+    width: 7px;
+    height: 7px;
+    margin-right: 3px;
+    border: solid var(--muted);
+    border-width: 2px 2px 0 0;
+    transform: rotate(45deg);
+  }
+}
+
+/* 指で触る端末では、離したあとも hover の色が残るので付けない */
+@media (hover: hover) {
+  .game-row:hover {
+    background: var(--surface-2);
+  }
 }
 
 /* 行き先のボタン */
@@ -786,10 +783,20 @@ input:focus {
   gap: 11px 12px;
 }
 
-.home-act .btn {
+/* 影は「部屋を作る」だけに付ける。副ボタンは平らな枠にして、最初に押すものが 1 つに見えるようにする */
+.home-act .btn:not(.primary) {
   padding: 0 8px;
-  min-height: 46px;
+  min-height: 44px;
   font-size: 15px;
+  background: transparent;
+  /* 墨線（--line）は暗いテーマだと地の色に沈み、塗りも影も無いとボタンに見えなくなるので、文字寄りの色で囲む */
+  border: 2px solid var(--muted);
+  box-shadow: none;
+}
+
+.home-act .btn:not(.primary):active {
+  transform: none;
+  background: var(--surface-2);
 }
 
 .home-act .home-create {
@@ -869,113 +876,92 @@ input:focus {
 
 @media (min-width: 600px) {
   .home-main {
-    padding: 22px 24px 44px;
-    gap: 22px;
+    padding: 26px 24px 44px;
+    gap: 24px;
   }
   .hero {
-    display: grid;
-    justify-items: center;
     text-align: center;
-  }
-  .hero-lead {
-    font-size: 15px;
   }
   .hero h1 {
     font-size: clamp(30px, 5vw, 38px);
   }
   .hero h1 .mark {
+    padding: 0 8px;
     margin-left: 6px;
   }
-  .sticker {
-    font-size: 14px;
-    padding: 2px 13px;
+  .hero p {
+    margin-top: 10px;
+    font-size: 16px;
+  }
+  /* 名前と人数が離れすぎると行を目で追いにくいので、漫画と同じ幅で止める */
+  .home-games,
+  .home-act {
+    width: 100%;
+    max-width: 640px;
+    margin: 0 auto;
+  }
+  .home-games {
+    gap: 14px;
   }
   .home-games h2 {
     font-size: 22px;
   }
-  .home-games > header p {
-    font-size: 14px;
-  }
-  .home-games ul {
-    margin-top: 16px;
-    gap: 20px 14px;
-  }
-  .game-tile {
-    padding-bottom: 10px;
+  .time-card {
+    grid-template-columns: 96px minmax(0, 1fr);
     box-shadow: var(--shadow);
   }
-  .tile-art {
-    height: 66px;
+  .time-card h3 {
+    font-size: 22px;
   }
-  /* 札が広いぶん傾きを浅くする（同じ角度だと、線の左端がコマの下に切れてしまう） */
-  .tile-art::before {
-    bottom: 9px;
-    transform: skewY(-2.5deg);
+  .game-row {
+    gap: 14px;
+    min-height: 56px;
+    padding: 4px 14px;
   }
-  .tile-art > * {
-    width: 50px;
-    height: 50px;
+  .game-row > svg {
+    width: 38px;
+    height: 38px;
   }
-  .tile-scene {
-    left: 8px;
-    font-size: 12px;
-    line-height: 18px;
-    padding: 0 9px;
-  }
-  .tile-name {
-    flex: none;
-    padding-top: 5px;
-    font-size: 16px;
-  }
-  /* 場所に余裕がある幅では、どんなゲームかの一言も見せる */
-  .tile-tagline {
-    flex: 1;
-    display: block;
-    padding: 2px 10px 6px;
-    font-size: 13px;
-    font-weight: 500;
-    line-height: 1.45;
-    color: var(--muted);
-    text-wrap: balance;
-    /* 対応するブラウザでは、文節の途中で折らない */
-    word-break: auto-phrase;
-  }
-  .game-tile .facts {
-    flex-direction: row;
-    justify-content: center;
-    gap: 0 12px;
+  .game-row .fact {
+    min-width: 74px;
+    font-size: 15px;
   }
   .home-act {
     grid-template-columns: 1.5fr 1fr 1fr;
+    align-items: center;
   }
-  .home-act .btn {
-    min-height: 60px;
+  .home-act .btn:not(.primary) {
+    min-height: 50px;
     font-size: 16px;
   }
   .home-act .home-create {
     grid-column: auto;
-    font-size: 22px;
+    min-height: 60px;
   }
 }
 
 /* PC：左に一覧、右に漫画とボタン。漫画は押せない飾りなので、見た目だけボタンの上に置いても操作の順は変わらない */
 @media (min-width: 1000px) {
   .home-main {
-    grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     grid-template-rows: auto auto 1fr;
     grid-template-areas:
       'hero hero'
       'games comic'
       'games act';
-    column-gap: 40px;
-    row-gap: 20px;
-    padding: 18px 32px 40px;
+    column-gap: 44px;
+    row-gap: 22px;
+    padding: 26px 32px 40px;
   }
   .hero {
     grid-area: hero;
   }
   .home-games {
     grid-area: games;
+    max-width: none;
+  }
+  .game-row {
+    min-height: 52px;
   }
   .home-comic {
     grid-area: comic;
@@ -986,17 +972,33 @@ input:focus {
   }
   .home-act {
     grid-area: act;
-    align-content: start;
+    max-width: none;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 14px;
-  }
-  .home-act .btn {
-    min-height: 54px;
+    /* 左の一覧と下端をそろえるため、余った高さは一番押してほしいボタンが受け取る */
+    grid-template-rows: minmax(68px, 1fr) auto;
   }
   .home-act .home-create {
     grid-column: 1 / -1;
-    min-height: 68px;
-    font-size: 26px;
+    height: 100%;
+    font-size: 28px;
+  }
+}
+
+@media (min-width: 1180px) {
+  .home-main {
+    grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+  }
+}
+
+/* どんなゲームかの一言は、1 行に収まる幅でだけ見せる。
+   2 列にしたばかりの幅（1000〜1179px）などで出すと、2 行に折れて一覧だけ縦に伸び、詰まって見える */
+@media (min-width: 680px) and (max-width: 999px), (min-width: 1180px) {
+  .row-tagline {
+    display: block;
+    font-size: 13px;
+    line-height: 1.4;
+    color: var(--muted);
   }
 }
 
