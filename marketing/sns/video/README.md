@@ -204,6 +204,35 @@ node edit.mjs materials/granny-01/edit.json
 - 1080×1920 の出力も、テスト映像で動くことを確認した。
 - 本物の AI 素材・本物のゲーム録画では未確認（テロップの位置・ゲーム枠の大きさは、実素材を見て調整する）。
 
+## 誘導の出し分け（全動画の標準）
+
+平沢さんの指示（2026-12-28、Issue #71）。**YouTube とそれ以外で、押してもらう場所が違う**ので、同じ動画を使い回さず、締めだけを替えて2本書き出す。
+
+| | YouTube ショート | Instagram リール |
+| --- | --- | --- |
+| 声・テロップ | チャンネル名を押して、リンクからどうぞ | プロフィールの、リンクからどうぞ |
+| 締めの絵 | 左下のチャンネル名 | プロフィールの画面のリンク |
+| エンドカード | `video-endcard-channel-1080x1920.png`（ブランチ `claude/issue-46-20261227-2339` にある。main に入るまで使えない） | `video-endcard-1080x1920.png`（「プロフィールのリンクから遊べます」） |
+| 文 | 概要欄の1行目に URL | キャプションの1行目に「プロフィールのリンクから」。同じ案内をコメントにも書いて固定する |
+| リンクの印 | `?s=yt-bio`・`?s=yt-long` | `?s=ig` |
+
+- **Instagram のコメントに URL だけを貼らない。** キャプションやコメントの URL は押せない（複数の解説記事による。公式ヘルプでは未確認）。コメントは「プロフィールのリンクから」と案内するために使う。
+- 出力の名前は、末尾を `-yt`・`-ig` にする。
+
+## 3D の動画（`scene3d/`・Issue #71）
+
+three.js の場面を、画面のない Chromium で1コマずつ撮る。GPU も有料の道具も要らない。芯のレビューの前は、`board`（絵コンテ）と `test`（公開不可の見本）だけを使う。
+
+```
+mkdir -p /tmp/tools && cd /tmp/tools && npm i playwright-core ffmpeg-static three@0.188
+node scene3d/render.mjs still 22 /tmp/a.png            # 1コマ。最後に instagram を付けると Instagram 版の締め
+node scene3d/render.mjs board scene3d/storyboard.png
+node scene3d/render.mjs test final/S-60sec-tower-3dtest-DO-NOT-POST.mp4
+```
+
+- `scene.mjs`：場面・カメラ・積む速さ。単位はメートルで、物は実寸で置く。`script.mjs`：台本の文と秒。
+- 向くのは、大きさ・高さ・量を比べる企画。方法ごとの速さは `../packs/2026-12-28-60sec-tower.md`「3Dの検討」。
+
 ## 検証動画「おばあちゃんが3秒ぴったりを出すには何回？」（Issue #46・12/26 投稿予定）
 
 台本と確定テロップは `../research/2026-12-grandma-timing.md`（§4・§8）。設定は `materials/grandma-timing/edit.json`。
