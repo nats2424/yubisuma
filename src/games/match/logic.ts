@@ -10,6 +10,7 @@ export const GATHER_MS = 4_000; // カードがそろうのを見せる時間。
 export const MERGE_MS = 10_000;
 export const HIT_MS = 6_000;
 export const ANSWER_MAX = 12;
+export const MAX_PLAYERS = 10;
 // 続けてこの回数書かなかった人は、書くまで人数に数えない（抜けた人がいると、ほぼ倒せなくなるため）
 const MISS_LIMIT = 2;
 // 散りやすいお題（△）は 1 回にこの数まで
@@ -50,10 +51,11 @@ export type MatchAction =
 // ── 答えのそろえ方 ──
 
 // 送れる答えか。前後の空白・制御文字を除いて 1〜12 文字なら、その文字列を返す。View の送信ボタンの判定にも使う。
-// 見えない書式文字（文字の向きを変えるものなど）も除く。絵文字をつなぐ ZWJ（U+200D）だけは残す
+// 見えない文字（文字の向きを変えるもの、空白に見える U+3164・U+2800 など）も除く。残すと、空のカードや、
+// 見た目が同じなのに別の組になる答えができる（SEC-08）。絵文字の形を決める ZWJ（U+200D）と U+FE0F だけは残す
 export const cleanAnswer = (text: unknown): string | null => {
   if (typeof text !== 'string') return null;
-  const t = text.replace(/(?!‍)[\p{Cc}\p{Cf}\p{Cs}\p{Zl}\p{Zp}]/gu, '').trim();
+  const t = text.replace(/(?![\u200d\ufe0f])[\p{Cc}\p{Cf}\p{Cs}\p{Zl}\p{Zp}\p{Default_Ignorable_Code_Point}\u2800]/gu, '').trim();
   const length = [...t].length;
   return length > ANSWER_MAX || !/[^\p{Z}\p{Cf}\p{M}]/u.test(t) ? null : t;
 };
@@ -66,7 +68,7 @@ export const normalize = (text: string): string => {
     .toLowerCase()
     .replace(/[ァ-ヶヽヾ]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0x60));
   // 記号や絵文字だけの答えは、空にせず書いたまま比べる
-  return t.replace(/[^\p{L}\p{N}\p{M}]|[︀-️⃣]/gu, '') || t;
+  return t.replace(/[^\p{L}\p{N}\p{M}]|[\ufe00-\ufe0f\u20e3]/gu, '') || t;
 };
 
 // お題ごとの辞書（比べるための形 → 代表の答え）。答えには __proto__ なども書けるので、オブジェクトではなく Map で引く
@@ -239,6 +241,9 @@ const hide = (s: MatchState, id: unknown): MatchState => {
 
 export const reduce = (s: MatchState, act: MatchAction, by: string, now: number): MatchState => {
   if (typeof act !== 'object' || act === null) return s;
+  // 組分けは人数の 2 乗の時間がかかる。参加者を何万人にも水増しした偽の状態を採用させられても、
+  // ホストのタブが固まらないように何もしない（SEC-07。ホストは「ロビーに戻す」で抜けられる）
+  if (s.order.length > MAX_PLAYERS) return s;
   if (act.type === 'advance') {
     if (by !== 'system') return s;
     if (s.phase === 'write') return closeWrite(s, now);

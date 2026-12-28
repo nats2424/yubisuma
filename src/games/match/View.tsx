@@ -502,7 +502,7 @@ export default function MatchView({ state: s, me, players, send, now }: GameView
   const topic = s.topics[s.round - 1];
 
   return (
-    <div className="stack match-stage" ref={top}>
+    <div className={`stack match-stage${s.phase === 'write' ? ' writing' : ''}`} ref={top}>
       <Panel
         className="match-panel"
         title={`第${s.round}問 / ${ROUNDS}`}

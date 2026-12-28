@@ -124,6 +124,8 @@ describe('答えのそろえ方', () => {
     expect(cleanAnswer('‮からあげ')).toBe('からあげ');
     expect(cleanAnswer('あ'.repeat(ANSWER_MAX))).toHaveLength(ANSWER_MAX);
     expect(cleanAnswer('👨‍👩‍👧')).toBe('👨‍👩‍👧');
+    // 絵文字の合成と、濁点の結合文字は残す
+    for (const ok of ['\u2764\ufe0f\u200d\u{1f525}', 'か\u3099き']) expect(cleanAnswer(ok)).toBe(ok);
     for (const bad of ['', '   ', '​', '‍', '　', 'あ'.repeat(ANSWER_MAX + 1), null, undefined, 1, {}, ['あ']]) expect(cleanAnswer(bad)).toBeNull();
   });
 });
