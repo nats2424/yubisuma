@@ -232,6 +232,7 @@ node scene3d/render.mjs test final/S-60sec-day-3dtest-DO-NOT-POST.mp4
 
 - `scene.mjs`：部屋・おばあちゃん・光・カメラ。`script.mjs`：台本の文と秒、時計と回数の進み方。
 - **GitHub Actions では、約1時間で push の権限が切れる。** 長い書き出しの前に、できているものを push する。
+- 書き出しの実測（35秒・1080×1920・24コマ/秒、`SCALE=1 WORKERS=3`）は約19分。直したコマだけ描き直すときは、使えるコマを別のフォルダに写して `FRAMES=そのフォルダ` を付ける。
 
 ## 検証動画「おばあちゃんが3秒ぴったりを出すには何回？」（Issue #46・12/26 投稿予定）
 
