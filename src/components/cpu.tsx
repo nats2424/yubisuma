@@ -12,6 +12,8 @@ export type CpuInfo = {
 };
 
 const EMPTY: CpuInfo = { ids: new Set(), tierOf: () => null };
+// CPU のいない回で Provider に渡す値（PlayerName は EMPTY との同一性で「本物の部屋」を見分ける）
+export const NO_CPU: CpuInfo = EMPTY;
 
 // 既定は空。Provider がない画面（本物の部屋）では誰も CPU にならず、PlayerName は名前の文字列だけを返す
 export const CpuContext = createContext<CpuInfo>(EMPTY);

@@ -5,7 +5,9 @@
 // こうしておけば Supabase には構造上つながらない（AC-T9。src/__tests__/trial.test.ts の静的テストで import を禁じている）。
 // BroadcastChannel のデモモードも使わない（同じブラウザの別タブのおためし同士が混ざらないように）
 import { ranking as bluffRanking, type BluffState } from '../games/bluff/logic';
-import { cpuKey, decideCpu, estimateSkill, type CpuPlan, type CpuProfile } from '../games/cpu';
+import type { CpuProfile } from '../games/cpu';
+import { CpuDriver } from './cpuDriver';
+import { assignCpuIdsAvoiding, assignCpuNames } from '../games/cpu/members';
 import { rushAhead, withTrialStop } from '../games/cpu/rush';
 import { CPU_TIERS, CPU_TUNING, type CpuTier, type CpuTuning } from '../games/cpu/tuning';
 import { ranking as quizRanking, type QuizState } from '../games/quiz/logic';
@@ -92,32 +94,14 @@ export const trialRank = (state: RoomState, me: string): number | null => {
 };
 
 // CPU の ID：cpu-1・cpu-2…（人間の ID と重なったら番号をずらす）。ID の形に意味は持たせない（札は cpuIds だけで決める）
-export const assignCpuIds = (me: string, count: number): string[] => {
-  const ids: string[] = [];
-  for (let n = 1; ids.length < count; n++) {
-    const id = `cpu-${n}`;
-    if (id !== me) ids.push(id);
-  }
-  return ids;
-};
+export const assignCpuIds = (me: string, count: number): string[] => assignCpuIdsAvoiding(new Set([me]), count);
 
-// CPU の名前：段ごとの一覧の先頭。人間の名前やほかの CPU と同じなら予備に替える
-export const assignCpuNames = (tiers: readonly CpuProfile['tier'][], humanName: string, t: CpuTuning = CPU_TUNING): string[] => {
-  const used = new Set([humanName]);
-  return tiers.map((tier) => {
-    const list = t.names[tier];
-    const name = list.find((n) => !used.has(n)) ?? `${list[0]}${used.size}`.slice(0, 10);
-    used.add(name);
-    return name;
-  });
-};
+export { assignCpuNames };
 
 const hasOwn = (o: object, k: string) => Object.prototype.hasOwnProperty.call(o, k);
 
 // 人間が送ってよい操作。chat・kick・join・leave・setOption は捨てる（おためしでは使わない）
 const ALLOWED: ReadonlySet<string> = new Set(['game', 'startGame', 'endGame', 'selectGame']);
-
-type CpuEntry = { key: string | null; plan: CpuPlan; cancel: (() => void) | null };
 
 export class TrialRoom {
   readonly cpuIds: ReadonlySet<string>;
@@ -133,7 +117,7 @@ export class TrialRoom {
   private readonly listeners = new Set<() => void>();
   private active = false;
   private cancelGame: (() => void) | null = null;
-  private readonly entries = new Map<string, CpuEntry>();
+  private readonly driver: CpuDriver;
 
   // 状態は作った時点で組み立てる（getSnapshot が最初の描画から state を返せるように）。タイマーは start() まで張らない
   constructor(deps: TrialDeps) {
@@ -141,6 +125,13 @@ export class TrialRoom {
     this.clock = deps.clock;
     this.games = deps.games ?? trialRegistry(deps.me);
     this.t = deps.tuning ?? CPU_TUNING;
+    this.driver = new CpuDriver({
+      clock: deps.clock,
+      now: () => deps.clock.now(),
+      tuning: this.t,
+      // 人間と同じ { type: 'game' } として入れる（ルールは変えない。参加者でない・局面違いは reduce が捨てる）
+      apply: (id, action) => this.apply({ type: 'game', action }, id),
+    });
     const human = deps.name.trim().slice(0, 10) || TRIAL_DEFAULT_NAME;
     const tiers = CPU_TIERS.slice(0, this.t.count);
     const ids = assignCpuIds(deps.me, tiers.length);
@@ -173,10 +164,7 @@ export class TrialRoom {
     this.active = false;
     this.cancelGame?.();
     this.cancelGame = null;
-    for (const e of this.entries.values()) {
-      e.cancel?.();
-      e.cancel = null;
-    }
+    this.driver.stop();
   }
 
   getSnapshot = (): TrialSnapshot => this.snap;
@@ -234,13 +222,8 @@ export class TrialRoom {
 
   private rearm() {
     this.scheduleGame();
-    for (const [id, e] of this.entries) {
-      e.cancel?.();
-      e.cancel = null;
-      this.armCpu(id, e);
-    }
     // 張り直しの前に局面が進んでいた分（判断していない CPU）も拾う
-    this.updateCpus();
+    this.driver.rearm();
   }
 
   // ゲームのタイマー（def.schedule）。実行はホスト自身の gameSystem として reduceRoom に入れる
@@ -269,38 +252,8 @@ export class TrialRoom {
     );
   }
 
-  // 状態が変わるたびに CPU ごとの局面を見て、新しい局面なら 1 回だけ判断してタイマーを張る。
-  // 局面が変わったら前の局面の予定は取り消す（遅れて届いた古い操作を次の局面に入れないため）
   private updateCpus() {
-    const g = this.state.game;
-    const now = this.clock.now();
-    for (const cpu of this.cpus) {
-      const raw = g ? cpuKey(g.id, g.state, cpu) : null;
-      // 「もう一度」で同じ局面名が続いても判断し直すよう、ゲームの開始時刻を含める
-      const key = g && raw !== null ? `${g.startedAt}:${raw}` : null;
-      const prev = this.entries.get(cpu.id);
-      if (prev && prev.key === key) continue;
-      prev?.cancel?.();
-      const plan = g && key !== null ? decideCpu(g.id, g.state, cpu, estimateSkill(g.id, g.state, this.me), now, this.t) : null;
-      const e: CpuEntry = { key, plan, cancel: null };
-      this.entries.set(cpu.id, e);
-      this.armCpu(cpu.id, e);
-    }
-  }
-
-  private armCpu(id: string, e: CpuEntry) {
-    const plan = e.plan;
-    if (!this.active || !plan) return;
-    e.cancel = this.clock.setTimeout(
-      () => {
-        e.cancel = null;
-        e.plan = null;
-        if (this.entries.get(id) !== e) return;
-        // 人間と同じ { type: 'game' } として入れる（ルールは変えない。参加者でない・局面違いは reduce が捨てる）
-        this.apply({ type: 'game', action: plan.action }, id);
-      },
-      Math.max(0, plan.at - this.clock.now()),
-    );
+    this.driver.update(this.state.game, this.cpus, this.me);
   }
 }
 
