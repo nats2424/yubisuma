@@ -6,10 +6,10 @@ import {
   bestLies,
   FOOL_POINTS,
   isMine,
-  playerRound,
   questionOf,
   ranking,
   roundOf,
+  cumulativeScores,
   TRUTH_POINTS,
   votersOf,
   type BluffAction,
@@ -235,8 +235,59 @@ function Author({ o, players }: { o: Option; players: GamePlayer[] }) {
   );
 }
 
-// ③ 答え合わせ。騙した嘘 → 本当の答え → 残り、の順に少しずつ出す（CSS の遅れ）。
-// 先に嘘の作者を見せるのは、「お前か！」で笑ってから本当の答えに驚いてもらうため
+// 得点の積み上げ柱（縦）。柱の高さは max（いちばん高い得点）を 100% とする。0点は柱なし
+// 下から「見ぬいた点」、その上に「だました点」。名前は柱の下に省略せず出す（長ければ折り返す）
+type Bar = { id: string; spottedPts: number; foolPts: number; points: number; gain?: number; rank?: string };
+function ScoreChart({ bars, max, players, me, label }: { bars: Bar[]; max: number; players: GamePlayer[]; me: string; label: string }) {
+  return (
+    <div className="score-chart">
+      <p className="score-legend" aria-hidden="true">
+        <span>
+          <i className="sw spotted" />
+          見ぬいた
+        </span>
+        <span>
+          <i className="sw fooled" />
+          だました
+        </span>
+      </p>
+      {/* 人数ぶんの列を等分する。8人でも 360px に収まる */}
+      <ol aria-label={label} style={{ gridTemplateColumns: `repeat(${Math.max(1, bars.length)}, minmax(0, 1fr))` }}>
+        {bars.map((b) => (
+          <li key={b.id} className={b.id === me ? 'me' : ''}>
+            <span className="score-top">
+              {b.rank && <small className="muted">{b.rank}</small>}
+              <b className="mono score-pt">
+                {b.points}点
+              </b>
+              {b.gain !== undefined && <small className="score-gain mono">+{b.gain}</small>}
+            </span>
+            <span className="score-bar" role="img" aria-label={`見ぬいた${b.spottedPts}点、だました${b.foolPts}点`}>
+              {max > 0 && b.foolPts > 0 && (
+                <span className="seg fooled" style={{ height: `${(b.foolPts / max) * 100}%` }}>
+                  {b.foolPts}
+                </span>
+              )}
+              {max > 0 && b.spottedPts > 0 && (
+                <span className="seg spotted" style={{ height: `${(b.spottedPts / max) * 100}%` }}>
+                  {b.spottedPts}
+                </span>
+              )}
+            </span>
+            <span className="score-name">
+              <span className="score-who">
+                <PlayerName players={players} id={b.id} />
+              </span>
+            </span>
+          </li>
+        ))}
+      </ol>
+    </div>
+  );
+}
+
+// ③ 答え合わせ。本当の答え → 見出し → 騙した嘘 → 残り → 得点の柱、の順に少しずつ出す（CSS の遅れ）。
+// 答えを先に見せるのは、何が正解だったかを最初に知ってもらうため
 function Reveal({ state: s, me, players, send }: Props) {
   const r = roundOf(s);
   const q = questionOf(s);
@@ -249,7 +300,8 @@ function Reveal({ state: s, me, players, send }: Props) {
   const truth = rows.find((x) => x.o.truth);
   const spotted = truth?.voters ?? [];
   const fooledCount = fooling.reduce((n, x) => n + x.voters.length, 0);
-  const my = playerRound(s, r, me);
+  // 柱はこの問題までの合計点（reveal 中は log の最後がこの問題）。増えた分は gain
+  const scores = cumulativeScores(s, s.round);
   const pressed = s.next.includes(me);
   const last = s.round >= s.rounds;
 
@@ -260,7 +312,13 @@ function Reveal({ state: s, me, players, send }: Props) {
     <>
       <div className="quiz-reveal" aria-live="polite">
         <Question q={q.q} small />
-        <p className={`quiz-headline${fooledCount > 0 ? ' trapped' : ''}`}>{headline(s.order.length, fooledCount, spotted.length)}</p>
+        <div className="quiz-answer bluff-truth">
+          <span className="quiz-answer-badge">本当の答え</span>
+          <p className="quiz-answer-text">{q.answer}</p>
+          <p className="quiz-why">{q.note}</p>
+          <p className="bluff-source">出典：{q.source}</p>
+        </div>
+        <p className={`quiz-headline bluff-headline${fooledCount > 0 ? ' trapped' : ''}`}>{headline(s.order.length, fooledCount, spotted.length)}</p>
         {fooling.length > 0 && (
           <ul className="bluff-lies">
             {fooling.map(({ o, i, voters }) => (
@@ -280,12 +338,6 @@ function Reveal({ state: s, me, players, send }: Props) {
             ))}
           </ul>
         )}
-        <div className="quiz-answer bluff-truth">
-          <span className="quiz-answer-badge">本当の答え</span>
-          <p className="quiz-answer-text">{q.answer}</p>
-          <p className="quiz-why">{q.note}</p>
-          <p className="bluff-source">出典：{q.source}</p>
-        </div>
         <div className="bluff-after">
           <p>
             <b>見ぬいた人</b>
@@ -309,16 +361,18 @@ function Reveal({ state: s, me, players, send }: Props) {
           )}
         </div>
       </div>
+      {/* 柱の「見ぬいた」で当てた人がわかるので、見ぬいた人の行が出たあとに出す */}
+      <div className="score-reveal">
+        <ScoreChart
+          bars={scores}
+          max={scores[0]?.points ?? 0}
+          players={players}
+          me={me}
+          label="ここまでの合計点"
+        />
+      </div>
       {playing && (
         <>
-          <p className="notice">
-            あなた：<b className="mono">+{my.points}点</b>
-            {my.points > 0 && (
-              <span className="bluff-breakdown">
-                {[my.spotted && `見ぬいた ${TRUTH_POINTS}点`, my.fooled > 0 && `${my.fooled}人だました ${my.fooled * FOOL_POINTS}点`].filter(Boolean).join('・')}
-              </span>
-            )}
-          </p>
           <button className="btn primary block" disabled={pressed} onClick={() => send({ type: 'next', round: s.round })}>
             {pressed ? 'みんなを待っています' : last ? '結果を見る' : '次の問題へ'}（{s.next.length}/{s.order.length}人）
           </button>
@@ -334,6 +388,7 @@ function Result({ state: s, me, players, send }: Props) {
   const [hiding, setHiding] = useState(false);
   // 同じ人数を騙した嘘が並んでも、画面が長くならないように 3 つまで
   const best = bestLies(s).slice(0, 3);
+  const ranked = ranking(s);
   return (
     <div className="stack">
       {best.length > 0 && (
@@ -355,26 +410,19 @@ function Result({ state: s, me, players, send }: Props) {
         </section>
       )}
       <Panel title="最終結果">
-        <ol className="ranking">
-          {ranking(s).map((r) => {
-            const first = r.rank === 1 && r.points > 0;
-            return (
-              <li key={r.id} className={[first ? 'first' : '', r.id === me ? 'me' : ''].filter(Boolean).join(' ')}>
-                <span className="quiz-rank-name">
-                  {first ? '🏆 ' : `${r.rank}位 `}
-                  <PlayerName players={players} id={r.id} />
-                  {r.id === me && <span className="muted bluff-you">（あなた）</span>}
-                </span>
-                <span className="mono quiz-rank-score">
-                  {r.fooled}人だました
-                  <span className="muted">
-                    {r.spotted}回見ぬいた・{r.points}点
-                  </span>
-                </span>
-              </li>
-            );
-          })}
-        </ol>
+        <ScoreChart
+          bars={ranked.map((r) => ({
+            id: r.id,
+            spottedPts: r.spotted * TRUTH_POINTS,
+            foolPts: r.fooled * FOOL_POINTS,
+            points: r.points,
+            rank: r.rank === 1 && r.points > 0 ? '🏆1位' : `${r.rank}位`,
+          }))}
+          max={ranked[0]?.points ?? 0}
+          players={players}
+          me={me}
+          label="最終結果"
+        />
         <p className="hint">
           本当の答えを見ぬいたら{TRUTH_POINTS}点、だました人1人につき{FOOL_POINTS}点。
         </p>

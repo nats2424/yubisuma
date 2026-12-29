@@ -269,6 +269,22 @@ export const ranking = (s: BluffState): RankRow[] => {
   return rows.sort((a, b) => b.points - a.points).map((r) => ({ ...r, rank: 1 + rows.filter((x) => x.points > r.points).length }));
 };
 
+export type ScoreRow = { id: string; spottedPts: number; foolPts: number; points: number; gain: number };
+
+// 得点グラフ用。upTo 問目までの合計（points）と、その内訳・最後の問題で増えた分（gain）。
+// 最終結果の ranking と同じ playerRound を通すので、全問なら数字が一致する。合計の多い順（同点は参加順）
+export const cumulativeScores = (s: BluffState, upTo = s.log.length): ScoreRow[] => {
+  const logs = s.log.slice(0, upTo);
+  const rows = s.order.map((id) => {
+    const rs = logs.map((r) => playerRound(s, r, id));
+    const spottedPts = rs.filter((r) => r.spotted).length * TRUTH_POINTS;
+    const foolPts = rs.reduce((n, r) => n + r.fooled, 0) * FOOL_POINTS;
+    return { id, spottedPts, foolPts, points: rs.reduce((n, r) => n + r.points, 0), gain: rs.length > 0 ? rs[rs.length - 1].points : 0 };
+  });
+  // sort は安定なので、同点は参加順のまま
+  return rows.sort((a, b) => b.points - a.points);
+};
+
 export type BestLie = { round: number; option: number; text: string; by: string[]; count: number };
 
 // 今日いちばんの嘘（いちばん多くの人を騙した、人が書いた嘘）。同数なら全部
