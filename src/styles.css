@@ -5011,3 +5011,661 @@ button.card {
   font-size: 16px;
   overflow-wrap: anywhere;
 }
+
+/* ---------- 場面つきのミニゲーム（「スキマ時間あるある」。Issue #67、D-108） ----------
+   ふつうのミニゲーム（黄色の網点＋極太の描き文字）とひと目で違って見えるよう、白い紙のコマ・縦書きの明朝・字幕だけで組む。
+   派手さは絵に任せ、言葉は落ち着いた調子で置く（真顔で言うほうがおかしいため）。
+   紙に描いた絵として見せるので、夜の画面でも色は変えない */
+.scene,
+.scene-ending {
+  --serif: 'Noto Serif JP', 'Hiragino Mincho ProN', 'Yu Mincho', serif;
+  color: var(--ink);
+}
+
+.scene {
+  /* 遊ぶ面の高さ。結末の字幕がコマの下に出るので、背の低い画面でも字幕まで見えるよう、画面に残っている高さに合わせて縮める。
+     --above：コマより上にあるもの（部屋の見出し・STAGE・❤️／⚔️ の帯）、112px：コマの見出し・字幕・枠 */
+  --above: 322px;
+  --stage-h: clamp(210px, calc(100dvh - var(--above) - 112px), min(52dvh, 420px));
+  position: relative;
+  width: 100%;
+  max-width: 640px;
+  margin-inline: auto;
+  border: 4px solid var(--ink);
+  background: #fff;
+}
+
+/* おためし・ひとり用は、オンラインの部屋より上にあるものが少ない */
+.trial .scene {
+  --above: 278px;
+}
+
+.practice-main .scene {
+  --above: 160px;
+}
+
+.scene p {
+  margin: 0;
+}
+
+.scene-morning {
+  --tone: #ffe9c7;
+}
+
+.scene-noon {
+  --tone: #cdeeff;
+}
+
+.scene-evening {
+  --tone: #ffc59b;
+}
+
+.scene-cap {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 36px;
+  padding: 0 12px;
+  border-bottom: 4px solid var(--ink);
+  font-size: 14px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.scene-cap b {
+  font-family: var(--serif);
+  font-size: 20px;
+  font-variant-numeric: tabular-nums;
+}
+
+.scene-count {
+  margin-left: auto;
+}
+
+.scene-speed {
+  margin-left: auto;
+  padding: 0 8px;
+  background: var(--ink);
+  color: #fff;
+  font-size: 13px;
+  font-style: normal;
+  font-weight: 900;
+}
+
+.scene-speed + .scene-count {
+  margin-left: 0;
+}
+
+/* 遊ぶ面と同じ高さ。場面 → ゲームで枠が動かないように */
+.scene-panel,
+.scene .micro-stage {
+  height: var(--stage-h);
+  border: 0;
+  border-radius: 0;
+}
+
+.scene .micro-stage {
+  -webkit-touch-callout: none;
+}
+
+.scene-panel {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 8px 14px 8px 8px;
+  background: var(--tone);
+  overflow: hidden;
+}
+
+.scene-art {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  animation: scene-in 0.35s ease-out;
+}
+
+.scene-art svg {
+  width: 100%;
+  height: 100%;
+}
+
+.scene-line {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  gap: 0.12em;
+  font-family: var(--serif);
+  font-weight: 900;
+  /* 横幅 360px・高さの低い画面でも、2 列目の字下げを含めて 1 列に収まる大きさ */
+  font-size: min(11vw, calc(var(--stage-h) / 7.2), 50px);
+  line-height: 1.2;
+  writing-mode: vertical-rl;
+  white-space: nowrap;
+}
+
+.scene-line span {
+  animation: scene-in 0.3s ease-out both;
+}
+
+/* 2 列目は字下げして、川柳のように読ませる */
+.scene-line span + span {
+  margin-top: 1.1em;
+  animation-delay: 0.3s;
+}
+
+@keyframes scene-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+/* 字幕。遊び方と結末が同じ場所に出る。高さを決めておき、入れ替わっても下の画面が動かないようにする */
+.scene-how,
+.scene-ending {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 64px;
+  padding: 6px 10px;
+  border-top: 4px solid var(--ink);
+  text-align: center;
+  white-space: nowrap;
+}
+
+.scene-how {
+  font-size: clamp(14px, 4.5vw, 18px);
+  font-weight: 900;
+}
+
+/* 1 行に収める：画面の幅から余白と枠（64px）を引いた残りを文字数（--len）で割る */
+.scene-ending {
+  width: 100%;
+  font-family: var(--serif);
+  font-weight: 900;
+  font-size: min(calc((100vw - 64px) / var(--len)), 34px);
+  line-height: 1.2;
+}
+
+.scene-ending.ok {
+  background: var(--yellow);
+}
+
+.scene-ending.ng {
+  background: var(--ink);
+  color: #fff;
+}
+
+.scene-punch {
+  animation: scene-punch 0.18s cubic-bezier(0.2, 1.6, 0.4, 1) both;
+}
+
+@keyframes scene-punch {
+  from {
+    opacity: 0;
+    transform: scale(1.5);
+  }
+}
+
+/* 札は字幕の上の縁にまたがせる */
+.scene-tag,
+.scene-note {
+  position: absolute;
+  top: -15px;
+  padding: 0 8px;
+  border: 2px solid var(--ink);
+  background: #fff;
+  color: var(--ink);
+  font-family: var(--font-body);
+  font-size: 13px;
+  font-style: normal;
+  font-weight: 900;
+  line-height: 1.6;
+}
+
+.scene-tag {
+  left: 10px;
+}
+
+.scene-ending.ng .scene-tag {
+  background: #ff5b3a;
+}
+
+.scene-note {
+  right: 10px;
+}
+
+/* ステージ結果の画面でも、同じ結末を「クリア！」「ミス！」の代わりに出す */
+.micro-intro .scene-ending {
+  margin: 14px 0 4px;
+  border: 4px solid var(--ink);
+  /* 外側の面の余白の分だけ、遊ぶ画面より狭い */
+  font-size: min(calc((100vw - 102px) / var(--len)), 34px);
+}
+
+/* 残り時間：太い枠のバーをやめて、コマの上の縁が縮む形にする */
+.scene .micro-timebar {
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 10px;
+  border: 0;
+  border-radius: 0;
+  background: rgb(255 255 255 / 0.6);
+  pointer-events: none;
+  z-index: 5;
+}
+
+.scene .micro-timebar span {
+  background-image: none;
+}
+
+/* 絵が指の動きを横取りしないように */
+.scene .micro-stage :where(span, svg, div) {
+  pointer-events: none;
+}
+
+/* :where で弱くしておき、個々の絵の大きさを下で上書きできるようにする */
+:where(.scene .micro-stage span > svg) {
+  display: block;
+  width: 100%;
+  overflow: visible;
+}
+
+/* 定時、そっと帰る */
+.scene .sc-office {
+  background: linear-gradient(#dfe8ee 45%, #a9b7a4 45%);
+}
+
+.scene .sc-office.warn {
+  background: linear-gradient(#ffd23f 45%, #a9b7a4 45%);
+}
+
+.scene .sc-office.watch {
+  background: linear-gradient(#ff5b3a 45%, #a9765a 45%);
+}
+
+.sc-call {
+  position: absolute;
+  top: 22px;
+  left: 0;
+  right: 28%;
+  text-align: center;
+  font-family: var(--font-pop);
+  font-size: 24px;
+}
+
+.sc-boss {
+  position: absolute;
+  left: 36%;
+  top: 22%;
+  width: 27%;
+  transform: translateX(-50%);
+  /* 振り向いて大きくなるとき、上のせりふに重ならないよう下へ広げる */
+  transform-origin: center top;
+}
+
+.sc-office.warn .sc-boss {
+  animation: sc-wobble 0.14s linear infinite;
+}
+
+.sc-office.watch .sc-boss {
+  transform: translateX(-50%) scale(1.3);
+}
+
+@keyframes sc-wobble {
+  50% {
+    transform: translateX(-50%) rotate(8deg);
+  }
+}
+
+.sc-exit {
+  position: absolute;
+  left: 80%;
+  bottom: 27%;
+  width: 24%;
+  transform: translateX(-50%);
+}
+
+.sc-road {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.sc-road line {
+  stroke: rgb(0 0 0 / 0.35);
+  stroke-width: 5;
+  stroke-linecap: round;
+  stroke-dasharray: 1 11;
+  vector-effect: non-scaling-stroke;
+}
+
+/* 進んだぶんだけ道が塗られる。押している間だけ伸びるので、押す＝進むが画でも分かる */
+.sc-road .done {
+  stroke: var(--yellow);
+  stroke-width: 9;
+  stroke-dasharray: none;
+}
+
+.sc-walker {
+  position: absolute;
+  width: 24%;
+  transform: translateX(-50%);
+}
+
+.sc-walker.walk svg {
+  animation: sc-hop 0.2s ease-in-out infinite;
+}
+
+.sc-office.caught .sc-walker {
+  transform: translateX(-50%) rotate(95deg);
+}
+
+@keyframes sc-hop {
+  50% {
+    transform: translateY(-12%) rotate(-6deg);
+  }
+}
+
+.sc-step {
+  position: absolute;
+  left: 96%;
+  top: 34%;
+  padding: 0 6px;
+  border: 2px solid var(--ink);
+  border-radius: 8px;
+  background: #fff;
+  font-size: 14px;
+  white-space: nowrap;
+}
+
+.sc-hold {
+  position: absolute;
+  left: 12px;
+  right: 12px;
+  bottom: 3.5%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: min(56px, 16%);
+  border: 3px solid var(--ink);
+  border-radius: 16px;
+  background: #fff;
+  box-shadow: 0 6px 0 var(--ink);
+  font-family: var(--font-pop);
+  font-size: 22px;
+  white-space: nowrap;
+}
+
+.sc-hold svg {
+  flex: none;
+  width: 40px;
+  height: 84%;
+}
+
+.sc-hold.down {
+  background: var(--yellow);
+  box-shadow: 0 1px 0 var(--ink);
+  transform: translateY(5px);
+}
+
+.sc-hold.danger {
+  background: #ff5b3a;
+  color: #fff;
+}
+
+.sc-hold.call {
+  animation: sc-press 0.5s ease-in-out infinite;
+}
+
+@keyframes sc-press {
+  50% {
+    background: var(--yellow);
+    transform: translateY(4px);
+    box-shadow: 0 2px 0 var(--ink);
+  }
+}
+
+/* お昼は、カップ麺 */
+.scene .sc-pour {
+  background: #bfe9ff;
+}
+
+.sc-cup {
+  position: absolute;
+  left: 50%;
+  top: 20%;
+  bottom: 7%;
+  width: 52%;
+  border: 6px solid var(--ink);
+  border-top: 0;
+  border-radius: 0 0 14px 14px;
+  background: #fff;
+  transform: translateX(-50%);
+}
+
+.sc-noodle {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: 100%;
+  height: 42%;
+}
+
+.sc-soup {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  border-radius: 0 0 8px 8px;
+  background: #e98f3cb8;
+}
+
+.sc-soup i {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: min(12px, 100%);
+  border-top: 3px solid var(--ink);
+  border-bottom: 2px solid var(--ink);
+  background: #ffe9c7;
+}
+
+.sc-mark {
+  position: absolute;
+  left: -16%;
+  right: -16%;
+  height: 0;
+  border-top: 5px dashed #c42f2f;
+  transform: translateY(50%);
+}
+
+.sc-mark b {
+  position: absolute;
+  left: 100%;
+  top: -17px;
+  margin-left: 4px;
+  padding: 0 6px;
+  border: 2px solid var(--ink);
+  border-radius: 8px;
+  background: var(--yellow);
+  font-size: 14px;
+  white-space: nowrap;
+}
+
+.sc-stream {
+  position: absolute;
+  left: 50%;
+  top: 0;
+  bottom: 9%;
+  width: 16px;
+  border: solid var(--ink);
+  border-width: 0 3px;
+  background: #eaf8ff;
+  transform: translateX(-50%);
+}
+
+.sc-spill {
+  position: absolute;
+  left: 12%;
+  right: 12%;
+  bottom: 0;
+  height: 26px;
+  border: 4px solid var(--ink);
+  border-bottom: 0;
+  border-radius: 50% 50% 0 0;
+  background: #e98f3c;
+}
+
+/* 料理待ち、3分 */
+.scene .sc-kitchen {
+  background: linear-gradient(#ffb454 40%, #ff8a1f 40%);
+}
+
+.scene .sc-kitchen.served {
+  background: repeating-conic-gradient(from 0deg at 50% 55%, #ff9cc2 0 15deg, #ffc4da 15deg 30deg);
+}
+
+.scene .sc-kitchen.burnt {
+  background: linear-gradient(#5d5a63 40%, #3b3940 40%);
+}
+
+.sc-kitchen.burnt .micro-corner {
+  color: #fff;
+}
+
+.sc-pan {
+  position: absolute;
+  left: 50%;
+  bottom: 2%;
+  width: 88%;
+  max-width: 440px;
+  transform: translateX(-50%);
+}
+
+.sc-pancake {
+  position: absolute;
+  left: 50%;
+  top: 61%;
+  width: 56%;
+  max-width: 280px;
+}
+
+.sc-plate {
+  position: absolute;
+  left: 50%;
+  top: 54%;
+  width: 86%;
+  max-width: 430px;
+  transform: translate(-50%, -50%);
+  animation: sc-serve 0.25s ease-out;
+}
+
+@keyframes sc-serve {
+  from {
+    transform: translate(-50%, -150%) rotate(-30deg);
+  }
+}
+
+.sc-sparkle {
+  position: absolute;
+  z-index: 6;
+  left: 8%;
+  top: 16%;
+  width: 17%;
+  max-width: 80px;
+  animation: sc-twinkle 0.5s ease-out both;
+}
+
+.sc-sparkle.k1 {
+  left: auto;
+  right: 7%;
+  top: 30%;
+  width: 22%;
+  animation-delay: 0.1s;
+}
+
+.sc-sparkle.k2 {
+  left: 13%;
+  top: 60%;
+  width: 12%;
+  animation-delay: 0.18s;
+}
+
+@keyframes sc-twinkle {
+  from {
+    transform: scale(0) rotate(-90deg);
+  }
+  60% {
+    transform: scale(1.3) rotate(10deg);
+  }
+}
+
+/* 証明写真、一発勝負。左右の赤は写真機のカーテン */
+.scene .sc-photo {
+  background: linear-gradient(90deg, #c42f2f 0 9%, #8ec5ff 9% 91%, #c42f2f 91%);
+}
+
+.scene .sc-photo.ok {
+  background: #fff;
+}
+
+.scene .sc-photo.ng {
+  background: #b9c4d6;
+}
+
+.sc-face {
+  position: absolute;
+  left: 0;
+  top: 30px;
+  width: 100%;
+  height: calc(100% - 30px);
+}
+
+/* 電車、いまどこ？ */
+.sc-window > svg,
+.sc-window canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.sc-window canvas {
+  touch-action: none;
+  transition: opacity 0.2s;
+}
+
+/* 拭き終わったら残りのくもりも一気に晴れる */
+.sc-window.cleared canvas {
+  opacity: 0;
+}
+
+/* 電車の窓の枠。くもりを拭いているのが窓だと分かるように、こする面の上にかぶせる */
+.sc-window::after {
+  content: '';
+  position: absolute;
+  inset: 10px 0 0;
+  border: 14px solid #7d8a99;
+  outline: 3px solid var(--ink);
+  outline-offset: -14px;
+  pointer-events: none;
+}
+
+.sc-percent {
+  position: absolute;
+  right: 24px;
+  top: 34px;
+  z-index: 2;
+  padding: 0 10px;
+  border: 2px solid var(--ink);
+  border-radius: 999px;
+  background: #fff;
+  font-weight: 900;
+  font-variant-numeric: tabular-nums;
+}

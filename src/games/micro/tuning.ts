@@ -1,5 +1,5 @@
 // ミニゲームの調整値を 1 か所に集めたもの（設計 docs/dev/02-architecture.md §7.1）。
-// ラッシュ・ひとり用・各ミニゲームの本体（core.ts / action.tsx / brain.tsx / MicroStage.tsx / rush/logic.ts / registry.ts）は
+// ラッシュ・ひとり用・各ミニゲームの本体（core.ts / action.tsx / brain.tsx / scene-logic.ts / MicroStage.tsx / rush/logic.ts / registry.ts）は
 // ここから読むので、数値を変えるだけで反映される。値を変えたら `npm test`（validateTuning の妥当性テスト）で範囲を確かめる。
 // 「大きくすると易しい / 難しい」を各値の横に書いている。難易度に関係しない見た目の係数（大きさ・配置など）は各ファイルに残している。
 
@@ -22,6 +22,7 @@ export type Tuning = {
   };
   solo: { introMs: number };
   stage: { verdictMs: number; minPlayMs: number };
+  scene: { beatMs: number; endingMs: number };
   speed: { everyStages: number; step: number; max: number };
   lives: { default: number; choices: readonly number[] };
   micro: Record<string, MicroTuning>;
@@ -43,6 +44,11 @@ export const TUNING = {
   stage: {
     verdictMs: 1500, // MicroStage の成否表示時間（難易度には影響しない）
     minPlayMs: 800, // 遅れて始まっても最低限遊べる時間。大きくすると易しい
+  },
+  // 場面つきのミニゲーム（「スキマ時間あるある」。core.ts の scene）の間の取り方。難易度には影響しない
+  scene: {
+    beatMs: 420, // 結末の前半（「料理、」）から後半（「焦げた」）までの間
+    endingMs: 2200, // ひとり用で結末を見せる時間。文を読むので、ふつうの判定表示（stage.verdictMs）より長くする
   },
   speed: {
     everyStages: 5, // 何ステージごとに速くなるか。大きくすると易しい
@@ -153,6 +159,77 @@ export const TUNING = {
         visibleMs: 1000, // 経過時間が見えている時間。大きくすると易しい
       },
     },
+    // ここから下は場面つきの 5 種（Issue #67）。時間（xxxMs）のうち「速くなると縮む」ものは、時間 ÷ 倍率 で使う
+    // 定時、そっと帰る：長押しで進み、上司が振り向く前に離す
+    daruma: {
+      enabled: true,
+      baseMs: 5000,
+      scales: true,
+      params: {
+        runMs: 1400, // 出口までに進む必要のある時間の合計（速くなると縮む）。大きくすると難しい
+        safeMinMs: 600, // 後ろを向いている時間の下限（速くなると縮む）。大きくすると易しい
+        safeMaxMs: 800, // 同じく上限
+        watchMinMs: 500, // こちらを見ている時間の下限（速くなると縮む）。大きくすると難しい
+        watchMaxMs: 650, // 同じく上限
+        warnMs: 420, // 振り向く前ぶれの時間（速くなると縮む）。大きくすると易しい
+        warnFloorMs: 280, // 前ぶれの時間の下限。人の反応より短くしないため
+        graceMs: 120, // 見られてから指を離すまでの猶予。大きくすると易しい
+      },
+    },
+    // お昼は、カップ麺：長押しでお湯を注ぎ、線で離す
+    pour: {
+      enabled: true,
+      baseMs: 4500,
+      scales: true,
+      params: {
+        fillMs: 2600, // 空から満タンまでの時間（速くなると縮む）。大きくすると易しい
+        targetMin: 50, // 線の高さの下限（%）
+        targetMax: 86, // 線の高さの上限（%）
+        tolerance: 6, // 線からのずれの許容（±%）。大きくすると易しい
+        ignoreMs: 150, // これより短い押しは「触っただけ」として判定しない
+      },
+    },
+    // 料理待ち、3分：きつね色になったらタップ
+    flip: {
+      enabled: true,
+      baseMs: 4800,
+      scales: true,
+      params: {
+        sides: 2, // 焼く面の数
+        cookMinMs: 1900, // 焼き始めてからこげるまでの時間の下限（速くなると縮む）。大きくすると易しい
+        cookMaxMs: 2300, // 同じく上限。下限との差があるので、時間だけを覚えても当たらない
+        goodFromRatio: 0.55, // きつね色になる焼け具合。小さくすると易しい
+        goodToRatio: 0.88, // こげ始める焼け具合。大きくすると易しい
+        flipMs: 340, // 宙に浮いている時間（速くなると縮む）
+      },
+    },
+    // 証明写真、一発勝負：長押しで顔が大きくなり、点線と重なったら離す
+    grow: {
+      enabled: true,
+      baseMs: 4500,
+      scales: true,
+      params: {
+        growMs: 2400, // 最小から最大までの時間（速くなると縮む）。大きくすると易しい
+        startScale: 0.22, // 押す前の大きさ（点線の最大を 1 とする目安）
+        endScale: 1.2, // 押し続けたときの大きさの上限（ここまで行くと失敗）
+        targetMin: 0.6, // 点線の大きさの下限
+        targetMax: 1.0, // 点線の大きさの上限
+        tolerance: 0.07, // 大きさのずれの許容（±）。大きくすると易しい
+        curve: 1.4, // 1 より大きいと後半ほど速く育つ。大きくすると難しい
+        ignoreMs: 150, // これより短い押しは「触っただけ」として判定しない
+      },
+    },
+    // 電車、いまどこ？：窓のくもりをこする
+    wipe: {
+      enabled: true,
+      baseMs: 4500,
+      scales: true,
+      params: {
+        brushRatio: 0.14, // こする太さ（半径、画面の幅に対する割合）。大きくすると易しい
+        needStartRatio: 0.65, // 最初にふき取る必要のある割合
+        needEndRatio: 0.8, // 最高速度でふき取る必要のある割合。大きくすると難しい
+      },
+    },
   },
 } satisfies Tuning;
 
@@ -176,6 +253,7 @@ export function validateTuning(t: Tuning): string[] {
     ['rush', t.rush],
     ['solo', t.solo],
     ['stage', t.stage],
+    ['scene', t.scene],
   ] as const) {
     for (const [k, v] of Object.entries(values)) positive(`${group}.${k}`, v);
   }

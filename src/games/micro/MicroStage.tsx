@@ -1,14 +1,16 @@
 import { useCallback, useRef, useState } from 'react';
 import { useTicker } from '../../components/ui';
-import { microMeta, type MicroResult, type MicroRound } from './core';
+import { microMeta, roundSpeed, type MicroResult, type MicroRound, type PlayResult } from './core';
 import { MICRO_COMPONENTS } from './registry';
+import { SceneEnding, SceneFrame, ScenePanel } from './SceneFrame';
 import { TUNING } from './tuning';
 
 type Props = {
   round: MicroRound;
   playing: boolean;
   now: () => number;
-  onSubmit: (r: MicroResult) => void;
+  // 失敗の理由（why）も渡す。ホストへ送るときは score と success だけにする
+  onSubmit: (r: PlayResult) => void;
   // ホストが既に受け取っている自分の結果（リロード時など）
   existing?: MicroResult;
   label?: string;
@@ -27,7 +29,7 @@ export default function MicroStage({ round, playing, now, onSubmit, existing, la
   useTicker(100);
   const meta = microMeta(round.microId);
   const Game = MICRO_COMPONENTS[round.microId];
-  const [local, setLocal] = useState<{ seed: number; result: MicroResult; at: number } | null>(null);
+  const [local, setLocal] = useState<{ seed: number; result: PlayResult; at: number } | null>(null);
   const sent = useRef<number | null>(null);
   const submitRef = useRef(onSubmit);
   submitRef.current = onSubmit;
@@ -36,7 +38,7 @@ export default function MicroStage({ round, playing, now, onSubmit, existing, la
 
   // 子ゲームのタイマーがリセットされないよう、seed ごとに同一の関数を渡す
   const done = useCallback(
-    (r: MicroResult) => {
+    (r: PlayResult) => {
       if (sent.current === round.seed) return;
       sent.current = round.seed;
       setLocal({ seed: round.seed, result: r, at: Date.now() });
@@ -46,10 +48,27 @@ export default function MicroStage({ round, playing, now, onSubmit, existing, la
   );
 
   const t = now();
-  const myResult = local?.seed === round.seed ? local.result : (existing ?? null);
+  const myResult: PlayResult | null = local?.seed === round.seed ? local.result : (existing ?? null);
+  const scene = meta.scene;
 
   if (t < round.startAt) {
     const sec = Math.ceil((round.startAt - t) / 1000);
+    if (scene) {
+      // STAGE の番号は上の見出しにも出ているので、ここではスピードアップだけを知らせる
+      const aside = (
+        <>
+          {label === 'SPEED UP!' && <i className="scene-speed">{label}</i>}
+          <b className="scene-count" aria-label={`あと${sec}秒`}>
+            {sec}
+          </b>
+        </>
+      );
+      return (
+        <SceneFrame scene={scene} aside={aside} caption={<p className="scene-how">{meta.hint}</p>}>
+          <ScenePanel meta={meta} />
+        </SceneFrame>
+      );
+    }
     return (
       <div className="micro-intro">
         {label && <p className={`micro-label${label === 'SPEED UP!' ? ' speed' : ''}`}>{label}</p>}
@@ -63,6 +82,13 @@ export default function MicroStage({ round, playing, now, onSubmit, existing, la
   }
 
   if (!playing) {
+    if (scene) {
+      return (
+        <SceneFrame scene={scene} caption={<p className="scene-how">観戦中…</p>}>
+          <ScenePanel meta={meta} />
+        </SceneFrame>
+      );
+    }
     return (
       <div className="micro-intro">
         <p className="micro-title">{meta.title}</p>
@@ -75,7 +101,10 @@ export default function MicroStage({ round, playing, now, onSubmit, existing, la
   const showVerdict =
     local?.seed === round.seed && (holdVerdict || Date.now() - local.at < VERDICT_MS) && playDuration.current?.seed === round.seed;
 
-  if (myResult && !showVerdict) {
+  // 場面つきは、結末を読んでいる途中で画面が切り替わらないよう、次へ進むまでゲームの画と結末を残す
+  const keepScene = scene !== undefined && local?.seed === round.seed && playDuration.current?.seed === round.seed;
+
+  if (myResult && !showVerdict && !keepScene) {
     return (
       <div className={`micro-intro ${myResult.success ? 'ok' : 'ng'}`}>
         <p className="micro-title">{myResult.success ? 'クリア！' : 'ミス！'}</p>
@@ -88,11 +117,20 @@ export default function MicroStage({ round, playing, now, onSubmit, existing, la
   if (playDuration.current?.seed !== round.seed) {
     playDuration.current = { seed: round.seed, ms: Math.max(TUNING.stage.minPlayMs, round.startAt + round.duration - t) };
   }
+  const game = <Game key={round.seed} seed={round.seed} duration={playDuration.current.ms} speed={roundSpeed(round)} onDone={done} />;
+  if (scene) {
+    const note = showVerdict ? (myResult?.success ? undefined : missNote) : waitingMessage;
+    return (
+      <SceneFrame scene={scene} caption={myResult ? <SceneEnding scene={scene} result={myResult} note={note} /> : <p className="scene-how">{meta.hint}</p>}>
+        {game}
+      </SceneFrame>
+    );
+  }
   return (
     <div className="micro-play">
       <p className="micro-title-sm">{meta.title}</p>
       <div className="micro-frozen">
-        <Game key={round.seed} seed={round.seed} duration={playDuration.current.ms} onDone={done} />
+        {game}
         {showVerdict && myResult && <Verdict ok={myResult.success} note={myResult.success ? undefined : missNote} />}
       </div>
     </div>

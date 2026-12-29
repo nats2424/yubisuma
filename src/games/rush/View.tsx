@@ -1,9 +1,11 @@
+import { useState } from 'react';
 import { PlayerName } from '../../components/cpu';
 import { Panel } from '../../components/ui';
 import Hearts from '../micro/Hearts';
 import MicroStage from '../micro/MicroStage';
+import { SceneEnding } from '../micro/SceneFrame';
 import StageTrack from '../micro/StageTrack';
-import { speedForStage } from '../micro/core';
+import { microMeta, speedForStage, type PlayResult } from '../micro/core';
 import type { GameViewProps } from '../types';
 import { alive, ranking, stageKind, type RushAction, type RushState } from './logic';
 
@@ -13,6 +15,8 @@ const KIND_NOTE = {
 } as const;
 
 export default function RushView({ state: s, me, players, send, now }: GameViewProps<RushState, RushAction>) {
+  // 自分の画面で起きた結果。失敗の理由はホストに送らないので、ステージ結果でも同じ結末を出すためにここで覚えておく
+  const [played, setPlayed] = useState<{ seed: number; result: PlayResult } | null>(null);
   const startLives = s.startLives;
   const meAlive = s.lives[me] > 0;
   const rank = ranking(s);
@@ -41,6 +45,10 @@ export default function RushView({ state: s, me, players, send, now }: GameViewP
   }
 
   const nextKind = stageKind(s.stage + 1, alive(s).length);
+  const failed = s.lastFailed.includes(me);
+  const scene = microMeta(s.round.microId).scene;
+  // ホストに届いた成否と食い違うとき（締め切りに間に合わなかったなど）は、ふつうの「ミス！」に戻す
+  const ending = scene && meAlive && played?.seed === s.round.seed && played.result.success === !failed ? { scene, result: played.result } : null;
   const speedUp = s.stage > 1 && speedForStage(s.stage) > speedForStage(s.stage - 1);
   return (
     <div className="stack">
@@ -63,13 +71,18 @@ export default function RushView({ state: s, me, players, send, now }: GameViewP
           label={speedUp ? 'SPEED UP!' : `STAGE ${s.stage}`}
           waitingMessage={alive(s).length > 1 ? 'みんなを待っています' : ''}
           missNote="ライフが1つ減った"
-          onSubmit={(result) => send({ type: 'submit', result })}
+          onSubmit={(result) => {
+            setPlayed({ seed: s.round.seed, result });
+            send({ type: 'submit', result: { score: result.score, success: result.success } });
+          }}
         />
       ) : (
-        <div className={`micro-intro ${s.lastFailed.includes(me) ? 'ng' : meAlive ? 'ok' : ''}`}>
-          <p className="micro-title">
-            {s.lastFailed.includes(me) ? (s.lives[me] > 0 ? 'ミス！' : 'ゲームオーバー') : meAlive ? 'クリア！' : '観戦中'}
-          </p>
+        <div className={`micro-intro ${failed ? 'ng' : meAlive ? 'ok' : ''}`}>
+          {ending ? (
+            <SceneEnding {...ending} />
+          ) : (
+            <p className="micro-title">{failed ? (meAlive ? 'ミス！' : 'ゲームオーバー') : meAlive ? 'クリア！' : '観戦中'}</p>
+          )}
           {s.lastHealed.includes(me) && <p className="rush-event heal">❤️ ライフ+1</p>}
           {s.lastHit.includes(me) && <p className="rush-event hit">⚔️ ライフ-1（1位に削られた）</p>}
           {s.lastWinners.length > 0 && (

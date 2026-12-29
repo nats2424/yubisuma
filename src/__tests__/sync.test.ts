@@ -379,7 +379,9 @@ describe('ホスト交代・復帰（B-17）', () => {
     expect(snap(room.peers.a).isHost).toBe(false);
     expect(stateOf(room.peers.c).epoch).toBeGreaterThanOrEqual(newer.epoch);
     expect(stateOf(room.peers.c).hostId).toBe('b');
-    const t0 = room.sim.clock.now();
+    // 受け取った時刻ちょうどの送信は、受け取る直前（まだ古い世代のホスト）のものなので数えない。
+    // 出題のステージの長さしだいで、定期配信と受け取りが同じ時刻になることがある
+    const t0 = room.sim.clock.now() + 1;
     room.settle(15000);
     expect(room.sent('a', 'state', t0)).toHaveLength(0);
     expect(room.hostIds()).toEqual(['b', 'b', 'b']);
