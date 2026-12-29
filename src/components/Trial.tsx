@@ -14,7 +14,7 @@ import { CpuAvatar, CpuContext, cpuInfo, CpuTag, HumanAvatar, PlayerName } from 
 import ErrorBoundary, { reloadPage } from './ErrorBoundary';
 import GameIcon from './GameIcon';
 import { Brand } from './Layout';
-import { Panel } from './ui';
+import { Panel, RuleList } from './ui';
 
 // 文言（案。PdM と詰める）
 const NOTE_REAL_ROOM = '本物の部屋なら、URL を送るだけで友達が入れます';
@@ -32,10 +32,10 @@ const TRAIT: Record<CpuTier, { short: string; long: string }> = {
   slow: { short: 'ゆっくり', long: 'ゆっくり・気まま' },
 };
 
-// #/trial でゲームを選んだときは、着いた先ですぐ始める（AC-T1：入口 → ゲームを選ぶ の 2 タップで始まる）。
+// #/trial やトップのシートでゲームを選んだときは、着いた先ですぐ始める（AC-T1：入口 → ゲームを選ぶ の 2 タップで始まる）。
 // #/trial/<id> を直接開いたとき（SNS のリンク）は「はじめる」の 1 タップを残す
 let autoStart: TrialGameId | null = null;
-const goTrial = (id?: TrialGameId, start = false) => {
+export const goTrial = (id?: TrialGameId, start = false) => {
   autoStart = start && id ? id : null;
   location.hash = id ? `#/trial/${id}` : '#/trial';
 };
@@ -302,15 +302,5 @@ function TrialBroken() {
         </button>
       </div>
     </Panel>
-  );
-}
-
-function RuleList({ rules }: { rules: string[] }) {
-  return (
-    <ol className="rules">
-      {rules.map((r) => (
-        <li key={r}>{r}</li>
-      ))}
-    </ol>
   );
 }

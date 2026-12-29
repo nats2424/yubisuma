@@ -17,7 +17,7 @@ import ErrorBoundary, { CrashScreen, reloadPage } from './ErrorBoundary';
 import { Brand, DemoBanner } from './Layout';
 import { PrivacyLink } from './Privacy';
 import { roomUrl, inviteText, shareOrCopy, copyText, canWebShare } from './share';
-import { ConfirmButton, Panel } from './ui';
+import { ConfirmButton, Panel, RuleList } from './ui';
 
 type Props = { code: string; create: boolean; initialGame?: string; onCreated: () => void };
 
@@ -842,16 +842,6 @@ function GameArea({ room, state }: { room: RoomHandle; state: RoomState }) {
       </ErrorBoundary>
       {over && <NextActions room={room} state={state} def={def} />}
     </div>
-  );
-}
-
-function RuleList({ rules }: { rules: string[] }) {
-  return (
-    <ol className="rules">
-      {rules.map((r) => (
-        <li key={r}>{r}</li>
-      ))}
-    </ol>
   );
 }
 
