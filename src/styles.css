@@ -4017,6 +4017,17 @@ button.card {
   padding: 36px 16px 20px;
 }
 
+/* 3秒ぴったり：結果（3.00・誤差・ぴったり！）を上に詰め、下の判定の印と重ならないようにする */
+.micro-stage.timing {
+  justify-content: flex-start;
+  gap: 8px;
+  padding-top: 32px;
+}
+
+.micro-stage.timing .micro-big.small {
+  white-space: nowrap;
+}
+
 /* 残り時間：墨線の枠＋区切り線入りのバー（長さと区切りで残りが分かる） */
 .micro-timebar {
   position: absolute;
@@ -4247,7 +4258,9 @@ button.card {
   position: absolute;
   inset: 0;
   display: grid;
-  place-items: center;
+  /* 結果の文字（3.00 秒・ぴったり！・連打の回数など）は面の上〜中ほどに出るので、印は下に寄せて重ねない */
+  place-items: end center;
+  padding-bottom: 10px;
   border-radius: 16px;
   background: rgb(0 0 0 / 0.12);
   pointer-events: all;
@@ -4257,7 +4270,7 @@ button.card {
   position: relative;
   display: grid;
   place-items: center;
-  width: min(84%, 290px);
+  width: min(56%, 170px);
   transform: rotate(-5deg);
   animation: stamp-in 0.22s cubic-bezier(0.2, 1.6, 0.4, 1);
 }
@@ -4298,10 +4311,10 @@ button.card {
   align-items: center;
   gap: 6px;
   font-family: var(--font-pop);
-  font-size: clamp(30px, 10vw, 40px);
+  font-size: clamp(20px, 6.5vw, 24px);
   line-height: 1.1;
   color: #fff;
-  -webkit-text-stroke: 6px var(--ink);
+  -webkit-text-stroke: 4px var(--ink);
   paint-order: stroke fill;
 }
 
@@ -4310,13 +4323,13 @@ button.card {
   font-style: normal;
   display: grid;
   place-items: center;
-  width: 38px;
-  height: 38px;
+  width: 24px;
+  height: 24px;
   border-radius: 50%;
   background: #fff;
   border: 3px solid var(--ink);
   font-family: var(--font-body);
-  font-size: 22px;
+  font-size: 14px;
   font-weight: 900;
   color: var(--ink);
   -webkit-text-stroke: 0;
