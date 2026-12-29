@@ -3407,9 +3407,95 @@ html:has(.home-sheet[open]) {
   margin-left: 6px;
 }
 
-.bluff-breakdown {
-  display: block;
-  font-size: 13px;
+/* 得点の積み上げ棒。360px・8人でも 1 行に収まるよう、名前は折り返さず省略する */
+.score-chart ol {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+}
+
+.score-chart li {
+  display: grid;
+  grid-template-columns: minmax(0, 6.5em) minmax(0, 1fr) 3.6em;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 6px;
+  border-radius: 8px;
+}
+
+.score-chart li.me {
+  background: var(--accent-soft);
+  outline: 2px solid var(--line);
+}
+
+.score-name {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  line-height: 1.25;
+  font-weight: 700;
+  overflow: hidden;
+}
+
+.score-name small {
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.score-bar {
+  display: flex;
+  height: 22px;
+  min-width: 0;
+}
+
+.score-bar .seg {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 18px;
+  border: 2px solid var(--line);
+  color: #1c1a17;
+  font-size: 12px;
+  font-weight: 800;
+  box-sizing: border-box;
+}
+
+.score-bar .seg + .seg {
+  margin-left: -2px;
+}
+
+.seg.spotted,
+.sw.spotted {
+  background: var(--yellow);
+}
+
+.seg.fooled,
+.sw.fooled {
+  background: var(--pink);
+}
+
+.score-pt {
+  text-align: right;
+  white-space: nowrap;
+}
+
+.score-legend {
+  display: flex;
+  gap: 12px;
+  margin: 0 0 6px;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.score-legend .sw {
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  margin-right: 4px;
+  border: 2px solid var(--line);
+  vertical-align: -2px;
 }
 
 .bluff-best + .bluff-best {

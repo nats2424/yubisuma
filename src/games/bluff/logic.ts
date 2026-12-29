@@ -269,6 +269,19 @@ export const ranking = (s: BluffState): RankRow[] => {
   return rows.sort((a, b) => b.points - a.points).map((r) => ({ ...r, rank: 1 + rows.filter((x) => x.points > r.points).length }));
 };
 
+export type ScoreRow = { id: string; spottedPts: number; foolPts: number; points: number; total: number };
+
+// 得点グラフ用。upTo までの問題の合計を「計」として添える（round 未指定なら全問）。画面の数字も playerRound / ranking と同じ計算を通す
+export const roundScores = (s: BluffState, r: BluffRound, upTo = s.log.length): ScoreRow[] => {
+  const rows = s.order.map((id) => {
+    const my = playerRound(s, r, id);
+    const total = s.log.slice(0, upTo).reduce((n, x) => n + playerRound(s, x, id).points, 0);
+    return { id, spottedPts: my.spotted ? TRUTH_POINTS : 0, foolPts: my.fooled * FOOL_POINTS, points: my.points, total };
+  });
+  // sort は安定なので、同点は参加順のまま
+  return rows.sort((a, b) => b.points - a.points);
+};
+
 export type BestLie = { round: number; option: number; text: string; by: string[]; count: number };
 
 // 今日いちばんの嘘（いちばん多くの人を騙した、人が書いた嘘）。同数なら全部
