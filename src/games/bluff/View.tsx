@@ -254,7 +254,9 @@ function ScoreChart({ bars, max, players, me, label, plus }: { bars: Bar[]; max:
         {bars.map((b) => (
           <li key={b.id} className={b.id === me ? 'me' : ''}>
             <span className="score-name">
-              <PlayerName players={players} id={b.id} />
+              <span className="score-who">
+                <PlayerName players={players} id={b.id} />
+              </span>
               <small className="muted">{b.sub}</small>
             </span>
             <span

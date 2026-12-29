@@ -3407,7 +3407,8 @@ html:has(.home-sheet[open]) {
   margin-left: 6px;
 }
 
-/* 得点の積み上げ棒。360px・8人でも 1 行に収まるよう、名前は折り返さず省略する */
+/* 得点の積み上げ棒。名前と CPU の印を省略したくないので、1 行目に名前と小さな補足、
+   2 行目に棒と点数を置く（360px・8人でも名前が切れない） */
 .score-chart ol {
   list-style: none;
   margin: 0;
@@ -3418,9 +3419,10 @@ html:has(.home-sheet[open]) {
 
 .score-chart li {
   display: grid;
-  grid-template-columns: minmax(0, 6.5em) minmax(0, 1fr) 3.6em;
+  grid-template-columns: minmax(0, 1fr) 3.6em;
   align-items: center;
-  gap: 8px;
+  column-gap: 8px;
+  row-gap: 2px;
   padding: 4px 6px;
   border-radius: 8px;
 }
@@ -3431,17 +3433,26 @@ html:has(.home-sheet[open]) {
 }
 
 .score-name {
+  grid-column: 1 / -1;
   display: flex;
-  flex-direction: column;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
   min-width: 0;
   line-height: 1.25;
   font-weight: 700;
-  overflow: hidden;
+}
+
+.score-who {
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 .score-name small {
+  flex: none;
   font-size: 11px;
   font-weight: 700;
+  white-space: nowrap;
 }
 
 .score-bar {
