@@ -3407,6 +3407,11 @@ html:has(.home-sheet[open]) {
   margin-left: 6px;
 }
 
+/* 見ぬいた人の行（3.2 秒から 0.3 秒）が出きってから出す */
+.score-reveal {
+  animation: quiz-fade 0.3s ease-out 3.6s both;
+}
+
 /* 得点の積み上げ棒。名前と CPU の印を省略したくないので、1 行目に名前と小さな補足、
    2 行目に棒と点数を置く（360px・8人でも名前が切れない） */
 .score-chart ol {

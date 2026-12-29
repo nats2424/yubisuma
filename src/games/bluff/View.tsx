@@ -359,14 +359,17 @@ function Reveal({ state: s, me, players, send }: Props) {
           )}
         </div>
       </div>
-      <ScoreChart
-        bars={scores.map((x) => ({ ...x, sub: `計${x.total}点` }))}
-        max={scores[0]?.points ?? 0}
-        players={players}
-        me={me}
-        label="この問題の得点"
-        plus
-      />
+      {/* 棒の「見ぬいた」で当てた人がわかるので、見ぬいた人の行（3.2 秒）が出たあとに出す */}
+      <div className="score-reveal">
+        <ScoreChart
+          bars={scores.map((x) => ({ ...x, sub: `計${x.total}点` }))}
+          max={scores[0]?.points ?? 0}
+          players={players}
+          me={me}
+          label="この問題の得点"
+          plus
+        />
+      </div>
       {playing && (
         <>
           <button className="btn primary block" disabled={pressed} onClick={() => send({ type: 'next', round: s.round })}>
