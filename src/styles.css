@@ -4992,13 +4992,15 @@ button.card {
   }
 }
 
-/* ラッシュの ❤️ 回復・⚔️ 勝負ステージの一言。360px で折り返してよい */
+/* ラッシュの ❤️ 回復・⚔️ 勝負ステージの一言。360px で折り返してよい。
+   地は両テーマとも白（--paper）なので、文字は墨（--ink）に固定する（ダークモードで白地に白文字になっていた） */
 .rush-kind {
   margin: 0;
   padding: 6px 12px;
   text-align: center;
   font-weight: 700;
   font-size: 14px;
+  color: var(--ink);
   background: var(--paper);
   border: 2px solid var(--ink);
   border-radius: 999px;
