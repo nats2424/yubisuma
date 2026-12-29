@@ -5695,9 +5695,13 @@ button.card {
   white-space: nowrap;
 }
 
-/* 先着チケット、10時発売 */
+/* 先着チケット、10時発売。
+   上の帯（52px）の中に状況の文字を置くので、中身は上から詰める。
+   中央寄せだと、背の高い画面でボタンの高さが上限（240px）に届いたとき全体が下がり、
+   白い文字が帯の外の薄い地に出て読めなくなっていた */
 .scene .sc-ticket {
   background: linear-gradient(#6f4fd0 0 52px, #f3efff 52px);
+  justify-content: flex-start;
 }
 
 .sc-status {
@@ -5716,6 +5720,8 @@ button.card {
   flex: 1;
   min-height: 0;
   max-height: 240px;
+  /* 上限に届いて余った高さは上下に分け、ボタンを残りの面の真ん中に置く */
+  margin-block: auto;
   width: 82%;
   aspect-ratio: auto;
   border-radius: 28px;
