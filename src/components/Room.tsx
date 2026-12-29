@@ -1,5 +1,6 @@
-import { useCallback, useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { goHome, goRoom } from '../App';
+import { MAX_CPU_SEATS, supportsCpu } from '../games/cpu/members';
 import { CATEGORIES, GAMES, gamesIn } from '../games/registry';
 import { canPlayWith, playersShort, sortGamesForPlayers } from '../games/order';
 import { CATEGORY_INFO, resolveOptions, type GameDef } from '../games/types';
@@ -11,6 +12,7 @@ import { useRoom, type RoomHandle } from '../room/useRoom';
 import { useRoomMetrics } from '../room/useRoomMetrics';
 import { trackInviteShare, trackRulesOpen } from '../lib/analytics';
 import Chat from './Chat';
+import { CpuContext, cpuInfo, NO_CPU } from './cpu';
 import QrCode from './QrCode';
 import GameIcon, { ChatIcon } from './GameIcon';
 import ErrorBoundary, { CrashScreen, reloadPage } from './ErrorBoundary';
@@ -760,6 +762,7 @@ function SelectedGame({ room, state, selected }: { room: RoomHandle; state: Room
               あと{selected.minPlayers - count}人必要です。{alone ? '上のカードからURLを送りましょう。' : '「招待する」からURLを送りましょう。'}
             </p>
           )}
+          {tooFew && <CpuStartButton room={room} def={selected} count={count} />}
           {tooMany && <p className="hint">このゲームは{selected.maxPlayers}人までです。</p>}
         </>
       ) : (
@@ -781,6 +784,11 @@ function GameArea({ room, state }: { room: RoomHandle; state: RoomState }) {
   const game = state.game!;
   const def = findGame(game.id);
   const [showRules, setShowRules] = useState(false);
+  // CPU の札は、ホストが CPU を入れた回だけ出す。どれが CPU かは状態の cpus だけで決める（名前の文字列では決めない）
+  const cpus = game.cpus;
+  const cpuCtx = useMemo(() => (cpus && cpus.length > 0 ? cpuInfo(new Map(cpus.map((c) => [c.id, c.tier]))) : null), [cpus]);
+  // CPU は常にオンライン扱い（View が「オフライン」と見なして外さないように）
+  const gameOnline = useMemo(() => (cpus && cpus.length > 0 ? new Set([...online, ...cpus.map((c) => c.id)]) : online), [online, cpus]);
   // ホストだけはロビーへ戻して、手元にあるゲームを選び直せる
   const toLobby = isHost ? () => dispatch({ type: 'endGame' }) : undefined;
 
@@ -830,18 +838,35 @@ function GameArea({ room, state }: { room: RoomHandle; state: RoomState }) {
       )}
       {/* 新しいゲームが始まったら（startedAt が変わったら）境界も作り直し、前回の失敗表示を持ち越さない */}
       <ErrorBoundary key={game.startedAt} fallback={(reset) => <GameCrashed onRetry={reset} onLobby={toLobby} />}>
+        <CpuContext.Provider value={cpuCtx ?? NO_CPU}>
         <View
           state={game.state}
           me={me}
           players={game.players}
-          online={online}
+          online={gameOnline}
           isHost={isHost}
           now={now}
           send={(action: unknown) => dispatch({ type: 'game', action })}
         />
+        </CpuContext.Provider>
       </ErrorBoundary>
       {over && <NextActions room={room} state={state} def={def} />}
     </div>
+  );
+}
+
+// 人数が足りないとき、ホストにだけ出す「CPU を入れて始める」。自動では足さない（押したときだけ。J-37 の CPU と同じ札が付く）。
+// 足すのは最低人数に届くまでの人数。CPU の判断があるゲームだけが対象（最低人数が 1 人のゲームは足りなくならない）
+function CpuStartButton({ room, def, count }: { room: RoomHandle; def: GameDef; count: number }) {
+  const need = def.minPlayers - count;
+  if (!room.isHost || count < 1 || need < 1 || need > MAX_CPU_SEATS || !supportsCpu(def.id)) return null;
+  return (
+    <button
+      className="btn block"
+      onClick={() => room.dispatch({ type: 'startGame', online: [...room.online], cpu: need })}
+    >
+      CPUを入れて始める（CPU {need}人）
+    </button>
   );
 }
 
@@ -881,6 +906,7 @@ function NextActions({ room, state, def }: { room: RoomHandle; state: RoomState;
         別のゲームを選ぶ
       </button>
       {tooFew && <p className="hint">「{def.name}」はあと{def.minPlayers - count}人必要です。</p>}
+      {tooFew && <CpuStartButton room={room} def={def} count={count} />}
       {tooMany && <p className="hint">「{def.name}」は{def.maxPlayers}人までです。</p>}
     </div>
   );

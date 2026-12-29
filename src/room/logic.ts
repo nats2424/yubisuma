@@ -1,3 +1,5 @@
+import { assignCpuIdsAvoiding, assignCpuNames, MAX_CPU_SEATS, supportsCpu } from '../games/cpu/members';
+import { CPU_TIERS, type CpuTier } from '../games/cpu/tuning';
 import { resolveOptions, type GameDef, type GameOptions, type GamePlayer } from '../games/types';
 
 export const MAX_ROOM_PLAYERS = 10;
@@ -14,6 +16,10 @@ export const START_GUARD_MS = 1500;
 export const SEQ_JUMP_MAX = 1000;
 
 export type RoomPlayer = { id: string; name: string };
+
+// ホストが「CPU を入れて始める」で足した、その回のゲームだけの参加者。部屋のメンバー（players）ではなく game.players に入る。
+// CPU かどうかはこの一覧だけで決める（名前や ID の形では決めない）。状態に持つので、ホストが交代しても新しいホストが続きを動かせる
+export type CpuSeat = { id: string; tier: CpuTier };
 
 export type ChatMessage = {
   id: string;
@@ -33,7 +39,8 @@ export type RoomState = {
   selectedGame: string;
   // ゲームごとのホスト設定
   gameOptions: Record<string, GameOptions>;
-  game: { id: string; players: GamePlayer[]; state: unknown; startedAt: number } | null;
+  // cpus は CPU を入れて始めた回だけ持つ（古い版の状態や、入れていない回では無い）
+  game: { id: string; players: GamePlayer[]; state: unknown; startedAt: number; cpus?: CpuSeat[] } | null;
   chat: ChatMessage[];
   // 参加者ごとの処理済み最大 seq（設計 §2.3）。状態の一部なのでホスト交代でも引き継がれる。
   // ACK 専用のメッセージは作らず、参加者はこの値を見て再送をやめる
@@ -47,7 +54,8 @@ export type RoomAction =
   | { type: 'chat'; text: string }
   | { type: 'selectGame'; gameId: string }
   | { type: 'setOption'; key: string; value: number }
-  | { type: 'startGame'; online: string[] }
+  // cpu：足りない人数を CPU で埋める（ホストだけ。最低人数に届くまでの人数ちょうどのときだけ受け付ける）
+  | { type: 'startGame'; online: string[]; cpu?: number }
   | { type: 'endGame' }
   | { type: 'game'; action: unknown }
   | { type: 'gameSystem'; action: unknown };
@@ -142,6 +150,9 @@ export const takeOverHost = (state: RoomState, me: string, now: number): RoomSta
   );
 };
 
+// いま進行中のゲームの CPU か
+export const isCpuInGame = (state: RoomState, id: string): boolean => !!state.game?.cpus?.some((c) => c.id === id);
+
 // ホスト端末で実行されるルームの状態遷移。変化がなければ同じオブジェクトを返す
 export const reduceRoom = (
   state: RoomState,
@@ -155,6 +166,8 @@ export const reduceRoom = (
 
   switch (action.type) {
     case 'join': {
+      // 進行中のゲームの CPU の ID は名乗らせない（その ID の操作を人間として受け付けてしまわないように）
+      if (isCpuInGame(state, by)) return state;
       const name = action.name.trim().slice(0, 10) || 'ゲスト';
       if (player) {
         if (player.name === name) return state;
@@ -202,7 +215,21 @@ export const reduceRoom = (
       if (!isHost || !def) return state;
       if (state.game && now - state.game.startedAt < START_GUARD_MS) return state;
       const online = new Set(action.online);
-      const gamePlayers = state.players.filter((p) => online.has(p.id) || p.id === by);
+      const humans = state.players.filter((p) => online.has(p.id) || p.id === by);
+      // CPU：足りない人数ちょうど・対応しているゲームだけ（自動では足さない。ボタンを押したホストの操作だけが入る）
+      let cpus: CpuSeat[] = [];
+      let gamePlayers: GamePlayer[] = humans;
+      const want = action.cpu ?? 0;
+      if (want !== 0) {
+        if (!Number.isSafeInteger(want) || want < 0 || want > MAX_CPU_SEATS || !supportsCpu(def.id) || humans.length + want !== def.minPlayers) {
+          return state;
+        }
+        const tiers = CPU_TIERS.slice(0, want);
+        const ids = assignCpuIdsAvoiding(new Set(state.players.map((p) => p.id)), want);
+        const names = assignCpuNames(tiers, humans.map((p) => p.name));
+        cpus = tiers.map((tier, i) => ({ id: ids[i], tier }));
+        gamePlayers = [...humans, ...ids.map((id, i) => ({ id, name: names[i] }))];
+      }
       if (gamePlayers.length < def.minPlayers || gamePlayers.length > def.maxPlayers) return state;
       let gameState: unknown;
       try {
@@ -213,7 +240,7 @@ export const reduceRoom = (
         return state;
       }
       return withChat(
-        { ...state, game: { id: def.id, players: gamePlayers, state: gameState, startedAt: now } },
+        { ...state, game: { id: def.id, players: gamePlayers, state: gameState, startedAt: now, ...(cpus.length > 0 ? { cpus } : {}) } },
         systemMessage(`「${def.name}」を開始しました`, now),
       );
     }
@@ -265,6 +292,8 @@ export const acceptAction = (
   // gameSystem はホスト自身のタイマー専用
   if (action.type === 'gameSystem') return null;
   if (!state.players.some((p) => p.id === by)) return null;
+  // CPU の操作はホスト端末が reduceRoom に直接入れる。ネットワークから CPU の ID で届いたものは受け付けない
+  if (isCpuInGame(state, by)) return null;
   const ack = ackOf(state, by);
   if (seq <= ack || seq > ack + SEQ_JUMP_MAX) return null;
   const next = reduceRoom(state, action, by, now, games);

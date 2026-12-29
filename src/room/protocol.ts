@@ -1,7 +1,8 @@
 // 通信メッセージの形と検証（設計 docs/dev/02-architecture.md §2）。
 // 他端末から届くものは信用せず、ここで形を確かめてから使う。不正なものは null を返して黙って捨てる（例外は投げない）。
 // 返す値は受信データをそのまま使わず、既知のフィールドだけで新しく組み立てる（余計なキーやプロトタイプを持ち込まないため）。
-import type { ChatMessage, RoomAction, RoomPlayer, RoomState } from './logic';
+import { CPU_TIERS } from '../games/cpu/tuning';
+import type { ChatMessage, CpuSeat, RoomAction, RoomPlayer, RoomState } from './logic';
 
 export const PROTOCOL_VERSION = 2; // 旧クライアント（v なし）のメッセージは捨てる
 export const MAX_ID_LEN = 40;
@@ -116,7 +117,17 @@ export function parseRoomState(raw: unknown, roomCode: string): RoomState | null
     // ゲームの中身はゲームごとに形が違うので検証しない（ホストが作ったものを信頼する。設計 §2.2）。
     // ただし入れ子の深さだけは見る（SEC-05）
     if (!withinDepth(g.state, MAX_GAME_STATE_DEPTH)) return null;
-    game = { id: g.id, players: gamePlayers, state: g.state, startedAt: g.startedAt };
+    // CPU の一覧（古い版の状態には無い。あっても形が違えば捨てる）。参加者の中にいる ID だけ受け付ける
+    let cpus: CpuSeat[] | undefined;
+    if (g.cpus !== undefined) {
+      if (!Array.isArray(g.cpus) || g.cpus.length > MAX_PLAYERS) return null;
+      cpus = [];
+      for (const c of g.cpus) {
+        if (!isObj(c) || !isId(c.id) || !CPU_TIERS.some((t) => t === c.tier) || !gamePlayers.some((p) => p.id === c.id)) return null;
+        cpus.push({ id: c.id, tier: c.tier as CpuSeat['tier'] });
+      }
+    }
+    game = { id: g.id, players: gamePlayers, state: g.state, startedAt: g.startedAt, ...(cpus && cpus.length > 0 ? { cpus } : {}) };
   }
   // 旧形式（acks なし）なら空で補う
   const acks = raw.acks === undefined ? {} : recordOf(raw.acks, MAX_ACKS, (v) => (isNonNegInt(v) ? v : null));
@@ -154,7 +165,9 @@ export function parseRoomAction(raw: unknown): RoomAction | null {
     case 'startGame': {
       const online = raw.online;
       if (!Array.isArray(online) || online.length > MAX_ONLINE || !online.every(isId)) return null;
-      return { type: 'startGame', online: [...online] };
+      // cpu は足す人数（ホストだけが使う。古い版は無視するので、混ざっても「人数が足りない」で始まらないだけ）
+      if (raw.cpu === undefined) return { type: 'startGame', online: [...online] };
+      return isPosInt(raw.cpu) && raw.cpu <= MAX_PLAYERS ? { type: 'startGame', online: [...online], cpu: raw.cpu } : null;
     }
     case 'endGame':
       return { type: 'endGame' };
