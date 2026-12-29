@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="ja"><meta charset="utf-8">
+<!-- ミニゲームラッシュ（ひとり・部屋）の動画の絵。build.mjs が window.draw(指示) を 1 コマずつ呼んで撮る（実時間のアニメーション・乱数を使わない）。
+     ゲーム画面は通しプレイの録画（materials/solo-rush/play.mp4、css px の 2.5 倍）から、ステージ表示・ハート・ゲームの面を切り出して並べるだけ。中は書き換えない。
+     重ねるのは、背景の縞・指の場所の輪・ハートを囲む輪（減った＝赤、戻った＝緑）・巻き戻しの印・YouTube 版の左下の矢印だけ。
+     上の y 170〜480 はテロップの場所、下の 330px は投稿アプリの UI の場所なので空けておく -->
+<style>body{margin:0;background:#fff4e0}canvas{display:block}</style>
+<canvas id="c" width="1080" height="1920"></canvas>
+<script>
+const INK = '#1c1a17', PAGE = '#fff4e0', Q = 2.5, X = document.getElementById('c').getContext('2d');
+X.imageSmoothingQuality = 'high';
+// ゲームの SPEED UP（5 ステージごと）に合わせて背景の色を変える。どれも濃紺のテロップが読める明るさにする
+const BG = [['#fff4e0', '#ffebcb'], ['#d5f5e3', '#c6efd8'], ['#d6e6ff', '#c7dbfc'], ['#ffdfe9', '#ffd0df'], ['#ffd9c2', '#ffcbad']];
+const mix = (a, b, k) => '#' + [1, 3, 5].map((i) => Math.round(parseInt(a.slice(i, i + 2), 16) * (1 - k) + parseInt(b.slice(i, i + 2), 16) * k).toString(16).padStart(2, '0')).join('');
+const imgs = new Map();
+window.load = async (url) => { if (!imgs.has(url)) { const im = new Image(); im.src = url; await im.decode(); imgs.set(url, im); } };
+window.drop = () => imgs.clear();
+const box = (x, y, w, h, r) => { X.beginPath(); X.roundRect(x, y, w, h, r); };
+// 録画の中の切り出し範囲 [x, y, 幅, 高さ, 角の丸み]（css px）。回復ステージは帯の分だけ面が下がる
+const VIEW = { play: [16, 162, 328, 434, 0], heal: [16, 161, 328, 492, 0], result: [16, 162, 328, 425, 20], over: [16, 0, 328, 0, 18], lobby: [16, 0, 328, 0, 18] };
+const CX = 540, TOP = 684, MAXH = 904;
+
+/** ゲームの面 1 枚。dx・zoom・rot は切り替わりの動き */
+function card(d) {
+  const im = imgs.get(d.url), [vx, vy, w, vh, r] = VIEW[d.view], y = d.y ?? vy, h = d.h ?? vh;
+  const top = d.top ?? TOP, S = Math.min(2.62, (d.maxH ?? MAXH) / h), W = w * S, H = h * S;
+  X.save(); X.translate(CX + (d.dx ?? 0), top + H / 2); X.rotate(d.rot ?? 0); X.scale(d.zoom ?? 1, d.zoom ?? 1); X.translate(-W / 2, -H / 2);
+  X.fillStyle = INK; box(12, 12, W, H, r * S); X.fill();
+  X.save(); box(0, 0, W, H, r * S); X.clip(); X.drawImage(im, vx * Q, y * Q, w * Q, h * Q, 0, 0, W, H); X.restore();
+  if (d.frame) { X.lineWidth = 9; X.strokeStyle = INK; box(0, 0, W, H, r * S); X.stroke(); }
+  // 指の場所：録画には指が映らないので、どこを押したか分かるように重ねる。タップは広がって消える輪、長押しは同じ大きさの輪
+  for (const t of d.taps ?? []) {
+    const px = (t.x - vx) * S, py = (t.y - y) * S, R = t.hold ? 46 : 34 + 46 * t.k;
+    if (px < 0 || px > W || py < 0 || py > H) continue;
+    X.globalAlpha = t.hold ? 0.9 : 1 - t.k; X.lineWidth = 16; X.strokeStyle = INK; X.beginPath(); X.arc(px, py, R, 0, 7); X.stroke();
+    X.lineWidth = 8; X.strokeStyle = '#fff'; X.stroke(); X.globalAlpha = 1;
+  }
+  X.restore();
+}
+/** ステージ表示とハート */
+function strip(d) {
+  const im = imgs.get(d.url), k = 2.6;
+  X.fillStyle = INK; box(57, 497, 978, 172, 44); X.fill();
+  X.fillStyle = PAGE; box(48, 488, 978, 172, 44); X.fill(); X.lineWidth = 8; X.strokeStyle = INK; X.stroke();
+  X.drawImage(im, 14 * Q, 89 * Q, 176 * Q, 59 * Q, 66, 574 - 29.5 * k, 176 * k, 59 * k);
+  const hw = 117, hh = 28, hx = 1002 - (hw * k) / 2, hy = 574, z = 1 + 0.16 * (d.beat ?? 0);
+  if (d.beat) { X.save(); X.globalAlpha = Math.min(1, d.beat * 1.5); X.lineWidth = 12; X.strokeStyle = d.up ? '#137a3f' : '#d3321a'; X.fillStyle = PAGE; box(hx - (hw * k * z) / 2 - 14, hy - 62, hw * k * z + 28, 124, 40); X.fill(); X.stroke(); X.restore(); }
+  X.drawImage(im, 229.5 * Q, 103 * Q, hw * Q, hh * Q, hx - (hw * k * z) / 2, hy - (hh * k * z) / 2, hw * k * z, hh * k * z);
+}
+window.draw = (f) => {
+  const [a, b] = BG[f.tier], [a0, b0] = BG[f.from ?? f.tier], k = f.mix ?? 1;
+  X.setTransform(1, 0, 0, 1, 0, 0); X.fillStyle = mix(a0, a, k); X.fillRect(0, 0, 1080, 1920);
+  // 斜めの縞。速い段ほど速く流れる（点滅はさせない）
+  X.fillStyle = mix(b0, b, k); const P = 240, o = f.phase % P;
+  for (let x = -2200 + o; x < 1300; x += P) { X.beginPath(); X.moveTo(x, 1920); X.lineTo(x + 110, 1920); X.lineTo(x + 1030, 0); X.lineTo(x + 920, 0); X.fill(); }
+  for (const c of f.cards ?? []) card(c);
+  if (f.strip) strip(f.strip);
+  if (f.back !== undefined) {
+    // 巻き戻しの印 ◀◀（左へ小さく動く）
+    X.save(); X.translate(540, 1475); X.lineWidth = 9; X.strokeStyle = INK; X.fillStyle = PAGE; box(-120, -72, 240, 144, 72); X.fill(); X.stroke();
+    X.translate(-10 * ((f.back * 3) % 1), 0); X.fillStyle = INK;
+    for (const x of [-62, 6]) { X.beginPath(); X.moveTo(x, 0); X.lineTo(x + 62, -40); X.lineTo(x + 62, 40); X.fill(); }
+    X.restore();
+  }
+  if (f.arrow !== undefined) {
+    // YouTube 版の締め：チャンネル名が出る左下を指す矢印
+    X.save(); X.translate(96, 1440 + 16 * Math.sin(f.arrow * 9)); X.scale(0.85, 0.85); X.rotate(Math.PI * 0.5); X.lineJoin = 'round'; X.lineWidth = 14; X.strokeStyle = INK; X.fillStyle = '#ffd23f';
+    X.beginPath(); X.moveTo(130, 0); X.lineTo(30, -84); X.lineTo(30, -36); X.lineTo(-110, -36); X.lineTo(-110, 36); X.lineTo(30, 36); X.lineTo(30, 84); X.closePath(); X.stroke(); X.fill(); X.restore();
+  }
+};
+</script>
+</html>
