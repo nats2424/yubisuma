@@ -56,7 +56,9 @@ describe('tuning', () => {
     expect(TUNING.stage.minPlayMs).toBe(800);
     expect(MICRO_META.map((m) => m.id)).toEqual(Object.keys(LEGACY.meta));
     for (const m of MICRO_META) expect([m.baseMs, m.scales]).toEqual(LEGACY.meta[m.id]);
-    expect(microMeta('timing').title).toBe('3秒ぴったり！');
+    expect(microMeta('timing').title).toBe('夜食のレンジ、あと3秒');
+    // 公開済みの動画の説明欄が「1つずつ練習 → 3秒ぴったり！」と案内しているので、一覧で探せる言葉を残す
+    expect(microMeta('timing').hint).toContain('3秒ぴったり');
     // ラッシュの締め切り = 開始 + 制限時間 + 猶予 2500ms
     const r = startMicroRound('mash', 0, 1, 2400);
     expect(r.endsAt - r.startAt - r.duration).toBe(2500);

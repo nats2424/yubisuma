@@ -11,6 +11,7 @@ import { TUNING } from '../games/micro/tuning';
 import { rng, setRandomSource } from '../games/random';
 import * as rush from '../games/rush/logic';
 
+// 2026-12-29 に足した 5 種（#91）。はじめからある 10 種は、下の「はじめからある 10 種」で確かめる
 const SCENE_IDS = ['daruma', 'pour', 'flip', 'grow', 'wipe'] as const;
 type SceneId = (typeof SCENE_IDS)[number];
 const SPEEDS = [1, 1.15, 1.45, 1.75, TUNING.speed.max];
@@ -25,26 +26,40 @@ const endings = metas.flatMap((m) => [m.scene!.ok, ...Object.values(m.scene!.ng)
 afterEach(() => setRandomSource(null));
 
 describe('場面の言葉', () => {
-  it('場面つきは 5 種。どれも部品とコマの絵がある', () => {
-    expect(metas.map((m) => m.id)).toEqual([...SCENE_IDS]);
+  it('15 種すべてが場面つきで、部品とコマの絵がある（命令形と混ざらない。D-108）', () => {
+    expect(metas).toHaveLength(15);
+    expect(metas).toEqual(MICRO_META);
     for (const m of metas) {
       expect(MICRO_COMPONENTS[m.id], m.id).toBeDefined();
       expect(hasPanel(m.id), m.id).toBe(true);
     }
-    for (const m of MICRO_META) expect(MICRO_COMPONENTS[m.id], m.id).toBeDefined();
   });
 
   it('一言・遊び方・結末に、命令形と「ミス」「クリア」を使わない', () => {
     for (const text of [...metas.flatMap((m) => [m.title, m.hint]), ...endings]) expect(text).not.toMatch(/[ろれせけめげえ]！|ミス|クリア/);
   });
 
-  it('一言と結末は 2 拍。360px の 1 行（結末 14 文字）・縦書きの 1 列（7 文字）に収まる長さ', () => {
+  it('時刻と場所は 15 種で重ならない（1 日の流れになる）', () => {
+    for (const m of metas) expect(m.scene!.clock, m.id).toMatch(/^\d{1,2}:\d{2}$/);
+    expect(new Set(metas.map((m) => m.scene!.clock)).size).toBe(15);
+    expect(new Set(metas.map((m) => m.scene!.place)).size).toBe(15);
+  });
+
+  it('遊び方の字幕は、360px の 1 行に収まる長さ（19 文字）', () => {
+    for (const m of metas) expect(m.hint.length, m.hint).toBeLessThanOrEqual(19);
+  });
+
+  it('一言と結末は 2 拍。360px の 1 行（結末 14 文字）・縦書きの 1 列（1 列目 7 文字、字下げする 2 列目 6 文字）に収まる長さ', () => {
     for (const text of [...metas.map((m) => m.title), ...endings]) {
       expect(text.split('、'), text).toHaveLength(2);
       expect(L.beats(text).join('')).toBe(text);
       for (const b of L.beats(text)) expect(b.length, text).toBeGreaterThan(0);
     }
-    for (const m of metas) for (const b of L.beats(m.title)) expect(b.length, m.title).toBeLessThanOrEqual(7);
+    for (const m of metas) {
+      const [first, second] = L.beats(m.title);
+      expect(first.length, m.title).toBeLessThanOrEqual(7);
+      expect(second.length, m.title).toBeLessThanOrEqual(6);
+    }
     for (const e of endings) expect(e.length, e).toBeLessThanOrEqual(14);
     expect(new Set(endings).size).toBe(endings.length);
   });
@@ -63,9 +78,8 @@ describe('場面の言葉', () => {
     expect(L.endingOf(flip, ng())).toBe(flip.ng.late);
   });
 
-  it('ひとり用では、結末を読む分だけ次へ進むのを待つ。ふつうのミニゲームは変えない', () => {
-    expect(soloVerdictMs('flip')).toBe(TUNING.scene.endingMs);
-    expect(soloVerdictMs('mash')).toBe(TUNING.stage.verdictMs);
+  it('ひとり用では、結末を読む分だけ次へ進むのを待つ', () => {
+    for (const m of metas) expect(soloVerdictMs(m.id)).toBe(TUNING.scene.endingMs);
     // 後半（「焦げた」）が出てから読む時間が、どちらの画面でも 1 秒以上ある
     expect(TUNING.scene.endingMs - TUNING.scene.beatMs).toBeGreaterThanOrEqual(1000);
     expect(TUNING.rush.verdictMs - TUNING.scene.beatMs).toBeGreaterThanOrEqual(1000);
@@ -76,6 +90,91 @@ it('倍率はラウンドの制限時間から出す（遅れて開いた人だ�
   for (const speed of SPEEDS) expect(roundSpeed(startMicroRound('daruma', 0, speed))).toBeCloseTo(speed, 2);
   expect(roundSpeed(startMicroRound('timing', 0, 2))).toBe(1);
   expect(roundSpeed({ ...startMicroRound('daruma', 0), duration: 0 })).toBe(TUNING.speed.max);
+});
+
+// 場面を付ける前（#91 まで）の式をそのまま書き写したもの。成否とスコアが 1 点も変わっていないことを確かめる
+describe('はじめからある 10 種：成否とスコアは場面を付ける前と同じ', () => {
+  const same = (r: PlayResult, score: number, success: boolean) => {
+    expect({ score: r.score, success: r.success }).toEqual({ score, success });
+    // 失敗には必ず理由が付き、成功には付かない
+    expect(r.why !== undefined).toBe(!success);
+  };
+  const upTo = (n: number, step = 1) => Array.from({ length: Math.floor(n / step) + 1 }, (_, i) => i * step);
+
+  it('連打・タッチ・よけろ', () => {
+    for (const speed of SPEEDS) {
+      const d = Math.round(5000 / speed);
+      for (const n of upTo(40)) same(L.judgeMash(n, d), n, n >= Math.round((d / 1000) * 5));
+    }
+    for (const n of upTo(12)) for (const hits of upTo(n)) same(L.judgeWhack(hits, n), hits, hits >= Math.ceil(n * 0.6));
+    same(L.judgeDodge(null, 6000), 6000, true);
+    same(L.judgeDodge(1234.5, 6000), 1235, false);
+  });
+
+  it('止めろ：水のほうで止めたか、熱湯のほうで止めたかを言い分ける', () => {
+    for (const zone of [15, 40, 75]) {
+      for (const pos of upTo(100, 0.5)) {
+        const dist = Math.abs(pos - (zone + 6));
+        const r = L.judgeStop(pos, zone);
+        same(r, Math.max(0, Math.round(1000 - dist * 20)), dist <= 6);
+        if (!r.success) expect(r.why).toBe(pos < zone ? 'under' : 'over');
+      }
+    }
+  });
+
+  it('ふくらませろ：割れた・足りないまま止めた・時間切れを言い分ける', () => {
+    for (const limit of [12, 20, 28]) {
+      for (const taps of upTo(limit + 1)) {
+        for (const byStop of [true, false]) same(L.judgeBalloon(taps, limit, byStop), taps > limit ? 0 : taps * 10, taps <= limit && taps >= 10);
+      }
+    }
+    expect([L.judgeBalloon(13, 12, true), L.judgeBalloon(9, 12, true), L.judgeBalloon(9, 12, false)].map((r) => r.why)).toEqual(['over', 'under', 'late']);
+  });
+
+  it('かぞえろ・仲間はずれ：残り時間が点。多い・少ないを言い分ける', () => {
+    for (const elapsed of [1600, 3000.4, 5999.9]) {
+      same(L.judgeCount(7, 7, 6000, elapsed), Math.max(1, Math.round(6000 - elapsed)), true);
+      same(L.judgeOdd(true, 6000, elapsed), Math.max(1, Math.round(6000 - elapsed)), true);
+    }
+    same(L.judgeCount(6, 7, 6000, 2000), 0, false);
+    same(L.judgeOdd(false, 6000, 2000), 0, false);
+    expect([L.judgeCount(6, 7, 6000, 0).why, L.judgeCount(9, 7, 6000, 0).why, L.judgeOdd(false, 6000, 0).why]).toEqual(['under', 'over', 'wrong']);
+  });
+
+  it('文字の色・計算：まちがえたか、時間が足りなかったかを言い分ける', () => {
+    for (const correct of upTo(8)) {
+      for (const miss of upTo(8)) {
+        same(L.judgeColor(correct, miss), Math.max(0, correct - miss), correct >= 3 && miss <= 0);
+        same(L.judgeMath(correct, miss), Math.max(0, correct - miss), correct >= 3 && correct > miss);
+      }
+    }
+    for (const judge of [L.judgeColor, L.judgeMath]) expect([judge(2, 0).why, judge(2, 3).why]).toEqual(['late', 'wrong']);
+  });
+
+  it('3秒ぴったり：早ければ「冷たい」、遅ければ時間切れと同じ「チーン」', () => {
+    for (const ms of upTo(6000, 10)) {
+      const diff = Math.abs(ms - 3000);
+      const r = L.judgeTiming(ms);
+      same(r, Math.max(0, Math.round(3000 - diff)), diff <= 250);
+      if (!r.success) expect(r.why).toBe(ms < 3000 ? 'under' : 'late');
+    }
+  });
+
+  it('出る理由には、それぞれ専用の結末がある（時間切れの文で代用しない）', () => {
+    const reasons: Record<string, Why[]> = {
+      mash: ['late'],
+      stop: ['late', 'under', 'over'],
+      whack: ['late'],
+      dodge: ['late'],
+      balloon: ['late', 'under', 'over'],
+      count: ['late', 'under', 'over'],
+      color: ['late', 'wrong'],
+      math: ['late', 'wrong'],
+      odd: ['late', 'wrong'],
+      timing: ['late', 'under'],
+    };
+    for (const [id, whys] of Object.entries(reasons)) expect(Object.keys(microMeta(id).scene!.ng).sort(), id).toEqual([...whys].sort());
+  });
 });
 
 describe('定時、そっと帰る', () => {

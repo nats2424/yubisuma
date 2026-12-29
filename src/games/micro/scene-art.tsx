@@ -18,20 +18,33 @@ function Svg({ box, children, slice }: { box: string; children: ReactNode; slice
 
 const CAT_COLOR = '#ffb454';
 
-function CatShape() {
+// color：ぬれた・のぼせたなど、体の色で様子を伝えるとき。face：shock は目と口が開く
+function CatShape({ color = CAT_COLOR, face = 'smile' }: { color?: string; face?: 'smile' | 'shock' }) {
   return (
     <>
       <path d="M84 108 Q112 112 108 84" fill="none" stroke={INK} strokeWidth="13" strokeLinecap="round" />
-      <path d="M84 108 Q112 112 108 84" fill="none" stroke={CAT_COLOR} strokeWidth="7" strokeLinecap="round" />
+      <path d="M84 108 Q112 112 108 84" fill="none" stroke={color} strokeWidth="7" strokeLinecap="round" />
       <path d="M40 88 Q20 82 14 62" fill="none" stroke={INK} strokeWidth="13" strokeLinecap="round" />
-      <path d="M40 88 Q20 82 14 62" fill="none" stroke={CAT_COLOR} strokeWidth="7" strokeLinecap="round" />
-      <ellipse cx="60" cy="100" rx="28" ry="26" fill={CAT_COLOR} {...line} />
-      <path d="M30 46 L30 20 L50 34 L70 34 L90 20 L90 46 Z" fill={CAT_COLOR} {...line} />
-      <ellipse cx="60" cy="54" rx="33" ry="27" fill={CAT_COLOR} {...line} />
+      <path d="M40 88 Q20 82 14 62" fill="none" stroke={color} strokeWidth="7" strokeLinecap="round" />
+      <ellipse cx="60" cy="100" rx="28" ry="26" fill={color} {...line} />
+      <path d="M30 46 L30 20 L50 34 L70 34 L90 20 L90 46 Z" fill={color} {...line} />
+      <ellipse cx="60" cy="54" rx="33" ry="27" fill={color} {...line} />
       <ellipse cx="60" cy="104" rx="15" ry="15" fill="#fff4e0" />
-      <circle cx="48" cy="52" r="4" fill={INK} />
-      <circle cx="72" cy="52" r="4" fill={INK} />
-      <path d="M53 62 Q60 69 67 62" fill="none" {...line} />
+      {face === 'smile' ? (
+        <>
+          <circle cx="48" cy="52" r="4" fill={INK} />
+          <circle cx="72" cy="52" r="4" fill={INK} />
+          <path d="M53 62 Q60 69 67 62" fill="none" {...line} />
+        </>
+      ) : (
+        <>
+          <circle cx="46" cy="50" r="8" fill="#fff" {...line} strokeWidth={2.5} />
+          <circle cx="74" cy="50" r="8" fill="#fff" {...line} strokeWidth={2.5} />
+          <circle cx="46" cy="50" r="2.5" fill={INK} />
+          <circle cx="74" cy="50" r="2.5" fill={INK} />
+          <ellipse cx="60" cy="67" rx="6" ry="7" fill={INK} />
+        </>
+      )}
     </>
   );
 }
@@ -247,6 +260,336 @@ export function StationArt() {
   );
 }
 
+// ---------- 先着チケット、10時発売 ----------
+
+// 取れたら「最前列」の券、取れなければ「完売」の判
+export function TicketArt({ ok }: { ok: boolean }) {
+  return (
+    <Svg box="0 0 200 110">
+      <path d="M8 14 H192 V42 A13 13 0 0 0 192 68 V96 H8 V68 A13 13 0 0 0 8 42 Z" fill={ok ? '#ffd23f' : '#d9d5cc'} {...line} strokeWidth={5} />
+      <path d="M146 18 V92" stroke={INK} strokeWidth="3" strokeDasharray="6 6" />
+      <text x="78" y={ok ? 52 : 64} textAnchor="middle" fontSize={ok ? 32 : 26} fontWeight="900" fill={ok ? INK : '#8b867b'}>
+        {ok ? '最前列' : 'チケット'}
+      </text>
+      {ok && (
+        <text x="78" y="80" textAnchor="middle" fontSize="19" fontWeight="900" fill={INK}>
+          A-1番
+        </text>
+      )}
+      <path d="M169 38 l5 11 12 1 -9 8 3 12 -11 -6 -11 6 3 -12 -9 -8 12 -1 Z" fill="#fff" {...line} strokeWidth={2.5} />
+      {!ok && (
+        <g transform="rotate(-12 100 55)">
+          <rect x="44" y="26" width="112" height="58" rx="8" fill="#fff" stroke="#c42f2f" strokeWidth="7" />
+          <text x="100" y="69" textAnchor="middle" fontSize="40" fontWeight="900" fill="#c42f2f">
+            完売
+          </text>
+        </g>
+      )}
+    </Svg>
+  );
+}
+
+// ---------- シャワー、適温はどこ？ ----------
+
+const WATER = { run: '#8ec5ff', ok: '#8fdcff', cold: '#4a74f5', hot: '#ff5b3a' };
+const SHOWER_CAT = { run: undefined, ok: undefined, cold: '#9db7e8', hot: '#ff7d5c' };
+// 湯をかぶる猫。止めた温度で、湯と猫の色・顔が変わる
+export function ShowerArt({ water }: { water: 'run' | 'ok' | 'cold' | 'hot' }) {
+  return (
+    <Svg box="0 0 200 120">
+      <path d="M190 4 H112 Q100 4 100 14" fill="none" stroke={INK} strokeWidth="11" />
+      <path d="M190 4 H112 Q100 4 100 14" fill="none" stroke="#dfe5ea" strokeWidth="5" />
+      <path d="M72 24 Q76 12 100 12 Q124 12 128 24 Z" fill="#dfe5ea" {...line} />
+      <path d="M78 30 L64 112 M90 30 L84 112 M110 30 L116 112 M122 30 L136 112" stroke={WATER[water]} strokeWidth="6" strokeLinecap="round" strokeDasharray="14 9" />
+      <Put x={58} y={34} s={0.7}>
+        <CatShape color={SHOWER_CAT[water]} face={water === 'cold' || water === 'hot' ? 'shock' : 'smile'} />
+      </Put>
+      {water !== 'cold' && water !== 'hot' && (
+        <g fill="#fff" {...line} strokeWidth={2.5}>
+          <circle cx="88" cy="50" r="8" />
+          <circle cx="112" cy="50" r="8" />
+          <circle cx="100" cy="45" r="10" />
+        </g>
+      )}
+      {water === 'cold' && <path d="M36 50 l-8 8 8 8 -8 8 8 8 M164 50 l8 8 -8 8 8 8 -8 8" fill="none" {...line} strokeWidth={4} />}
+      {water === 'hot' && (
+        <>
+          <Steam x={26} y={90} />
+          <Steam x={152} y={90} />
+        </>
+      )}
+      {water === 'ok' && (
+        <g fill="#fff" {...line} strokeWidth={2.5}>
+          <path d="M34 44 q3 14 16 16 q-13 2 -16 16 q-3 -14 -16 -16 q13 -2 16 -16 Z" />
+          <path d="M166 58 q3 12 14 14 q-11 2 -14 14 q-3 -12 -14 -14 q11 -2 14 -14 Z" />
+        </g>
+      )}
+    </Svg>
+  );
+}
+
+// ---------- 画面共有中、通知が来た ----------
+
+// 共有している資料。通知が見つけやすいよう、薄い色だけで描く
+export function SlideArt() {
+  return (
+    <Svg box="0 0 160 160" slice>
+      <rect x="-60" y="-60" width="280" height="280" fill="#f7f5ef" />
+      <g stroke="#c4beb1" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" fill="none">
+        <path d="M22 42 H92 M22 52 H70" strokeWidth="5" />
+        <path d="M24 66 V132 H138" />
+        <path d="M36 132 V112 H50 V132 M60 132 V100 H74 V132 M84 132 V86 H98 V132 M108 132 V72 H122 V132" fill="#e4dfd3" />
+      </g>
+    </Svg>
+  );
+}
+
+const NOTICES = [
+  { fill: '#1f9d57', d: 'M20 30 H44 M20 40 H36' },
+  { fill: '#ff5b3a', d: 'M32 47 Q16 36 18 27 Q24 19 32 28 Q40 19 46 27 Q48 36 32 47 Z' },
+  { fill: '#4a74f5', d: 'M32 22 V38 M32 47 V47.5' },
+];
+// 通知の吹き出し。大きさは元の的と同じ
+export function NoticeArt({ kind }: { kind: number }) {
+  const n = NOTICES[kind % NOTICES.length];
+  return (
+    <Svg box="0 0 64 64">
+      <path d="M12 4 H52 Q60 4 60 12 V44 Q60 52 52 52 H28 L16 62 V52 H12 Q4 52 4 44 V12 Q4 4 12 4 Z" transform="translate(0 1)" fill={n.fill} {...line} />
+      <path d={n.d} transform="translate(0 -4)" fill="none" stroke="#fff" strokeWidth="6" strokeLinecap="round" strokeLinejoin="round" />
+    </Svg>
+  );
+}
+
+// 消しそこねて、会議の全員に見えている通知
+export function LeakArt() {
+  return (
+    <Svg box="0 0 260 90">
+      <rect x="8" y="10" width="248" height="78" rx="14" fill={INK} />
+      <rect x="4" y="4" width="248" height="78" rx="14" fill="#fff" {...line} strokeWidth={4} />
+      <circle cx="44" cy="43" r="24" fill="#ff5b3a" {...line} />
+      <path d="M44 57 Q28 46 30 37 Q36 29 44 38 Q52 29 58 37 Q60 46 44 57 Z" transform="translate(0 -1)" fill="#fff" />
+      <text x="80" y="54" fontSize="31" fontWeight="900" fill={INK}>
+        今夜ひま？
+      </text>
+    </Svg>
+  );
+}
+
+// ---------- 急な雨、傘がない ----------
+
+export function DropArt() {
+  return (
+    <Svg box="0 0 24 32">
+      <path d="M12 2 Q22 16 22 21 A10 9.5 0 0 1 2 21 Q2 16 12 2 Z" fill="#4a74f5" {...line} strokeWidth={2.5} />
+      <path d="M7 21 Q8 26 12 26" fill="none" stroke="#fff" strokeWidth="2.5" strokeLinecap="round" />
+    </Svg>
+  );
+}
+
+// ぬれたら、色が沈んで足もとに水たまりができる
+export function RainCatArt({ wet }: { wet: boolean }) {
+  return (
+    <Svg box="0 0 120 130">
+      {wet && <ellipse cx="60" cy="122" rx="58" ry="10" fill="#8ec5ff" {...line} />}
+      <CatShape color={wet ? '#9aa7c4' : undefined} face={wet ? 'shock' : 'smile'} />
+      {wet && (
+        <path
+          d="M24 6 q8 11 0 17 q-8 -6 0 -17 Z M60 -6 q8 11 0 17 q-8 -6 0 -17 Z M96 6 q8 11 0 17 q-8 -6 0 -17 Z"
+          fill="#4a74f5"
+          {...line}
+        />
+      )}
+    </Svg>
+  );
+}
+
+// ---------- サプライズ、風船係 ----------
+
+export function BalloonArt() {
+  return (
+    <Svg box="0 0 100 100">
+      <path d="M50 88 Q42 94 50 100" fill="none" {...line} />
+      <path d="M50 80 L42 91 H58 Z" fill="#ff5b3a" {...line} strokeWidth={2.5} />
+      <ellipse cx="50" cy="43" rx="37" ry="41" fill="#ff5b3a" {...line} strokeWidth={2.5} />
+      <path d="M28 40 Q28 22 42 16" fill="none" stroke="#fff" strokeWidth="5" strokeLinecap="round" />
+    </Svg>
+  );
+}
+
+export function PopArt() {
+  return (
+    <Svg box="0 0 100 100">
+      <path d="M50 2 L60 28 L86 10 L76 38 L99 48 L76 60 L88 88 L60 74 L50 99 L40 74 L12 88 L24 60 L1 48 L24 38 L14 10 L40 28 Z" fill="#ffd23f" {...line} strokeWidth={2.5} />
+      <path d="M36 44 Q46 34 50 46 Q58 36 64 48 Q56 62 48 58 Q36 60 36 44 Z" fill="#ff5b3a" {...line} strokeWidth={2} />
+    </Svg>
+  );
+}
+
+const FLAGS = ['#4a74f5', '#ffd23f', '#1f9d57', '#ff9cc2', '#ff5b3a', '#8ec5ff', '#ffd23f'];
+export function BuntingArt() {
+  return (
+    <Svg box="0 0 280 44">
+      {FLAGS.map((c, i) => {
+        const x = 8 + i * 38;
+        const y = 4 + 14 * Math.sin(((i + 0.5) / FLAGS.length) * Math.PI);
+        return <path key={i} d={`M${x} ${y} h30 l-15 24 Z`} fill={c} {...line} strokeWidth={2.5} />;
+      })}
+      <path d="M-4 2 Q140 32 284 2" fill="none" {...line} />
+    </Svg>
+  );
+}
+
+// ---------- 出張みやげ、何人分？ ----------
+
+const FACES = ['#ffb454', '#ff9cc2', '#8fd9a8', '#ffd23f', '#a9c8ff'];
+// 同僚の顔。重なっても数えられるよう、輪郭を太くする
+export function FaceMarkArt({ kind }: { kind: number }) {
+  return (
+    <svg className="sc-facemark" viewBox="0 0 40 40" aria-hidden focusable="false">
+      <circle cx="20" cy="20" r="17" fill={FACES[kind % FACES.length]} {...line} />
+      <path d="M4 17 Q6 3 20 3 Q34 3 36 17 Q28 9 20 12 Q12 9 4 17 Z" fill={INK} />
+      <circle cx="14" cy="21" r="2.4" fill={INK} />
+      <circle cx="26" cy="21" r="2.4" fill={INK} />
+      <path d="M14 27 Q20 32 26 27" fill="none" {...line} strokeWidth={2.5} />
+    </svg>
+  );
+}
+
+function GiftShape({ x, y, w, color }: { x: number; y: number; w: number; color: string }) {
+  return (
+    <g transform={`translate(${x} ${y})`}>
+      <rect width={w} height="26" fill={color} {...line} />
+      <rect x={w / 2 - 9} width="18" height="26" fill="#fff" {...line} strokeWidth={2} />
+      <path d={`M${w / 2} 6 V20`} stroke="#c42f2f" strokeWidth="4" strokeLinecap="round" />
+    </g>
+  );
+}
+// 売店に積まれたみやげの箱
+export function GiftsArt() {
+  return (
+    <Svg box="0 0 300 60">
+      <GiftShape x={6} y={32} w={62} color="#ff5b3a" />
+      <GiftShape x={76} y={32} w={62} color="#8fd9a8" />
+      <GiftShape x={40} y={4} w={62} color="#ffd23f" />
+      <GiftShape x={164} y={32} w={62} color="#ff9cc2" />
+      <GiftShape x={234} y={32} w={62} color="#4a74f5" />
+      <GiftShape x={198} y={4} w={62} color="#ffb454" />
+    </Svg>
+  );
+}
+
+// ---------- お絵かき、これ何色？ ----------
+
+function CrayonShape({ color }: { color: string }) {
+  return (
+    <>
+      <path d="M20 22 L25 5 Q30 1 35 5 L40 22 Z" fill={color} {...line} />
+      <rect x="4" y="22" width="52" height="56" rx="5" fill={color} {...line} />
+      <path d="M4 34 H56 M4 68 H56" {...line} strokeWidth={2.5} />
+    </>
+  );
+}
+export const CrayonArt = ({ color }: { color: string }) => (
+  <Svg box="0 0 60 80">
+    <CrayonShape color={color} />
+  </Svg>
+);
+
+// 先生の赤ペン。花丸か、×
+export function RedPenArt({ ok }: { ok: boolean }) {
+  return (
+    <Svg box="0 0 100 100">
+      <g fill="none" stroke="#e04a3f" strokeWidth="6" strokeLinecap="round" strokeLinejoin="round">
+        {ok ? (
+          <>
+            <path d="M50 50 Q56 44 58 52 Q56 62 46 60 Q36 54 42 42 Q54 32 66 44 Q74 62 56 72 Q34 74 28 54 Q28 32 50 26" />
+            <path d="M50 26 Q56 4 70 12 Q82 20 74 32 Q98 32 96 48 Q94 62 78 60 Q92 80 78 88 Q64 94 58 76 Q48 98 34 92 Q22 84 32 70 Q8 72 6 56 Q6 42 24 44 Q10 26 24 16 Q40 8 50 26 Z" strokeWidth="5" />
+          </>
+        ) : (
+          <path d="M18 20 L82 82 M80 16 L20 84" strokeWidth="10" />
+        )}
+      </g>
+    </Svg>
+  );
+}
+
+// ---------- 家計簿、1円合わない ----------
+
+// 締めの判。合えば「済」、合わなければ「？」の付せん
+export function LedgerMarkArt({ ok }: { ok: boolean }) {
+  return (
+    <Svg box="0 0 100 100">
+      {ok ? (
+        <circle cx="50" cy="50" r="43" fill="#fffdf6" stroke="#c42f2f" strokeWidth="7" />
+      ) : (
+        <path d="M8 8 H92 V70 L70 92 H8 Z M92 70 H70 V92" fill="#ffd23f" {...line} strokeWidth={4} />
+      )}
+      <text x="50" y="70" textAnchor="middle" fontSize="54" fontWeight="900" fill={ok ? '#c42f2f' : INK}>
+        {ok ? '済' : '？'}
+      </text>
+    </Svg>
+  );
+}
+
+function ReceiptShape() {
+  return (
+    <>
+      <path d="M8 4 H72 V104 l-8 -7 -8 7 -8 -7 -8 7 -8 -7 -8 7 -8 -7 -8 7 Z" fill="#fff" {...line} />
+      <path d="M20 34 H40 M20 48 H40 M20 62 H40 M52 34 H60 M52 48 H60 M52 62 H60" stroke="#8b867b" strokeWidth="4" strokeLinecap="round" />
+      <path d="M18 76 H62" {...line} />
+      <text x="40" y="24" textAnchor="middle" fontSize="13" fontWeight="900" fill={INK}>
+        レシート
+      </text>
+      <text x="40" y="93" textAnchor="middle" fontSize="15" fontWeight="900" fill="#c42f2f">
+        ¥？？
+      </text>
+    </>
+  );
+}
+export const ReceiptArt = () => (
+  <Svg box="0 0 80 110">
+    <ReceiptShape />
+  </Svg>
+);
+
+// ---------- 夜食のレンジ、あと3秒 ----------
+
+function MicrowaveShape({ state }: { state: 'run' | 'ok' | 'cold' | 'ding' }) {
+  const open = state === 'ok' || state === 'cold';
+  return (
+    <>
+      <rect x="10" y="20" width="180" height="96" rx="8" fill="#e6e9ec" {...line} strokeWidth={4} />
+      <rect x="22" y="32" width="120" height="72" rx="4" fill={open ? '#fff4e0' : state === 'run' ? '#ffd98a' : '#5d5a63'} {...line} />
+      {/* 肉まん。温まっていれば湯気、早すぎれば凍ったまま */}
+      <ellipse cx="82" cy="94" rx="42" ry="6" fill="#fff" {...line} />
+      <path d="M54 92 Q52 64 82 60 Q112 64 110 92 Z" fill={state === 'cold' ? '#cfe4ff' : '#fff'} {...line} />
+      <path d="M82 60 q-6 8 -14 9 M82 60 v11 M82 60 q6 8 14 9" fill="none" {...line} strokeWidth={2.5} />
+      {state === 'cold' && <path d="M64 82 h12 M70 76 v12 M90 82 h12 M96 76 v12" stroke="#4a74f5" strokeWidth="3.5" strokeLinecap="round" />}
+      {state === 'ok' && <path d="M68 52 q-6 -7 0 -14 M82 52 q-6 -7 0 -14 M96 52 q-6 -7 0 -14" fill="none" {...line} />}
+      {open && <path d="M22 32 L-8 22 V114 L22 104 Z" fill="#c9d0d6" {...line} />}
+      <circle cx="166" cy="56" r="11" fill="#fff" {...line} />
+      <path d="M166 56 V48" {...line} />
+      <rect x="154" y="80" width="24" height="14" rx="3" fill={state === 'ding' ? '#ff5b3a' : '#c9d0d6'} {...line} />
+      <path d="M30 116 V122 M170 116 V122" {...line} strokeWidth={7} />
+    </>
+  );
+}
+export function MicrowaveArt({ state }: { state: 'run' | 'ok' | 'cold' | 'ding' }) {
+  return (
+    <Svg box="-14 -8 228 134">
+      <MicrowaveShape state={state} />
+      {state === 'ding' && (
+        <g transform="rotate(-6 100 30)">
+          <path d="M100 -6 L116 6 L142 -2 L142 16 L172 20 L152 32 L166 50 L138 48 L128 64 L108 52 L88 66 L78 50 L46 54 L56 36 L28 26 L56 18 L56 0 L82 6 Z" fill="#ffd23f" {...line} />
+          <text x="100" y="38" textAnchor="middle" fontSize="24" fontWeight="900" fill={INK}>
+            チーン
+          </text>
+        </g>
+      )}
+    </Svg>
+  );
+}
+
 // ---------- 場面のコマ ----------
 
 type PutProps = { x: number; y: number; s?: number; children: ReactNode };
@@ -269,6 +612,165 @@ const Clock = ({ x, y, r, children }: { x: number; y: number; r: number; childre
 
 
 const PANELS: Record<string, ReactNode> = {
+  mash: (
+    <>
+      <path d="M44 6 H156 Q168 6 168 18 V182 Q168 194 156 194 H44 Q32 194 32 182 V18 Q32 6 44 6 Z" fill={INK} />
+      <rect x="42" y="20" width="116" height="160" fill="#fff" />
+      <path d="M42 20 H158 V44 H42 Z" fill="#9b7bf0" />
+      <text x="100" y="38" textAnchor="middle" fontSize="15" fontWeight="900" fill="#fff">
+        先着販売
+      </text>
+      <text x="100" y="80" textAnchor="middle" fontSize="33" fontWeight="900" fill={INK}>
+        10:00
+      </text>
+      <rect x="56" y="96" width="88" height="34" rx="17" fill="#ff5b3a" {...line} />
+      <text x="100" y="120" textAnchor="middle" fontSize="19" fontWeight="900" fill="#fff">
+        更新
+      </text>
+      <path d="M46 96 l-12 -8 M44 112 h-14 M154 96 l12 -8 M156 112 h14" {...line} strokeWidth={4} />
+      <path d="M104 200 V142 Q104 128 118 128 Q132 128 132 142 V156 Q158 158 158 180 V200 Z" fill={CAT_COLOR} {...line} strokeWidth={4} />
+    </>
+  ),
+  stop: (
+    <>
+      <path d="M0 8 H200 M0 54 H200 M0 100 H200 M0 146 H200 M46 8 V188 M100 8 V188 M154 8 V188" stroke="#fff" strokeWidth="4" />
+      <path d="M176 188 V30 Q176 14 158 14 H110 Q96 14 96 28" fill="none" stroke={INK} strokeWidth="15" />
+      <path d="M176 188 V30 Q176 14 158 14 H110 Q96 14 96 28" fill="none" stroke="#dfe5ea" strokeWidth="8" />
+      <path d="M58 46 Q62 28 94 28 Q126 28 130 46 Z" fill="#dfe5ea" {...line} strokeWidth={4} />
+      <path d="M68 56 L48 176 M86 56 L78 176 M104 56 L110 176 M122 56 L142 176" stroke="#4a74f5" strokeWidth="6" strokeLinecap="round" strokeDasharray="16 10" />
+      <Cat x={36} y={72} s={0.95} />
+      <g fill="#fff" {...line}>
+        <circle cx="78" cy="92" r="11" />
+        <circle cx="110" cy="92" r="11" />
+        <circle cx="94" cy="84" r="14" />
+      </g>
+      <circle cx="176" cy="122" r="17" fill="#fff" {...line} strokeWidth={4} />
+      <path d="M176 122 L186 112" stroke="#c42f2f" strokeWidth="6" strokeLinecap="round" />
+      <path d="M0 190 H200" {...line} />
+    </>
+  ),
+  whack: (
+    <>
+      <rect x="22" y="40" width="156" height="104" rx="8" fill="#4b5058" {...line} strokeWidth={4} />
+      <rect x="32" y="50" width="136" height="84" fill="#fff" {...line} />
+      <path d="M44 122 V104 H58 V122 Z M66 122 V94 H80 V122 Z M88 122 V80 H102 V122 Z" fill="#8ec5ff" {...line} strokeWidth={2.5} />
+      <path d="M44 64 H92 M44 74 H76" stroke={INK} strokeWidth="5" strokeLinecap="round" />
+      <path d="M4 164 L22 144 H178 L196 164 Z" fill="#c9d0d6" {...line} strokeWidth={4} />
+      <path d="M0 176 H200" {...line} />
+      <path d="M112 14 H186 Q196 14 196 24 V58 Q196 68 186 68 H140 L124 84 V68 H112 Q102 68 102 58 V24 Q102 14 112 14 Z" fill="#ff5b3a" {...line} strokeWidth={4} />
+      <text x="149" y="47" textAnchor="middle" fontSize="17" fontWeight="900" fill="#fff">
+        今夜ひま？
+      </text>
+    </>
+  ),
+  dodge: (
+    <>
+      <path d="M44 74 Q14 74 14 50 Q14 28 40 28 Q50 4 84 8 Q112 2 128 26 Q168 16 178 46 Q184 74 152 74 Z" fill="#8b95a5" {...line} strokeWidth={4} />
+      <g fill="#4a74f5" {...line} strokeWidth={2.5}>
+        <path d="M30 90 q9 14 0 21 q-9 -7 0 -21 Z M168 88 q9 14 0 21 q-9 -7 0 -21 Z M22 134 q9 14 0 21 q-9 -7 0 -21 Z M182 134 q9 14 0 21 q-9 -7 0 -21 Z M70 82 q8 12 0 19 q-8 -7 0 -19 Z M130 82 q8 12 0 19 q-8 -7 0 -19 Z" />
+      </g>
+      <Put x={44} y={86} s={0.92}>
+        <CatShape face="shock" />
+      </Put>
+      <path d="M0 194 H200" {...line} />
+      <path d="M12 184 h22 M160 184 h28" {...line} strokeWidth={4} />
+    </>
+  ),
+  balloon: (
+    <>
+      <Put x={-4} y={0} s={0.74}>
+        {FLAGS.map((c, i) => (
+          <path key={i} d={`M${8 + i * 38} ${4 + 14 * Math.sin(((i + 0.5) / FLAGS.length) * Math.PI)} h30 l-15 24 Z`} fill={c} {...line} />
+        ))}
+      </Put>
+      <path d="M132 142 Q124 160 100 156" fill="none" {...line} strokeWidth={4} />
+      <path d="M134 128 L125 143 H143 Z" fill="#ff5b3a" {...line} />
+      <ellipse cx="134" cy="84" rx="42" ry="47" fill="#ff5b3a" {...line} strokeWidth={4} />
+      <path d="M108 82 Q108 58 124 50" fill="none" stroke="#fff" strokeWidth="7" strokeLinecap="round" />
+      <Cat x={4} y={74} s={0.9} />
+      <path d="M0 192 H200" {...line} />
+    </>
+  ),
+  count: (
+    <>
+      <path d="M8 30 H192 V52 H8 Z" fill="#c42f2f" {...line} />
+      <text x="100" y="48" textAnchor="middle" fontSize="18" fontWeight="900" fill="#fff">
+        おみやげ
+      </text>
+      <path d="M16 52 V186 M184 52 V186" stroke={INK} strokeWidth="6" />
+      <path d="M8 152 H192 V186 H8 Z" fill="#c9822f" {...line} />
+      <g transform="translate(94 68)">
+        <GiftShape x={14} y={0} w={56} color="#ffd23f" />
+        <GiftShape x={6} y={28} w={72} color="#ff5b3a" />
+        <GiftShape x={0} y={56} w={84} color="#8fd9a8" />
+      </g>
+      <Cat x={2} y={86} s={0.8} />
+      <text x="58" y="88" fontSize="34" fontWeight="900" fill={INK}>
+        ？
+      </text>
+    </>
+  ),
+  color: (
+    <>
+      <path d="M14 20 L158 8 L168 130 L24 142 Z" fill="#fff" {...line} strokeWidth={4} />
+      <text x="92" y="98" textAnchor="middle" fontSize="60" fontWeight="900" fill="#2f6fe0" transform="rotate(-5 92 76)">
+        あか
+      </text>
+      <Put x={14} y={122} s={0.9}>
+        <CrayonShape color="#e04a3f" />
+      </Put>
+      <Put x={74} y={118} s={0.9}>
+        <CrayonShape color="#2f6fe0" />
+      </Put>
+      <Put x={134} y={122} s={0.9}>
+        <CrayonShape color="#e0b11f" />
+      </Put>
+    </>
+  ),
+  math: (
+    <>
+      <path d="M10 44 L112 34 L120 176 L18 186 Z" fill="#fff" {...line} strokeWidth={4} />
+      <path d="M26 74 L104 66 M27 94 L105 86 M28 114 L106 106 M29 134 L107 126" stroke="#8ec5ff" strokeWidth="4" />
+      <text x="66" y="62" textAnchor="middle" fontSize="20" fontWeight="900" fill={INK} transform="rotate(-5 66 56)">
+        家計簿
+      </text>
+      <path d="M38 166 L106 158" stroke="#c42f2f" strokeWidth="5" strokeLinecap="round" />
+      <Put x={122} y={6} s={0.86}>
+        <ReceiptShape />
+      </Put>
+      <Cat x={96} y={92} s={0.82} />
+      <path d="M100 176 L128 142 L137 149 L109 183 L98 187 Z" fill="#ffd23f" {...line} />
+    </>
+  ),
+  odd: (
+    <>
+      <Cat x={44} y={6} s={0.94} />
+      <path d="M100 100 Q58 78 12 92 V180 Q58 166 100 186 Q142 166 188 180 V92 Q142 78 100 100 Z" fill="#fff" {...line} strokeWidth={4} />
+      <path d="M100 100 V186" {...line} />
+      <g fill="#ffd23f" {...line} strokeWidth={2.5}>
+        <circle cx="36" cy="112" r="10" />
+        <circle cx="66" cy="112" r="10" />
+        <circle cx="36" cy="142" r="10" />
+        <circle cx="66" cy="142" r="10" />
+        <circle cx="134" cy="112" r="10" />
+        <circle cx="164" cy="112" r="10" />
+        <circle cx="134" cy="142" r="10" />
+      </g>
+      <path d="M164 131 L174 150 H154 Z" fill="#ff9cc2" {...line} strokeWidth={2.5} />
+      <circle cx="164" cy="143" r="18" fill="none" stroke="#c42f2f" strokeWidth="5" />
+    </>
+  ),
+  timing: (
+    <>
+      <path d="M152 8 A26 26 0 1 0 184 44 A24 24 0 0 1 152 8 Z" fill="#ffd23f" {...line} />
+      <Put x={4} y={62} s={0.92}>
+        <MicrowaveShape state="run" />
+      </Put>
+      <path d="M0 176 H200 V200 H0 Z" fill="#c9822f" {...line} />
+      <path d="M22 20 l6 13 13 6 -13 6 -6 13 -6 -13 -13 -6 13 -6 Z" fill="#fff" {...line} strokeWidth={2.5} />
+      <Cat x={118} y={104} s={0.74} />
+    </>
+  ),
   daruma: (
     <>
       <Put x={66} y={10} s={1.02}>

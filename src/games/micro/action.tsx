@@ -1,10 +1,11 @@
 import { useMemo, useRef, useState, type PointerEvent } from 'react';
 import { randInt, rng } from './core';
-import { useElapsed, useTimeUp, type MicroProps } from './hooks';
+import { usePlay, type MicroProps } from './hooks';
+import { BalloonArt, BuntingArt, DropArt, LeakArt, NoticeArt, PopArt, RainCatArt, ShowerArt, SlideArt, SparkleArt, TicketArt } from './scene-art';
+import { judgeBalloon, judgeDodge, judgeMash, judgeStop, judgeWhack, LATE, mashTarget, whackNeed } from './scene-logic';
 import { TUNING } from './tuning';
 
-// 難易度の値は調整値（tuning.ts）から読む
-const MASH = TUNING.micro.mash.params;
+// 難易度の値は調整値（tuning.ts）から、成否とスコアは scene-logic.ts から読む。ここは見た目と操作だけ
 const STOP = TUNING.micro.stop.params;
 const WHACK = TUNING.micro.whack.params;
 const DODGE = TUNING.micro.dodge.params;
@@ -18,57 +19,73 @@ function TimeBar({ elapsed, duration }: { elapsed: number; duration: number }) {
   );
 }
 
-// 連打：制限時間内のタップ数
+// 先着チケット、10時発売（連打）：制限時間内のタップ数
 export function Mash({ duration, onDone }: MicroProps) {
   const [count, setCount] = useState(0);
-  const elapsed = useElapsed();
-  const target = Math.round((duration / 1000) * MASH.tapsPerSec);
-  useTimeUp(duration, () => ({ score: count, success: count >= target }), onDone);
+  const target = mashTarget(duration);
+  const enough = count >= target;
+  const { elapsed, ended } = usePlay(duration, onDone, () => judgeMash(count, duration));
+  const status = ended ? (enough ? '購入が完了しました' : '販売は終了しました') : enough ? 'お席を確保しています…' : 'アクセスが集中しています';
   return (
-    <div className="micro-stage center-col">
+    <div className="micro-stage center-col sc-ticket">
       <TimeBar elapsed={elapsed} duration={duration} />
-      <p className="micro-big">{count}</p>
-      <p className="muted">目標 {target}回</p>
-      <button className="mash-button" onPointerDown={() => setCount((c) => c + 1)}>
-        連打！
-      </button>
+      <p className="sc-status">{status}</p>
+      <div className="sc-tally">
+        <p className="micro-big">{count}</p>
+        <p className="muted">目標 {target}回</p>
+      </div>
+      {/* 終わったらボタンを消す。押し続けた指で、送ったあとの数字まで増えないように */}
+      {ended ? (
+        <span className="sc-seat">
+          <TicketArt ok={enough} />
+        </span>
+      ) : (
+        <button className="mash-button" onPointerDown={() => setCount((c) => c + 1)}>
+          更新
+        </button>
+      )}
     </div>
   );
 }
 
-// 止めろ：往復する針をゾーン内で止める
+// シャワー、適温はどこ？（止めろ）：往復する針をゾーン内で止める。左が水、右が熱湯
 export function Stop({ seed, duration, onDone }: MicroProps) {
   const { zone, period } = useMemo(() => {
     const r = rng(seed);
     return { zone: 15 + r() * 60, period: STOP.periodMinMs + r() * (STOP.periodMaxMs - STOP.periodMinMs) };
   }, [seed]);
-  const ZONE_W = STOP.zoneWidthPct;
   const [stoppedAt, setStoppedAt] = useState<number | null>(null);
-  const elapsed = useElapsed(stoppedAt === null);
+  const { elapsed, ended, finish } = usePlay(duration, onDone, () => LATE);
   const phase = (elapsed % (period * 2)) / period;
   const pos = (phase < 1 ? phase : 2 - phase) * 100;
-  const shown = stoppedAt ?? pos;
-  useTimeUp(duration, () => ({ score: 0, success: false }), onDone);
 
   const tap = () => {
-    if (stoppedAt !== null) return;
+    if (ended) return;
     setStoppedAt(pos);
-    const dist = Math.abs(pos - (zone + ZONE_W / 2));
-    onDone({ score: Math.max(0, Math.round(1000 - dist * 20)), success: dist <= ZONE_W / 2 });
+    finish(judgeStop(pos, zone));
   };
+  const result = stoppedAt === null ? null : judgeStop(stoppedAt, zone);
+  const water = result === null ? 'run' : result.success ? 'ok' : result.why === 'under' ? 'cold' : 'hot';
   return (
-    <div className="micro-stage center-col" onPointerDown={tap}>
+    <div className={`micro-stage center-col sc-shower ${water}`} onPointerDown={tap}>
       <TimeBar elapsed={elapsed} duration={duration} />
+      <span className="sc-spray">
+        <ShowerArt water={water} />
+      </span>
       <div className="stop-bar">
-        <span className="stop-zone" style={{ left: `${zone}%`, width: `${ZONE_W}%` }} />
-        <span className="stop-needle" style={{ left: `${shown}%` }} />
+        <span className="stop-zone" style={{ left: `${zone}%`, width: `${STOP.zoneWidthPct}%` }} />
+        <span className="stop-needle" style={{ left: `${stoppedAt ?? pos}%` }} />
       </div>
-      <p className="muted">画面のどこでもタップで止める</p>
+      <p className="sc-scale">
+        <span>水</span>
+        <span>画面のどこでもタップで止まる</span>
+        <span>熱湯</span>
+      </p>
     </div>
   );
 }
 
-// タッチ：次々に出る的をタップ
+// 画面共有中、通知が来た（タッチ）：次々に出る通知をタップ
 export function Whack({ seed, duration, onDone }: MicroProps) {
   const targets = useMemo(() => {
     const r = rng(seed);
@@ -78,31 +95,46 @@ export function Whack({ seed, duration, onDone }: MicroProps) {
     return list;
   }, [seed, duration]);
   const [hit, setHit] = useState<Set<number>>(new Set());
-  const elapsed = useElapsed();
-  const need = Math.ceil(targets.length * WHACK.needRatio);
-  useTimeUp(duration, () => ({ score: hit.size, success: hit.size >= need }), onDone);
+  const { elapsed, ended } = usePlay(duration, onDone, () => judgeWhack(hit.size, targets.length));
   return (
-    <div className="micro-stage">
+    <div className="micro-stage sc-share">
       <TimeBar elapsed={elapsed} duration={duration} />
+      <span className="sc-slide">
+        <SlideArt />
+      </span>
       <span className="micro-corner">
-        {hit.size}/{need}
+        {hit.size}/{whackNeed(targets.length)}
       </span>
       {targets.map((tg, i) =>
-        elapsed >= tg.t && elapsed < tg.t + tg.life && !hit.has(i) ? (
+        !ended && elapsed >= tg.t && elapsed < tg.t + tg.life && !hit.has(i) ? (
           <button
             key={i}
             className="whack-target"
             style={{ left: `${tg.x}%`, top: `${tg.y}%` }}
             onPointerDown={() => setHit((h) => new Set(h).add(i))}
-            aria-label="的"
-          />
+            aria-label="通知"
+          >
+            <NoticeArt kind={i} />
+          </button>
         ) : null,
       )}
+      {ended &&
+        (judgeWhack(hit.size, targets.length).success ? (
+          [0, 1, 2].map((i) => (
+            <span key={i} className={`sc-sparkle k${i}`}>
+              <SparkleArt />
+            </span>
+          ))
+        ) : (
+          <span className="sc-leak">
+            <LeakArt />
+          </span>
+        ))}
     </div>
   );
 }
 
-// よけろ：落ちてくる物を左右移動でよける
+// 急な雨、傘がない（よけろ）：落ちてくる雨つぶを左右移動でよける
 export function Dodge({ seed, duration, onDone }: MicroProps) {
   const rocks = useMemo(() => {
     const r = rng(seed);
@@ -113,13 +145,15 @@ export function Dodge({ seed, duration, onDone }: MicroProps) {
   }, [seed, duration]);
   const [x, setX] = useState(50);
   const [hitAt, setHitAt] = useState<number | null>(null);
-  const elapsed = useElapsed(hitAt === null);
   const stage = useRef<HTMLDivElement>(null);
   const done = useRef(false);
-  useTimeUp(duration, () => ({ score: Math.round(hitAt ?? duration), success: hitAt === null }), onDone);
+  const play = usePlay(duration, onDone, () => judgeDodge(hitAt, duration));
+  // 当たった瞬間の画で止める（結果を送るのは制限時間が終わってから）
+  const elapsed = hitAt ?? play.elapsed;
+  const over = hitAt !== null || play.ended;
 
   const move = (e: PointerEvent) => {
-    if (hitAt !== null || !stage.current) return;
+    if (over || !stage.current) return;
     const rect = stage.current.getBoundingClientRect();
     setX(Math.max(4, Math.min(96, ((e.clientX - rect.left) / rect.width) * 100)));
   };
@@ -128,60 +162,55 @@ export function Dodge({ seed, duration, onDone }: MicroProps) {
   const visible = rocks
     .map((rk) => ({ ...rk, y: ((elapsed - rk.t) / rk.fall) * 100 }))
     .filter((rk) => rk.y >= -5 && rk.y <= 105);
-  if (hitAt === null && !done.current && visible.some((rk) => Math.abs(rk.y - PLAYER_Y) < 6 && Math.abs(rk.x - x) < 7)) {
+  if (!over && !done.current && visible.some((rk) => Math.abs(rk.y - PLAYER_Y) < 6 && Math.abs(rk.x - x) < 7)) {
     done.current = true;
     // 描画中に state を変えないよう次のタイミングで反映
     queueMicrotask(() => setHitAt(elapsed));
   }
   return (
-    <div className="micro-stage dodge" ref={stage} onPointerMove={move} onPointerDown={move}>
+    <div className={`micro-stage dodge sc-rain${hitAt !== null ? ' wet' : ''}`} ref={stage} onPointerMove={move} onPointerDown={move}>
       <TimeBar elapsed={elapsed} duration={duration} />
-      {visible.map((rk, i) => (
-        <span key={i} className="rock" style={{ left: `${rk.x}%`, top: `${rk.y}%` }}>
-          ●
+      {visible.map((rk) => (
+        <span key={rk.t} className="rock" style={{ left: `${rk.x}%`, top: `${rk.y}%` }}>
+          <DropArt />
         </span>
       ))}
-      <span className={`dodger${hitAt !== null ? ' hit' : ''}`} style={{ left: `${x}%`, top: `${PLAYER_Y}%` }}>
-        {hitAt !== null ? '💥' : '🙂'}
+      <span className="dodger" style={{ left: `${x}%`, top: `${PLAYER_Y}%` }}>
+        <RainCatArt wet={hitAt !== null} />
       </span>
     </div>
   );
 }
 
-// ふくらませろ：割れる手前で止める（割れる回数は隠れている）
+// サプライズ、風船係（ふくらませろ）：割れる手前で止める（割れる回数は隠れている）
 export function Balloon({ seed, duration, onDone }: MicroProps) {
   const limit = useMemo(() => randInt(rng(seed), BALLOON.limitMin, BALLOON.limitMax), [seed]);
   const [taps, setTaps] = useState(0);
-  const [stopped, setStopped] = useState(false);
   const popped = taps > limit;
-  const elapsed = useElapsed(!stopped && !popped);
-  const result = () => ({ score: popped ? 0 : taps * 10, success: !popped && taps >= BALLOON.minTaps });
-  useTimeUp(duration, result, onDone);
+  const { elapsed, ended, finish } = usePlay(duration, onDone, () => judgeBalloon(taps, limit, false));
 
   const pump = () => {
-    if (stopped || popped) return;
+    if (ended) return;
     const next = taps + 1;
     setTaps(next);
-    if (next > limit) {
-      setStopped(true);
-      onDone({ score: 0, success: false });
-    }
+    if (next > limit) finish(judgeBalloon(next, limit, true));
   };
-  const stop = () => {
-    if (stopped || popped) return;
-    setStopped(true);
-    onDone(result());
-  };
+  const won = ended && judgeBalloon(taps, limit, true).success;
   return (
-    <div className="micro-stage center-col">
+    <div className={`micro-stage center-col sc-party${popped ? ' popped' : won ? ' won' : ''}`}>
       <TimeBar elapsed={elapsed} duration={duration} />
-      <button className="balloon" onPointerDown={pump} style={{ transform: `scale(${0.5 + Math.min(taps, 30) * 0.05})` }}>
-        {popped ? '💥' : '🎈'}
+      <span className="sc-bunting">
+        <BuntingArt />
+      </span>
+      <button className="balloon" aria-label="風船" onPointerDown={pump} style={{ transform: `scale(${0.5 + Math.min(taps, 30) * 0.05})` }}>
+        {popped ? <PopArt /> : <BalloonArt />}
       </button>
-      <p className="micro-big small">{taps}</p>
-      <button className="btn" onPointerDown={stop} disabled={stopped || popped}>
-        ここでストップ
-      </button>
+      <div className="sc-tally">
+        <p className="micro-big small">{taps}</p>
+        <button className="btn" onPointerDown={() => finish(judgeBalloon(taps, limit, true))} disabled={ended}>
+          ここでストップ
+        </button>
+      </div>
     </div>
   );
 }
