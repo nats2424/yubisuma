@@ -3,6 +3,13 @@
 import { rng, type PlayResult, type Scene, type Why } from './core';
 import { TUNING } from './tuning';
 
+const MASH = TUNING.micro.mash.params;
+const STOP = TUNING.micro.stop.params;
+const WHACK = TUNING.micro.whack.params;
+const BALLOON = TUNING.micro.balloon.params;
+const COLOR = TUNING.micro.color.params;
+const MATH = TUNING.micro.math.params;
+const TIMING = TUNING.micro.timing.params;
 const DARUMA = TUNING.micro.daruma.params;
 const POUR = TUNING.micro.pour.params;
 const FLIP = TUNING.micro.flip.params;
@@ -22,6 +29,46 @@ export const quickScore = (duration: number, elapsed: number) => Math.max(1, Mat
 // ② 正確さ：ぴったりで 1000、許容ぎりぎりで 880（止めろと同じ）
 export const NEAR_SCORE_MIN = 880;
 export const nearScore = (diff: number, tolerance: number) => Math.round(1000 - (1000 - NEAR_SCORE_MIN) * Math.min(1, Math.abs(diff) / tolerance));
+
+// ---------- はじめからある 10 種（連打・止めろ・タッチ・よけろ・ふくらませろ・かぞえろ・文字の色・計算・仲間はずれ・3秒ぴったり） ----------
+// 成否とスコアは場面を付ける前と同じ。足したのは、結末を言い分けるための理由（why）だけ
+
+const judged = (score: number, success: boolean, why: Why = 'late'): PlayResult => (success ? { score, success } : { score, success, why });
+
+export const mashTarget = (duration: number) => Math.round((duration / 1000) * MASH.tapsPerSec);
+export const judgeMash = (count: number, duration: number) => judged(count, count >= mashTarget(duration));
+
+// 針もゾーンも、面の左端からの %。zone はゾーンの左端。左が水、右が熱湯
+export const judgeStop = (pos: number, zone: number): PlayResult => {
+  const diff = pos - (zone + STOP.zoneWidthPct / 2);
+  const dist = Math.abs(diff);
+  return judged(Math.max(0, Math.round(1000 - dist * 20)), dist <= STOP.zoneWidthPct / 2, diff < 0 ? 'under' : 'over');
+};
+
+export const whackNeed = (targets: number) => Math.ceil(targets * WHACK.needRatio);
+export const judgeWhack = (hits: number, targets: number) => judged(hits, hits >= whackNeed(targets));
+
+export const judgeDodge = (hitAt: number | null, duration: number) => judged(Math.round(hitAt ?? duration), hitAt === null);
+
+// byStop：自分で止めた（時間切れではない）
+export const judgeBalloon = (taps: number, limit: number, byStop: boolean): PlayResult =>
+  taps > limit ? failBy('over') : judged(taps * 10, taps >= BALLOON.minTaps, byStop ? 'under' : 'late');
+
+export const judgeCount = (answer: number, n: number, duration: number, elapsed: number): PlayResult =>
+  answer === n ? judged(quickScore(duration, elapsed), true) : failBy(answer < n ? 'under' : 'over');
+
+export const judgeOdd = (ok: boolean, duration: number, elapsed: number): PlayResult => (ok ? judged(quickScore(duration, elapsed), true) : failBy('wrong'));
+
+export const judgeColor = (correct: number, miss: number) =>
+  judged(Math.max(0, correct - miss), correct >= COLOR.needCorrect && miss <= COLOR.maxMiss, miss > 0 ? 'wrong' : 'late');
+
+export const judgeMath = (correct: number, miss: number) =>
+  judged(Math.max(0, correct - miss), correct >= MATH.needCorrect && correct > miss, miss > 0 ? 'wrong' : 'late');
+
+export const judgeTiming = (tappedMs: number): PlayResult => {
+  const diff = Math.abs(tappedMs - TIMING.targetMs);
+  return judged(Math.max(0, Math.round(TIMING.targetMs - diff)), diff <= TIMING.toleranceMs, tappedMs < TIMING.targetMs ? 'under' : 'late');
+};
 
 // ---------- 定時、そっと帰る（だるまさんがころんだ） ----------
 

@@ -4134,42 +4134,37 @@ button.card {
   width: 64px;
   height: 64px;
   margin: -32px 0 0 -32px;
-  border-radius: 50%;
-  border: var(--stroke) solid var(--ink);
-  background: radial-gradient(circle, #ff5b3a 0 30%, #fff 30% 55%, #ff5b3a 55%);
-  box-shadow: 3px 3px 0 var(--ink);
+  padding: 0;
+  border: 0;
+  background: none;
   cursor: pointer;
   animation: pop-in 0.15s ease-out;
 }
 
 .dodge {
   cursor: none;
-  background: var(--surface);
-  background-image: linear-gradient(transparent 80%, var(--surface-2) 80%);
 }
 
 .rock,
 .dodger {
   position: absolute;
   transform: translate(-50%, -50%);
-  font-size: 28px;
-  line-height: 1;
   pointer-events: none;
 }
 
 .rock {
-  color: var(--text);
+  width: 22px;
 }
 
 .dodger {
-  font-size: 34px;
+  width: 44px;
 }
 
 .balloon {
+  position: relative;
+  padding: 0;
   border: none;
   background: none;
-  font-size: 96px;
-  line-height: 1;
   cursor: pointer;
   transition: transform 0.08s;
   transform-origin: center bottom;
@@ -4177,7 +4172,6 @@ button.card {
 
 .count-dot {
   position: absolute;
-  font-size: 30px;
   transform: translate(-50%, -50%);
 }
 
@@ -4213,11 +4207,10 @@ button.card {
 }
 
 .color-buttons button {
-  aspect-ratio: 1;
   min-height: 44px;
-  border-radius: 14px;
-  border: var(--stroke) solid var(--ink);
-  box-shadow: var(--shadow-sm);
+  padding: 0;
+  border: 0;
+  background: none;
   cursor: pointer;
 }
 
@@ -5023,6 +5016,14 @@ button.card {
 }
 
 .scene {
+  /* 面の中のボタンや針も紙の上の絵なので、夜の画面でも昼の色のままにする */
+  --surface: #ffffff;
+  --surface-2: #ffecc9;
+  --line: var(--ink);
+  --text: var(--ink);
+  --muted: #5d564c;
+  --accent: #ff5b3a;
+  color-scheme: light;
   /* 遊ぶ面の高さ。結末の字幕がコマの下に出るので、背の低い画面でも字幕まで見えるよう、画面に残っている高さに合わせて縮める。
      --above：コマより上にあるもの（部屋の見出し・STAGE・❤️／⚔️ の帯）、112px：コマの見出し・字幕・枠 */
   --above: 322px;
@@ -5033,6 +5034,8 @@ button.card {
   margin-inline: auto;
   border: 4px solid var(--ink);
   background: #fff;
+  /* 結末の後半は大きく出てから縮むので、長い結末のときに画面が横へ広がらないようにする（縦は札がはみ出すので切らない） */
+  overflow-x: clip;
 }
 
 /* おためし・ひとり用は、オンラインの部屋より上にあるものが少ない */
@@ -5136,8 +5139,8 @@ button.card {
   gap: 0.12em;
   font-family: var(--serif);
   font-weight: 900;
-  /* 横幅 360px・高さの低い画面でも、2 列目の字下げを含めて 1 列に収まる大きさ */
-  font-size: min(11vw, calc(var(--stage-h) / 7.2), 50px);
+  /* 横幅 360px・高さの低い画面でも、2 列目（6 文字まで）の字下げを含めて 1 列に収まる大きさ */
+  font-size: min(11vw, calc(var(--stage-h) / 7.8), 50px);
   line-height: 1.2;
   writing-mode: vertical-rl;
   white-space: nowrap;
@@ -5264,6 +5267,11 @@ button.card {
 /* 絵が指の動きを横取りしないように */
 .scene .micro-stage :where(span, svg, div) {
   pointer-events: none;
+}
+
+/* 上の指定は子にも引き継がれるので、並べる箱（div）の中のボタンは押せるように戻す */
+.scene .micro-stage button {
+  pointer-events: auto;
 }
 
 /* :where で弱くしておき、個々の絵の大きさを下で上書きできるようにする */
@@ -5668,4 +5676,360 @@ button.card {
   background: #fff;
   font-weight: 900;
   font-variant-numeric: tabular-nums;
+}
+
+/* ---------- はじめからある 10 種の着せ替え ----------
+   遊ぶ面の高さは画面によって 210〜420px と変わるので、縦に並べるものは残りの高さを分け合う形にして、どれもはみ出さないようにする */
+.scene .micro-stage.center-col {
+  gap: 8px;
+  padding: 18px 14px 12px;
+}
+
+/* 数字とその横に添えるもの（目標・ボタン）を 1 行に並べる */
+.sc-tally {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  white-space: nowrap;
+}
+
+/* 先着チケット、10時発売 */
+.scene .sc-ticket {
+  background: linear-gradient(#6f4fd0 0 52px, #f3efff 52px);
+}
+
+.sc-status {
+  flex: none;
+  height: 28px;
+  color: #fff;
+  font-size: 16px;
+  font-weight: 900;
+}
+
+.scene .sc-ticket .micro-big {
+  font-size: 48px;
+}
+
+.sc-ticket .mash-button {
+  flex: 1;
+  min-height: 0;
+  max-height: 240px;
+  width: 82%;
+  aspect-ratio: auto;
+  border-radius: 28px;
+}
+
+.sc-seat {
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  animation: sc-stamp 0.25s cubic-bezier(0.2, 1.6, 0.4, 1);
+}
+
+.sc-seat svg {
+  height: 100%;
+}
+
+@keyframes sc-stamp {
+  from {
+    transform: scale(1.4) rotate(-8deg);
+    opacity: 0;
+  }
+}
+
+/* シャワー、適温はどこ？：浴室のタイル */
+.scene .sc-shower {
+  background: linear-gradient(#fff 3px, transparent 3px) 0 0 / 44px 44px, linear-gradient(90deg, #fff 3px, transparent 3px) 0 0 / 44px 44px, #d5eef0;
+}
+
+.scene .sc-shower.cold {
+  background-color: #a9c3ff;
+}
+
+.scene .sc-shower.hot {
+  background-color: #ffb3a1;
+}
+
+.scene .sc-shower.ok {
+  background-color: #ffe48a;
+}
+
+.sc-spray {
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+}
+
+.sc-spray svg {
+  height: 100%;
+}
+
+.sc-shower .stop-bar {
+  flex: none;
+  height: clamp(44px, calc(var(--stage-h) * 0.17), 60px);
+  margin-block: 8px 6px;
+  background: linear-gradient(90deg, #4a74f5, #eef3f7 50%, #ff5b3a);
+}
+
+.sc-scale {
+  flex: none;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  width: 100%;
+  font-size: 13px;
+  font-weight: 900;
+}
+
+/* タイルの線に文字が埋もれないよう、白い札にのせる */
+.sc-scale span {
+  padding: 0 8px;
+  border: 2px solid var(--ink);
+  border-radius: 999px;
+  background: #fff;
+}
+
+/* 画面共有中、通知が来た */
+.scene .sc-share {
+  background: #f7f5ef;
+}
+
+.sc-slide {
+  position: absolute;
+  inset: 0;
+}
+
+.sc-slide svg {
+  height: 100%;
+}
+
+.sc-leak {
+  position: absolute;
+  left: 6%;
+  right: 6%;
+  top: 50%;
+  transform: translateY(-50%);
+  animation: sc-leak 0.25s cubic-bezier(0.2, 1.6, 0.4, 1);
+}
+
+@keyframes sc-leak {
+  from {
+    transform: translateY(-160%);
+  }
+}
+
+/* 急な雨、傘がない */
+.scene .sc-rain {
+  background: linear-gradient(#b9c4d6 82%, #8b95a5 82%);
+}
+
+.scene .sc-rain.wet {
+  background: linear-gradient(#6f7c96 82%, #4b5568 82%);
+}
+
+/* サプライズ、風船係 */
+.scene .sc-party {
+  justify-content: flex-end;
+  background: #fff1c4;
+}
+
+.scene .sc-party.won {
+  background: repeating-conic-gradient(from 0deg at 50% 45%, #ff9cc2 0 15deg, #ffc4da 15deg 30deg);
+}
+
+.scene .sc-party.popped {
+  background: #b9c4d6;
+}
+
+.sc-bunting {
+  position: absolute;
+  top: 12px;
+  left: 0;
+  width: 100%;
+}
+
+/* 風船は最大 2 倍（30 回）までふくらむので、面の高さから逆算して、いちばん大きくても上にはみ出さない大きさにする */
+.sc-party .balloon {
+  flex: none;
+  width: min(104px, calc((var(--stage-h) - 88px) / 1.9));
+  aspect-ratio: 1;
+}
+
+/* 低い画面で小さくなっても、始めの風船を指で押しにくくしない */
+.sc-party .balloon::after {
+  content: '';
+  position: absolute;
+  inset: -45% -35% 0;
+}
+
+.sc-party .sc-tally {
+  position: relative;
+  min-height: 48px;
+}
+
+/* 出張みやげ、何人分？ */
+.scene .sc-shop {
+  background: #fff4e0;
+}
+
+/* 面が低い画面では顔も小さくし、重なりやすさ（かぞえにくさ）が画面の高さで変わらないようにする */
+.scene .sc-facemark {
+  display: block;
+  width: clamp(26px, calc(var(--stage-h) * 0.105), 34px);
+}
+
+.sc-ask {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.sc-shop .micro-choices {
+  padding: 14px 14px 0;
+  justify-content: space-evenly;
+  gap: 0;
+}
+
+.sc-gifts {
+  width: min(100%, 300px);
+  margin-bottom: -4px;
+}
+
+/* お絵かき、これ何色？：画用紙 */
+.scene .sc-draw {
+  background: linear-gradient(#fffdf6, #fffdf6) center / calc(100% - 20px) calc(100% - 28px) no-repeat, #8fd9a8;
+}
+
+.sc-draw .color-word {
+  font-size: min(56px, calc(var(--stage-h) * 0.22));
+  line-height: 1.3;
+}
+
+.sc-draw .color-buttons {
+  flex: 0 1 100px;
+  min-height: 0;
+  max-width: 300px;
+}
+
+.sc-draw .color-buttons button {
+  height: 100%;
+}
+
+.sc-draw .color-buttons svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.sc-redpen,
+.sc-ledgermark {
+  position: absolute;
+  animation: sc-stamp 0.25s cubic-bezier(0.2, 1.6, 0.4, 1);
+}
+
+.sc-redpen {
+  top: 16px;
+  right: 14px;
+  width: min(120px, calc(var(--stage-h) * 0.36));
+}
+
+/* 家計簿、1円合わない：けい線の入ったノート */
+.scene .sc-ledger {
+  background: linear-gradient(90deg, transparent 26px, #ff9c8a 26px 29px, transparent 29px), repeating-linear-gradient(#fffdf6 0 30px, #a9d4f5 30px 32px);
+}
+
+.sc-receipt {
+  position: absolute;
+  top: 18px;
+  right: 10px;
+  width: min(54px, calc(var(--stage-h) * 0.2));
+  transform: rotate(7deg);
+}
+
+.sc-ledgermark {
+  right: 14px;
+  bottom: 10px;
+  width: min(92px, calc(var(--stage-h) * 0.26));
+}
+
+.sc-ledger .muted,
+.sc-ledger .micro-big {
+  padding: 0 10px;
+  background: #fffdf6;
+}
+
+.sc-ledger .micro-big {
+  line-height: 1.3;
+}
+
+/* 待合室の雑誌、まちがい探し。マス目は高さを分け合い、低い画面では横長のマスにする
+   （絵文字の大きさは変えない。小さくすると見分けにくくなるため） */
+.scene .sc-magazine {
+  padding: 18px 12px 10px;
+  background: linear-gradient(90deg, #ff9cc2 6px, #fff8e7 6px calc(100% - 6px), #ff9cc2 calc(100% - 6px));
+}
+
+.sc-magazine .odd-grid {
+  flex: 0 1 340px;
+  min-height: 0;
+  grid-template-rows: repeat(5, minmax(0, 1fr));
+  gap: 5px;
+}
+
+.sc-magazine .odd-grid button {
+  position: relative;
+  aspect-ratio: auto;
+  background: #fff;
+  line-height: 1;
+}
+
+/* 赤ペンで丸を付ける */
+.sc-magazine .odd-grid button.found {
+  background: var(--yellow);
+  box-shadow: none;
+}
+
+.sc-magazine .odd-grid button.found::after {
+  content: '';
+  position: absolute;
+  inset: -7px -5px;
+  border: 5px solid #c42f2f;
+  border-radius: 50%;
+}
+
+/* 夜食のレンジ、あと3秒 */
+.scene .sc-night {
+  gap: 4px;
+  padding: 14px 14px 8px;
+  background: linear-gradient(#dfe4f5 78%, #c9822f 78%);
+}
+
+.scene .sc-night.ding {
+  background: linear-gradient(#ff9c8a 78%, #c9822f 78%);
+}
+
+.scene .sc-night.ok {
+  background: linear-gradient(#ffe48a 78%, #c9822f 78%);
+}
+
+.sc-night .sc-tally {
+  min-height: 40px;
+}
+
+.scene .sc-night .micro-big.small {
+  font-size: 30px;
+}
+
+.sc-oven {
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  max-height: 200px;
+  margin-top: auto;
+}
+
+.sc-oven svg {
+  height: 100%;
 }

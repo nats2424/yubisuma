@@ -8,7 +8,7 @@ export type MicroResult = { score: number; success: boolean };
 
 // 失敗の理由。場面つきのミニゲームが、画で起きたことに合わせて結末を言い分けるために使う
 // （生焼けなのに「焦げた」と出ると、画と言葉が食い違って笑えないため）
-export type Why = 'late' | 'over' | 'under' | 'spill' | 'raw' | 'burnt' | 'seen';
+export type Why = 'late' | 'over' | 'under' | 'spill' | 'raw' | 'burnt' | 'seen' | 'wrong';
 // 自分の画面だけで使う結果。理由はスコアにも成否にも関わらないので、ホストには送らない
 export type PlayResult = MicroResult & { why?: Why };
 
@@ -18,13 +18,13 @@ export type Scene = {
   clock: string;
   place: string;
   ok: string;
-  // late（時間切れ）は必ず持つ。書いていない理由のときもこれを出す
+  // late（時間切れ）は必ず持つ。書いていない理由のときもこれを出す（失敗が 1 通りしかないゲームは late だけを書く）
   ng: { late: string } & Partial<Record<Why, string>>;
 };
 
 export type MicroMeta = {
   id: string;
-  // 画面に大きく出す指示（メイドイン〜風の一言）。場面つきなら場面の一言
+  // 画面に大きく出す言葉。場面つきなら場面の一言（今の 15 種はすべて場面つき）
   title: string;
   hint: string;
   baseMs: number;
@@ -38,17 +38,104 @@ const TIMING_SEC = TUNING.micro.timing.params.targetMs / 1000;
 // id を TUNING.micro のキーで型付けし、調整値のないミニゲームを足したら型エラーで気づけるようにする（R-06）
 type MicroId = keyof typeof TUNING.micro;
 const MICRO_TEXT: (Pick<MicroMeta, 'title' | 'hint' | 'scene'> & { id: MicroId })[] = [
-  { id: 'mash', title: '連打！', hint: 'ボタンをとにかく連打' },
-  { id: 'stop', title: '止めろ！', hint: '針が緑のゾーンに来たらタップ' },
-  { id: 'whack', title: 'タッチ！', hint: '出てきた的をタップ' },
-  { id: 'dodge', title: 'よけろ！', hint: '指（マウス）を左右に動かして落下物をよける' },
-  { id: 'balloon', title: 'ふくらませろ！', hint: 'タップでふくらむ。割れる前にストップ' },
-  { id: 'count', title: 'かぞえろ！', hint: '一瞬だけ出るマークの数は？' },
-  { id: 'color', title: '文字の色は？', hint: '書いてある言葉ではなく「文字の色」を選ぶ' },
-  { id: 'math', title: '計算！', hint: '正しい答えを選ぶ' },
-  { id: 'odd', title: '仲間はずれ！', hint: '1つだけ違うものをタップ' },
-  { id: 'timing', title: `${TIMING_SEC}秒ぴったり！`, hint: `スタートから${TIMING_SEC}秒だと思ったらタップ` },
-  // 場面つき。hint は操作の説明で、場面の一言だけでは指の動きが分からないので小さく添える。命令の形にはしない
+  // hint は操作の説明で、場面の一言だけでは指の動きが分からないので小さく添える。命令の形にはしない。
+  // 時刻は 1 日の中で重ならないようにする（並びは TUNING.micro と同じで、時刻順ではない）
+  {
+    id: 'mash',
+    title: '先着チケット、10時発売',
+    hint: '「更新」ボタンをとにかく連打',
+    scene: { clock: '10:00', place: '非常階段', ok: 'まさかの、最前列', ng: { late: 'チケット、3秒で完売' } },
+  },
+  {
+    id: 'stop',
+    title: 'シャワー、適温はどこ？',
+    hint: '針が緑のところに来たらタップ',
+    scene: {
+      clock: '6:40',
+      place: 'お風呂場',
+      ok: 'ちょうどいい、目が覚めた',
+      ng: { late: '浴びる前に、出勤時間', under: 'つめたっ、まだ水だった', over: 'あつっ、熱湯だった' },
+    },
+  },
+  {
+    id: 'whack',
+    title: '画面共有中、通知が来た',
+    hint: '出てきた通知をタップ',
+    scene: { clock: '11:00', place: 'オンライン会議', ok: '通知、バレずに消した', ng: { late: '通知、全員に見られた' } },
+  },
+  {
+    id: 'dodge',
+    title: '急な雨、傘がない',
+    hint: '指を左右に動かして、雨つぶをよける',
+    scene: { clock: '16:20', place: '外回り', ok: '奇跡的に、ぬれてない', ng: { late: '商談の前に、ずぶぬれ' } },
+  },
+  {
+    id: 'balloon',
+    title: 'サプライズ、風船係',
+    hint: 'タップでふくらむ。割れる前にストップ',
+    scene: {
+      clock: '20:30',
+      place: 'リビング',
+      ok: '主役、うれし泣き',
+      ng: { late: '主役、もう帰ってきた', over: 'パーン、サプライズ終了', under: '風船、しょんぼり' },
+    },
+  },
+  {
+    id: 'count',
+    title: '出張みやげ、何人分？',
+    hint: '一瞬だけ出る顔の数は？',
+    scene: {
+      clock: '13:30',
+      place: '駅の売店',
+      ok: 'おみやげ、ぴったり配れた',
+      ng: { late: '迷ってるうちに、発車', over: '余ったぶんで、もめる', under: 'おみやげ、自分の分がない' },
+    },
+  },
+  {
+    id: 'color',
+    title: 'お絵かき、これ何色？',
+    hint: '言葉ではなく「文字の色」を選ぶ',
+    scene: {
+      clock: '18:30',
+      place: '保育園のお迎え',
+      ok: 'ぜんぶ正解、ほめられた',
+      ng: { late: 'お絵かき、もう飽きてた', wrong: 'ちがうよ、と泣かれた' },
+    },
+  },
+  {
+    id: 'math',
+    title: '家計簿、1円合わない',
+    hint: '正しい答えを選ぶ',
+    scene: {
+      clock: '22:30',
+      place: '食卓',
+      ok: '1円まで、ぴったり',
+      ng: { late: '来月から、本気出す', wrong: '計算するほど、ずれていく' },
+    },
+  },
+  {
+    id: 'odd',
+    title: '待合室の雑誌、まちがい探し',
+    hint: '1つだけ違うものをタップ',
+    scene: {
+      clock: '9:10',
+      place: '歯医者',
+      ok: '見つけた、誰にも言えない',
+      ng: { late: 'いいところで、呼ばれた', wrong: 'これだ、と思ったのに' },
+    },
+  },
+  {
+    id: 'timing',
+    title: `夜食のレンジ、あと${TIMING_SEC}秒`,
+    // 公開済みの動画の説明欄で「1つずつ練習 → 3秒ぴったり！」と案内しているので、この言葉を残して探せるようにする
+    hint: `${TIMING_SEC}秒ぴったりだと思ったらタップ`,
+    scene: {
+      clock: '23:30',
+      place: '夜中の台所',
+      ok: '夜食、誰にもバレてない',
+      ng: { late: 'チーン、家族が起きた', under: 'まんなか、まだ冷たい' },
+    },
+  },
   {
     id: 'daruma',
     title: '定時、そっと帰る',
