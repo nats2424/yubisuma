@@ -22,6 +22,12 @@ const LEGACY = {
     math: [7000, true],
     odd: [6000, true],
     timing: [6000, false],
+    // 場面つきの 5 種（Issue #67 で追加）
+    daruma: [5000, true],
+    pour: [4500, true],
+    flip: [4800, true],
+    grow: [4500, true],
+    wipe: [4500, true],
   } as Record<string, [number, boolean]>,
 };
 

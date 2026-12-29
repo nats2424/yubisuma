@@ -5,6 +5,7 @@
 import { VOTE_MS, WRITE_MS } from '../bluff/logic';
 import { ANSWER_MS as MAJORITY_ANSWER_MS } from '../majority/logic';
 import { MICRO_IDS } from '../micro/core';
+import { TUNING } from '../micro/tuning';
 import { ANSWER_MS } from '../quiz/logic';
 import { GO_TIMEOUT_MS, MIN_HUMAN_MS } from '../reaction/logic';
 
@@ -30,6 +31,7 @@ export type CpuTuning = {
     minSuccess: number; // 成功確率の下限
     maxSuccess: number; // 成功確率の上限
     submitWindow: [number, number]; // 結果を送る時刻（制限時間に対する割合の範囲）
+    reactMs: [number, number]; // 「定時、そっと帰る」「料理待ち、3分」での反応の遅れの範囲。大きくすると点が下がって弱い
     score: { default: ScoreRange; byMicro: Record<string, ScoreRange> }; // 送るスコアの「それらしい範囲」
   };
   // クイズ大会は腕前に合わせない（正解を知っているかどうかの勝負なので、合わせる意味がうすい）
@@ -85,6 +87,7 @@ export const CPU_TUNING: CpuTuning = {
     minSuccess: 0.05,
     maxSuccess: 0.99,
     submitWindow: [0.35, 0.9],
+    reactMs: [150, 300], // 仮定。画の変化を見て指を動かすまでの、人の反応の目安
     score: {
       default: { success: [300, 900], fail: [0, 299] },
       // 各ミニゲームの View が出すスコアの形（micro/action.tsx・brain.tsx）に合わせた目安
@@ -99,6 +102,13 @@ export const CPU_TUNING: CpuTuning = {
         math: { success: [3, 7], fail: [0, 2] },
         odd: { success: [1000, 4000], fail: [0, 0] },
         timing: { success: [2750, 3000], fail: [0, 2749] },
+        // 場面つきの 5 種。失敗はどれも 0 点。daruma・flip の成功の点は、出題から計算する（cpu/rush.ts。ここは倍率 1 のときの幅の目安）
+        daruma: { success: [1150, 2600], fail: [0, 0] },
+        pour: { success: [880, 1000], fail: [0, 0] },
+        flip: { success: [1250, 2150], fail: [0, 0] },
+        grow: { success: [880, 1000], fail: [0, 0] },
+        // 指を 1 秒に 600〜1800px 動かして拭いたときの点に合わせた（制限時間に比例して縮む）
+        wipe: { success: [1800, 3200], fail: [0, 0] },
       },
     },
   },
@@ -180,6 +190,9 @@ export function validateCpuTuning(t: CpuTuning): string[] {
   prob('rush.maxSuccess', u.maxSuccess);
   if (!(u.minSuccess <= u.maxSuccess)) errors.push('rush.minSuccess は maxSuccess 以下にしてください');
   if (!isRange(u.submitWindow, 0, 1)) errors.push('rush.submitWindow は 0〜1 の小さい順の 2 つにしてください');
+  // 前ぶれの下限（warnFloorMs）＋猶予より遅いと、成功したはずの CPU が見つかっていることになる
+  const reactMax = TUNING.micro.daruma.params.warnFloorMs + TUNING.micro.daruma.params.graceMs;
+  if (!isRange(u.reactMs, 0, reactMax)) errors.push(`rush.reactMs は 0〜${reactMax} の小さい順の 2 つにしてください`);
   const ranges: [string, ScoreRange][] = [['default', u.score.default], ...Object.entries(u.score.byMicro)];
   for (const [id, sr] of ranges) {
     if (id !== 'default' && !MICRO_IDS.includes(id)) errors.push(`rush.score.byMicro の「${id}」はミニゲームの ID にありません`);

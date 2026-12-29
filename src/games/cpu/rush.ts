@@ -2,6 +2,8 @@
 // 純粋関数：DOM・ストレージ・通信・Date.now を使わない。乱数は random.ts の random() だけ
 import { random } from '../random';
 import { alive, type RushAction, type RushState } from '../rush/logic';
+import { roundSpeed } from '../micro/core';
+import { darumaFinishMs, flipFinishMs, quickScore } from '../micro/scene-logic';
 import { TUNING } from '../micro/tuning';
 import type { GameDef } from '../types';
 import type { CpuPlan, CpuProfile, Skill } from './index';
@@ -55,12 +57,17 @@ const between = ([lo, hi]: [number, number]) => lo + Math.floor(random() * (hi -
 
 // 成功時のスコア。勝負ステージでは人間と比べられる値にする（CPU がミニゲームの作りで有利・不利にならないように）
 //  - dodge：人間はよけきると score = 制限時間（全員同点）。CPU も同じ値にする
-//  - mash：人間の目標は制限時間に比例して減るので、CPU の範囲も制限時間の割合で縮める（速いステージで CPU だけが突出しない）
-const successScore = (state: RushState, range: ScoreRange): number => {
-  const { microId, duration } = state.round;
+//  - daruma・flip：出せる点が出題（seed）で決まるので、同じ問題を人なみの反応の遅れで遊んだときの点にする
+//  - mash・wipe：人間の点は制限時間に比例して減るので、CPU の範囲も制限時間の割合で縮める（速いステージで CPU だけが突出しない）
+const successScore = (state: RushState, range: ScoreRange, t: CpuTuning): number => {
+  const { microId, duration, seed } = state.round;
   if (microId === 'dodge') return duration;
-  if (microId === 'mash') {
-    const k = duration / TUNING.micro.mash.baseMs;
+  if (microId === 'daruma' || microId === 'flip') {
+    const finish = microId === 'daruma' ? darumaFinishMs : flipFinishMs;
+    return quickScore(duration, finish(seed, roundSpeed(state.round), between(t.rush.reactMs)) ?? duration);
+  }
+  if (microId === 'mash' || microId === 'wipe') {
+    const k = duration / TUNING.micro[microId].baseMs;
     const lo = Math.max(1, Math.round(range.success[0] * k));
     return between([lo, Math.max(lo, Math.round(range.success[1] * k))]);
   }
@@ -71,7 +78,7 @@ export const decideRush = (state: unknown, cpu: CpuProfile, skill: Skill, _now: 
   if (!rushKey(state, cpu) || !isRushState(state)) return null;
   const success = random() < rushSuccessRate(state, cpu, skill, t);
   const range = scoreRange(state.round.microId, t);
-  const score = success ? successScore(state, range) : between(range.fail);
+  const score = success ? successScore(state, range, t) : between(range.fail);
   const [w0, w1] = t.rush.submitWindow;
   const ratio = w0 + random() * (w1 - w0);
   // 制限時間の中のばらばらの時刻に送る（一斉に届かないように）。全員そろうと本物の reduce が締め切りを早める
