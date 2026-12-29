@@ -2,7 +2,8 @@
 // 使い方:
 //   node render.mjs still <秒> <出力.png> [youtube|instagram]   1 コマだけ
 //   node render.mjs board <出力.png>                            絵コンテ
-//   node render.mjs test  <出力.mp4>                            動く見本（声なし・公開不可）。SCALE=0.6667 FPS=24 WORKERS=2 で速さを変えられる
+//   node render.mjs test  <出力.mp4>                            動く見本（声なし・公開不可）。SCALE=0.6667 FPS=24 WORKERS=2 で速さを変えられる。
+//                                                               FRAMES=コマのフォルダ を付けると、ないコマだけを描く（途中からの再開・一部の描き直し）
 // 道具は /tmp/tools に入れる: npm i playwright-core ffmpeg-static three@0.188
 import fs from 'node:fs';
 import os from 'node:os';
@@ -69,15 +70,16 @@ if (mode === 'still') {
   await q.locator('#s').screenshot({ path: path.resolve(args[0]) });
 } else if (mode === 'test') {
   // 先に全コマを jpg にし、あとで 1 本にする。ブラウザを分けて並べて描く（t だけで絵が決まるので、順番は問わない）
-  const out = path.resolve(args[0]), t0 = Date.now(), dir = fs.mkdtempSync(path.join(os.tmpdir(), 'frames-'));
+  const out = path.resolve(args[0]), t0 = Date.now(), dir = process.env.FRAMES ?? fs.mkdtempSync(path.join(os.tmpdir(), 'frames-'));
   const frames = Math.round((TEST.to - TEST.from) * FPS);
   let next = 0;
   await Promise.all(Array.from({ length: WORKERS }, async () => {
     const w = await launch(), p = await stage(w);
     for (let i = next++; i < frames; i = next++) {
-      const t = TEST.from + i / FPS;
+      const t = TEST.from + i / FPS, file = path.join(dir, `${String(i).padStart(5, '0')}.jpg`);
+      if (fs.existsSync(file)) continue;
       await p.draw(t, 'youtube', capAt(t), true);
-      await p.screenshot({ path: path.join(dir, `${String(i).padStart(5, '0')}.jpg`), type: 'jpeg', quality: 95 });
+      await p.screenshot({ path: file, type: 'jpeg', quality: 95 });
       if (i % 100 === 0) console.log(`${i}/${frames} コマ・${((Date.now() - t0) / 1000).toFixed(0)} 秒`);
     }
     await w.close();

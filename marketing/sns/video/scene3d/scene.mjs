@@ -231,7 +231,7 @@ const tail = add(new THREE.TorusGeometry(0.085, 0.022, 10, 32, 3.6), fur, -0.17,
 
 // ---- カメラ：[回り込みの角度, 距離, 高さ, 見る x, 見る y]。上の 1/4 はテロップなので、主役は中ほどより下に置く。6 つめは見る奥行き
 const CAM = [
-  [0, [0.1, 4.5, 0.35, 0.03, 1.33, -0.6]], [3.2, [0.02, 5.1, 0.45, 0, 1.4, -0.6]], [4.4, [0.0, 3.5, 0.2, 0.3, 1.66, -0.6]], [5.6, [0.0, 3.4, 0.2, 0.3, 1.66, -0.6]],
+  [0, [0.03, 4.8, 0.4, 0.03, 1.36, -0.6]], [3.2, [0.02, 5.1, 0.45, 0, 1.4, -0.6]], [4.4, [0.0, 3.5, 0.2, 0.3, 1.66, -0.6]], [5.6, [0.0, 3.4, 0.2, 0.3, 1.66, -0.6]],
   [7.0, [0.0, 5.3, 0.45, 0, 1.4, -0.6]], [13.3, [-0.05, 5.1, 0.45, 0, 1.4, -0.6]], [16.4, [0.03, 4.4, 0.3, 0.05, 1.35, -0.6]], [17.6, [0.03, 4.4, 0.3, 0.05, 1.35, -0.6]],
   [19.0, [0.0, 5.3, 0.45, 0, 1.4, -0.6]], [22.6, [0.0, 5.3, 0.45, 0, 1.4, -0.6]], [23.9, [0.0, 4.9, 0.45, 0, 1.38, -0.6]], [25.2, [0.12, 2.5, 0.42, -0.2, 0.93, 0.1]], [26.1, [0.12, 2.4, 0.42, -0.2, 0.93, 0.1]], [27.1, [0, 4.3, 0.35, -0.2, 1.22, -0.6]],
 ];
@@ -255,7 +255,7 @@ export function draw(t, sns = 'youtube') {
   // 時計と札
   hourHand.rotation.z = -hour / 12 * 2 * Math.PI; minHand.rotation.z = -(hour % 1) * 2 * Math.PI;
   const mins = Math.floor(hour * 60 + 1e-6), hm = `${Math.floor(mins / 60)}時${mins % 60 ? `${mins % 60}分` : ''}`;
-  if (three) paintSign(`${Math.floor(n3 + 1e-6)}回`, `3秒・${hm}`, YELLOW); else paintSign(`${Math.floor(n60 + 1e-6)}回`, hm, '#4a74f5');
+  if (t >= REWIND[1]) paintSign(`${Math.floor(n3 + 1e-6)}回`, `3秒・${hm}`, YELLOW); else paintSign(`${Math.floor(n60 + 1e-6)}回`, hm, '#4a74f5');
 
   // お茶：60 秒の側は、始めて 30 分ほどで湯気が消える
   const hot = clamp(1 - (hour - 9) / 0.6);
@@ -274,7 +274,7 @@ export function draw(t, sns = 'youtube') {
   granny.position.y = 0.3 - 0.045 * tired + bounce;
   torso.rotation.set(0.11 * tired, 0.05 * noise(j) * jit, 0.035 * noise(j + 50) * jit + 0.05 * tired);
   head.rotation.set(0.1 + 0.17 * tired - 0.05 * hit - 0.18 * joy, 0.1 * noise(j + 9) * jit, 0.06 * noise(j + 20) * jit - 0.1 * tired);
-  const blink = (t * 0.37) % 1 < 0.035 ? 0.1 : 1, open = blink * (1 - 0.68 * tired);
+  const blink = t > 1 && (t * 0.37) % 1 < 0.035 ? 0.1 : 1, open = blink * (1 - 0.68 * tired);
   eyes.forEach(({ g, e, gl }) => { g.visible = joy < 0.5; e.scale.y = 1.25 * open; gl.visible = open > 0.45; });
   joyEyes.forEach((e) => { e.visible = joy >= 0.5; });
   brows.forEach((b, i) => { const s = i ? 1 : -1; b.rotation.z = Math.PI / 2 + s * (0.22 - 0.55 * (tired > 0.3 ? tired : 0)) * (1 - joy) ; b.position.y = 0.098 + 0.022 * joy - 0.008 * hit; });
