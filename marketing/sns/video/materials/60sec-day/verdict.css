@@ -1,0 +1,6 @@
+/* 録画のときだけ足す見た目。アプリでは「クリア！」の印が「ぴったり！」の上に重なり、文字が読めない。
+   印の位置と大きさを変え、印の下で半分隠れる案内文「画面のどこでもタップ」を結果の間だけ消す。
+   数字・文言・判定には触らない（概要欄に書く）。 */
+.micro-verdict { place-items: end center; background: none; }
+.verdict-badge { scale: 0.88; translate: 0 38px; }
+.micro-frozen:has(.micro-verdict) .muted { visibility: hidden; }

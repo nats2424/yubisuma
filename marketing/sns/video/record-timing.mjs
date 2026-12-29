@@ -1,5 +1,6 @@
 // 「3秒ぴったり！」の実際のゲーム画面を、狙った誤差で 1 本ずつ録画する（ひとり用の練習・録画モード）。
 // 使い方: node record-timing.mjs <出力フォルダ> [誤差の秒 …]   例: node record-timing.mjs materials/grandma-timing +0.31 -0.12 0.00
+//   VIEW=432x880x2.5 で画面の幅・高さ・倍率を、STYLE=ファイル.css で録画のときだけ足す見た目を変えられる（数字・文言は変えない。使ったら概要欄に書く）
 //   dev サーバーが http://localhost:5173 で動いていること（BASE で変更可）。道具の場所は record-s21.mjs と同じ
 // 出力: game-p031.mp4（+0.31）・game-m012.mp4（−0.12）・game-000.mp4（0.00）と、タップした秒（popAt）を書いた game.json
 //
@@ -15,11 +16,12 @@ const out = path.resolve(process.argv[2] ?? '/tmp/timing');
 const targets = (process.argv.length > 3 ? process.argv.slice(3) : ['+0.31', '-0.12', '+0.08', '-0.03', '0.00']).map(Number);
 const BASE = process.env.BASE ?? 'http://localhost:5173/';
 const MAX_TRY = 40;
+const [VW, VH, DPR] = (process.env.VIEW ?? '360x640x3').split('x').map(Number);
 fs.mkdirSync(out, { recursive: true });
 const tmp = fs.mkdtempSync('/tmp/timing-rec-');
 
 const b = await chromium.launch({ executablePath: process.env.CHROMIUM ?? '/usr/bin/chromium', args: ['--no-sandbox'] });
-const ctx = await b.newContext({ viewport: { width: 360, height: 640 }, deviceScaleFactor: 3, locale: 'ja-JP' });
+const ctx = await b.newContext({ viewport: { width: VW, height: VH }, deviceScaleFactor: DPR, locale: 'ja-JP' });
 const result = {};
 for (const sec of targets) {
   const name = `game-${sec === 0 ? '' : sec > 0 ? 'p' : 'm'}${String(Math.round(Math.abs(sec) * 100)).padStart(3, '0')}`;
@@ -27,6 +29,7 @@ for (const sec of targets) {
   for (let k = 1; k <= MAX_TRY && !done; k++) {
     const p = await ctx.newPage();
     await p.goto(`${BASE}?rec=1&seed=7#/practice`);
+    if (process.env.STYLE) await p.addStyleTag({ path: process.env.STYLE });
     await p.getByRole('button', { name: /3秒ぴったり/ }).click();
     const cast = await startCast(p, tmp, 0);
     // 見えている 1 秒の間の表示から開始時刻を逆算し、狙いの時刻に一番近い描画のあとでタップする

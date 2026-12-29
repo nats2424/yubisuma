@@ -204,6 +204,47 @@ node edit.mjs materials/granny-01/edit.json
 - 1080×1920 の出力も、テスト映像で動くことを確認した。
 - 本物の AI 素材・本物のゲーム録画では未確認（テロップの位置・ゲーム枠の大きさは、実素材を見て調整する）。
 
+## 誘導の出し分け（全動画の標準）
+
+平沢さんの指示（2026-12-28、Issue #71）。**YouTube とそれ以外で、押してもらう場所が違う**ので、同じ動画を使い回さず、締めだけを替えて2本書き出す。
+
+| | YouTube ショート | Instagram リール |
+| --- | --- | --- |
+| 声・テロップ | チャンネル名を押して、リンクからどうぞ | プロフィールの、リンクからどうぞ |
+| 締めの絵 | 左下のチャンネル名 | プロフィールの画面のリンク |
+| エンドカード | `video-endcard-channel-1080x1920.png`（設定の `endcardSrc` に書く） | `video-endcard-1080x1920.png`（「プロフィールのリンクから遊べます」） |
+| 文 | 概要欄の1行目に URL | キャプションの1行目に「プロフィールのリンクから」。同じ案内をコメントにも書いて固定する |
+| リンクの印 | `?s=yt-bio`・`?s=yt-long` | `?s=ig` |
+
+- **Instagram のコメントに URL だけを貼らない。** キャプションやコメントの URL は押せない（複数の解説記事による。公式ヘルプでは未確認）。コメントは「プロフィールのリンクから」と案内するために使う。
+- 出力の名前は、末尾を `-yt`・`-ig` にする。
+
+## 3D の動画（`scene3d/`・Issue #71）
+
+three.js の場面を、画面のない Chromium で1コマずつ撮る。GPU も有料の道具も要らない。芯のレビューの前は、`board`（絵コンテ）と `test`（公開不可の見本）だけを使う。
+
+```
+mkdir -p /tmp/tools && cd /tmp/tools && npm i playwright-core ffmpeg-static three@0.188
+node scene3d/render.mjs still 22 /tmp/a.png            # 1コマ。最後に instagram を付けると Instagram 版の締め
+node scene3d/render.mjs board scene3d/storyboard.png
+node scene3d/render.mjs test final/名前-DO-NOT-POST.mp4
+```
+
+本番（芯の OK のあと）は、テロップのない素材を描いてから、ほかの動画と同じ `edit.mjs` で声・テロップ・エンドカードを重ねる。
+
+```
+node voice.mjs materials/60sec-day/edit-yt.json          # ig も同じ。文を変えたときだけ
+FRAMES=/tmp/frames WORKERS=4 node scene3d/render.mjs parts materials/60sec-day
+node edit.mjs materials/60sec-day/edit-yt.json           # ig も同じ
+node check-captions.mjs materials/60sec-day/edit-yt.json
+```
+
+- `scene.mjs`：部屋・おばあちゃん・光・カメラ。`script.mjs`：台本の文と秒、素材の切れ目。声の長さが変わったら `script.mjs` の `at` と `edit-*.json` の秒を合わせ直す。
+- YouTube と Instagram で違うのは `cta-yt.mp4`・`cta-ig.mp4` とエンドカードだけ。`main.mp4`・`end.mp4` は共通。
+- **GitHub Actions では、約1時間で push の権限が切れる。** 長い書き出しの前に、できているものを push する。
+- 止まっても、同じ `FRAMES` で回し直せば、ないコマだけを描く。直したコマだけ描き直すときは、そのコマを消してから回す。
+- ゲームの結果は `VIEW=432x880x2.5 STYLE=materials/60sec-day/verdict.css node record-timing.mjs materials/60sec-day 0.00` で撮った。幅 360px では「ぴったり！」が折り返し、「クリア！」の印がどの幅でも上に重なるため、幅を広げ、印の位置だけを録画のときにずらしている。
+
 ## 検証動画「おばあちゃんが3秒ぴったりを出すには何回？」（Issue #46・12/26 投稿予定）
 
 台本と確定テロップは `../research/2026-12-grandma-timing.md`（§4・§8）。設定は `materials/grandma-timing/edit.json`。
