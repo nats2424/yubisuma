@@ -1907,6 +1907,14 @@ html:has(.home-sheet[open]) {
   color: var(--ink);
 }
 
+.game-need.game-cpu {
+  color: var(--ink);
+}
+
+.invite-text > .btn.block {
+  margin-top: 8px;
+}
+
 .option-row {
   display: flex;
   align-items: center;

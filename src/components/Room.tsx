@@ -585,7 +585,8 @@ function QrGlyph() {
 }
 
 // ホスト 1 人のロビーで最初に見せる招待カード（J-02）。URL を見せ、コピーと共有を大きいボタンで並べる
-function InviteCard({ code, gameName, players }: { code: string; gameName: string | undefined; players: number }) {
+function InviteCard({ room, code, selected, count, players }: { room: RoomHandle; code: string; selected: GameDef | undefined; count: number; players: number }) {
+  const gameName = selected?.name;
   // コピー・共有する URL には ?via= を付けない。QR だけ ?via=qr（M-C3・R-10）
   const url = roomUrl(code);
   const qrUrl = roomUrl(code, { via: 'qr' });
@@ -640,6 +641,8 @@ function InviteCard({ code, gameName, players }: { code: string; gameName: strin
           <p className="invite-note" role="status" aria-live="polite">
             {note}
           </p>
+          {/* 最初の画面で CPU の入口が見えるように、選んでいるゲームが人数不足で CPU 対応のときだけ出す */}
+          {selected && <CpuStartButton room={room} def={selected} count={count} label="友だちを待たずに、CPUを入れて始める" />}
         </div>
       </div>
     </Panel>
@@ -658,7 +661,7 @@ function Lobby({ room, state }: { room: RoomHandle; state: RoomState }) {
     // スマホでは「次に遊ぶゲーム → メンバー → ゲームを選ぶ」の順に並べる（CSS の order）。
     // ゲストが最初に「これから何が始まるか」を見られるようにするため（design/README.md）
     <div className="lobby">
-      {alone && <InviteCard code={state.code} gameName={selected?.name} players={state.players.length} />}
+      {alone && <InviteCard room={room} code={state.code} selected={selected} count={count} players={state.players.length} />}
       <Panel className="picker-panel" title="ゲームを選ぶ" aside={!isHost && <span className="pill">ホストが選びます</span>}>
         {CATEGORIES.map((cat) => (
           <div key={cat} className="picker-group">
@@ -671,6 +674,7 @@ function Lobby({ room, state }: { room: RoomHandle; state: RoomState }) {
               {sortGamesForPlayers(gamesIn(cat), count).map((g) => {
                 const playable = canPlayWith(g, count);
                 const short = playersShort(g, count);
+                const cpuOk = !playable && short > 0 && cpuFillNeed(isHost, g, count) > 0;
                 return (
                   <button
                     key={g.id}
@@ -685,6 +689,8 @@ function Lobby({ room, state }: { room: RoomHandle; state: RoomState }) {
                     </span>
                     {/* 遊べない理由は色ではなく文言で示す（足りない／多すぎる） */}
                     {!playable && <span className="game-need">{short > 0 ? `あと${short}人` : `${g.maxPlayers}人まで`}</span>}
+                    {/* CPU で埋めれば今すぐ遊べるゲームには、文言で印を付ける（ホストだけ） */}
+                    {cpuOk && <span className="game-need game-cpu">CPUで遊べる</span>}
                   </button>
                 );
               })}
@@ -707,6 +713,7 @@ function SelectedGame({ room, state, selected }: { room: RoomHandle; state: Room
   const tooMany = count > selected.maxPlayers;
   // ホスト 1 人のときは上に招待カードが出ているので、そちらへ案内する
   const alone = isHost && count <= 1;
+  const cpuNeed = tooFew ? cpuFillNeed(isHost, selected, count) : 0;
 
   return (
     <Panel className="selected-panel" title="次に遊ぶゲーム" aside={!isHost && <span className="pill">ホストが選びます</span>}>
@@ -750,19 +757,22 @@ function SelectedGame({ room, state, selected }: { room: RoomHandle; state: Room
       ))}
       {isHost ? (
         <>
-          <button
-            className="btn primary block"
-            disabled={tooFew || tooMany}
-            onClick={() => dispatch({ type: 'startGame', online: [...online] })}
-          >
-            スタート（{count}人）
-          </button>
+          {cpuNeed > 0 ? (
+            <CpuStartButton room={room} def={selected} count={count} primary />
+          ) : (
+            <button
+              className="btn primary block"
+              disabled={tooFew || tooMany}
+              onClick={() => dispatch({ type: 'startGame', online: [...online] })}
+            >
+              スタート（{count}人）
+            </button>
+          )}
           {tooFew && (
             <p className="hint">
               あと{selected.minPlayers - count}人必要です。{alone ? '上のカードからURLを送りましょう。' : '「招待する」からURLを送りましょう。'}
             </p>
           )}
-          {tooFew && <CpuStartButton room={room} def={selected} count={count} />}
           {tooMany && <p className="hint">このゲームは{selected.maxPlayers}人までです。</p>}
         </>
       ) : (
@@ -857,15 +867,21 @@ function GameArea({ room, state }: { room: RoomHandle; state: RoomState }) {
 
 // 人数が足りないとき、ホストにだけ出す「CPU を入れて始める」。自動では足さない（押したときだけ。J-37 の CPU と同じ札が付く）。
 // 足すのは最低人数に届くまでの人数。CPU の判断があるゲームだけが対象（最低人数が 1 人のゲームは足りなくならない）
-function CpuStartButton({ room, def, count }: { room: RoomHandle; def: GameDef; count: number }) {
+function cpuFillNeed(isHost: boolean, def: GameDef | undefined, count: number): number {
+  if (!def || !isHost || count < 1) return 0;
   const need = def.minPlayers - count;
-  if (!room.isHost || count < 1 || need < 1 || need > MAX_CPU_SEATS || !supportsCpu(def.id)) return null;
+  return need >= 1 && need <= MAX_CPU_SEATS && supportsCpu(def.id) ? need : 0;
+}
+
+function CpuStartButton({ room, def, count, primary, label }: { room: RoomHandle; def: GameDef; count: number; primary?: boolean; label?: string }) {
+  const need = cpuFillNeed(room.isHost, def, count);
+  if (need < 1) return null;
   return (
     <button
-      className="btn block"
+      className={`btn block${primary ? ' primary' : ''}`}
       onClick={() => room.dispatch({ type: 'startGame', online: [...room.online], cpu: need })}
     >
-      CPUを入れて始める（CPU {need}人）
+      {label ?? `CPUを入れて始める（CPU ${need}人）`}
     </button>
   );
 }
