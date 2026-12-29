@@ -3500,6 +3500,38 @@ html:has(.home-sheet[open]) {
   overflow-wrap: anywhere;
 }
 
+/* 名前の部品（アイコン・名前・CPU の印）を縦に積み、列の幅の中だけで折り返す。
+   通常の名前は 1 行・CPU の名前は切らない設定なので、ここで上書きする */
+.score-chart .pn {
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  width: 100%;
+  max-width: 100%;
+}
+
+.score-chart .pn-avatar {
+  width: 20px;
+  height: 20px;
+}
+
+.score-chart .pn-name,
+.score-chart .pn.is-cpu .pn-name {
+  flex: none;
+  max-width: 100%;
+  overflow: visible;
+  text-overflow: clip;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.score-chart .cpu-tag {
+  font-size: 9px;
+  line-height: 14px;
+  padding: 0 3px 0 4px;
+  letter-spacing: 0.04em;
+}
+
 .score-name small {
   font-size: 9px;
   white-space: nowrap;
