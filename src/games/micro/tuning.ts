@@ -11,7 +11,15 @@ export type MicroTuning = {
 };
 
 export type Tuning = {
-  rush: { introMs: number; resultMs: number; verdictMs: number; graceMs: number };
+  rush: {
+    introMs: number;
+    resultMs: number;
+    verdictMs: number;
+    graceMs: number;
+    healEvery: number;
+    duelFirst: number;
+    duelEvery: number;
+  };
   solo: { introMs: number };
   stage: { verdictMs: number; minPlayMs: number };
   speed: { everyStages: number; step: number; max: number };
@@ -25,6 +33,9 @@ export const TUNING = {
     resultMs: 2500, // ステージ結果の表示時間（難易度には影響しない）
     verdictMs: 1600, // 成否表示の時間（難易度には影響しない）
     graceMs: 2500, // 制限時間後に結果の到着を待つ猶予。大きくすると通信が遅くても失敗扱いになりにくい
+    healEvery: 5, // ❤️ 回復ステージの間隔（5, 10, 15 …）。クリアでライフ+1。大きくすると回復が減って難しい
+    duelFirst: 4, // ⚔️ 勝負ステージの最初のステージ（4, 9, 14 …の 4）
+    duelEvery: 5, // ⚔️ 勝負ステージの間隔。大きくすると勝負が減る。回復と重なったら回復を優先する
   },
   solo: {
     introMs: 2000, // ひとり用チャレンジの開始前表示。大きくすると易しい
@@ -167,6 +178,10 @@ export function validateTuning(t: Tuning): string[] {
     ['stage', t.stage],
   ] as const) {
     for (const [k, v] of Object.entries(values)) positive(`${group}.${k}`, v);
+  }
+
+  for (const k of ['healEvery', 'duelFirst', 'duelEvery'] as const) {
+    if (!(Number.isInteger(t.rush[k]) && t.rush[k] >= 1)) errors.push(`rush.${k} は 1 以上の整数にしてください（今は ${t.rush[k]}）`);
   }
 
   if (!(Number.isInteger(t.speed.everyStages) && t.speed.everyStages >= 1)) errors.push(`speed.everyStages は 1 以上の整数にしてください（今は ${t.speed.everyStages}）`);

@@ -5,7 +5,12 @@ import MicroStage from '../micro/MicroStage';
 import StageTrack from '../micro/StageTrack';
 import { speedForStage } from '../micro/core';
 import type { GameViewProps } from '../types';
-import { alive, ranking, type RushAction, type RushState } from './logic';
+import { alive, ranking, stageKind, type RushAction, type RushState } from './logic';
+
+const KIND_NOTE = {
+  heal: '❤️ 回復チャンス：クリアでライフ+1',
+  duel: '⚔️ 勝負：1位以外のライフ-1',
+} as const;
 
 export default function RushView({ state: s, me, players, send, now }: GameViewProps<RushState, RushAction>) {
   const startLives = s.startLives;
@@ -35,6 +40,7 @@ export default function RushView({ state: s, me, players, send, now }: GameViewP
     );
   }
 
+  const nextKind = stageKind(s.stage + 1, alive(s).length);
   const speedUp = s.stage > 1 && speedForStage(s.stage) > speedForStage(s.stage - 1);
   return (
     <div className="stack">
@@ -45,6 +51,8 @@ export default function RushView({ state: s, me, players, send, now }: GameViewP
         </span>
         {s.order.includes(me) && <Hearts lives={s.lives[me] ?? 0} max={startLives} />}
       </div>
+
+      {s.phase === 'play' && s.kind !== 'normal' && <p className={`rush-kind ${s.kind}`}>{KIND_NOTE[s.kind]}</p>}
 
       {s.phase === 'play' ? (
         <MicroStage
@@ -62,9 +70,28 @@ export default function RushView({ state: s, me, players, send, now }: GameViewP
           <p className="micro-title">
             {s.lastFailed.includes(me) ? (s.lives[me] > 0 ? 'ミス！' : 'ゲームオーバー') : meAlive ? 'クリア！' : '観戦中'}
           </p>
+          {s.lastHealed.includes(me) && <p className="rush-event heal">❤️ ライフ+1</p>}
+          {s.lastHit.includes(me) && <p className="rush-event hit">⚔️ ライフ-1（1位に削られた）</p>}
+          {s.lastWinners.length > 0 && (
+            <p className="rush-event duel">
+              ⚔️ 1位：
+              {s.lastWinners.map((id, i) => (
+                <span key={id}>
+                  {i > 0 && '・'}
+                  <PlayerName players={players} id={id} />
+                </span>
+              ))}
+              {s.lastHit.length > 0 ? ' がみんなのライフを1削った' : '（削られた人はいない）'}
+            </p>
+          )}
           <p className="micro-hint">残り {alive(s).length}人</p>
           {/* 押して進める画面だと誤解されないよう、待てば次へ進むことを書く（次のステージの前に 3・2・1 が出る） */}
-          {alive(s).length > 0 && <p className="micro-hint rush-next">まもなく STAGE {s.stage + 1}（自動で進みます）</p>}
+          {alive(s).length > 0 && (
+            <p className="micro-hint rush-next">
+              まもなく STAGE {s.stage + 1}
+              {nextKind !== 'normal' && `（${nextKind === 'heal' ? '❤️ 回復' : '⚔️ 勝負'}）`}（自動で進みます）
+            </p>
+          )}
         </div>
       )}
 
@@ -75,6 +102,8 @@ export default function RushView({ state: s, me, players, send, now }: GameViewP
               <span>
                 <PlayerName players={players} id={id} />
                 {s.phase === 'result' && s.lastFailed.includes(id) && <span className="tag bad">ミス</span>}
+                {s.phase === 'result' && s.lastHit.includes(id) && <span className="tag bad">-1</span>}
+                {s.phase === 'result' && s.lastHealed.includes(id) && <span className="tag good">+1</span>}
                 {s.phase === 'play' && s.lives[id] > 0 && id in s.round.results && <span className="tag good">済</span>}
               </span>
               <Hearts lives={s.lives[id]} max={startLives} />

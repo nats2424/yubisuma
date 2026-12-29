@@ -45,7 +45,7 @@ describe('tuning', () => {
     }
     expect(LIVES).toBe(4);
     expect(VERDICT_MS).toBe(1500);
-    expect(TUNING.rush).toEqual({ introMs: 2400, resultMs: 2500, verdictMs: 1600, graceMs: 2500 });
+    expect(TUNING.rush).toEqual({ introMs: 2400, resultMs: 2500, verdictMs: 1600, graceMs: 2500, healEvery: 5, duelFirst: 4, duelEvery: 5 });
     expect(TUNING.solo.introMs).toBe(2000);
     expect(TUNING.stage.minPlayMs).toBe(800);
     expect(MICRO_META.map((m) => m.id)).toEqual(Object.keys(LEGACY.meta));
@@ -64,6 +64,8 @@ describe('tuning', () => {
   it('AC-43: 違反を 1 つずつ入れた複製で、該当する説明が出る', () => {
     const cases: [string, (t: Tuning) => void, RegExp][] = [
       ['時間が 0', (t) => (t.rush.introMs = 0), /rush\.introMs は正の数/],
+      ['回復の間隔が 0', (t) => (t.rush.healEvery = 0), /rush\.healEvery は 1 以上の整数/],
+      ['勝負の間隔が小数', (t) => (t.rush.duelEvery = 1.5), /rush\.duelEvery は 1 以上の整数/],
       ['時間が負', (t) => (t.stage.minPlayMs = -1), /stage\.minPlayMs は正の数/],
       ['params の時間が 0', (t) => (t.micro.count.params.showMaxMs = 0), /micro\.count\.params\.showMaxMs は正の数/],
       ['最高速度で 2000ms 未満', (t) => (t.micro.mash.baseMs = 3000), /micro\.mash: 最高速度/],
