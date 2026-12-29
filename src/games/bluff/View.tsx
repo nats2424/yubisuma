@@ -235,8 +235,9 @@ function Author({ o, players }: { o: Option; players: GamePlayer[] }) {
   );
 }
 
-// 得点の積み上げ棒。棒の長さは max（いちばん高い得点）を 100% とする。0点は棒なし
-type Bar = { id: string; spottedPts: number; foolPts: number; points: number; sub: string };
+// 得点の積み上げ柱（縦）。柱の高さは max（いちばん高い得点）を 100% とする。0点は柱なし
+// 下から「見ぬいた点」、その上に「だました点」。名前は柱の下に省略せず出す（長ければ折り返す）
+type Bar = { id: string; spottedPts: number; foolPts: number; points: number; sub?: string; rank?: string };
 function ScoreChart({ bars, max, players, me, label, plus }: { bars: Bar[]; max: number; players: GamePlayer[]; me: string; label: string; plus?: boolean }) {
   return (
     <div className="score-chart">
@@ -250,33 +251,35 @@ function ScoreChart({ bars, max, players, me, label, plus }: { bars: Bar[]; max:
           だました
         </span>
       </p>
-      <ol aria-label={label}>
+      {/* 人数ぶんの列を等分する。8人でも 360px に収まる */}
+      <ol aria-label={label} style={{ gridTemplateColumns: `repeat(${Math.max(1, bars.length)}, minmax(0, 1fr))` }}>
         {bars.map((b) => (
           <li key={b.id} className={b.id === me ? 'me' : ''}>
+            <span className="score-top">
+              {b.rank && <small className="muted">{b.rank}</small>}
+              <b className="mono score-pt">
+                {plus ? '+' : ''}
+                {b.points}点
+              </b>
+            </span>
+            <span className="score-bar" role="img" aria-label={`見ぬいた${b.spottedPts}点、だました${b.foolPts}点`}>
+              {max > 0 && b.foolPts > 0 && (
+                <span className="seg fooled" style={{ height: `${(b.foolPts / max) * 100}%` }}>
+                  {b.foolPts}
+                </span>
+              )}
+              {max > 0 && b.spottedPts > 0 && (
+                <span className="seg spotted" style={{ height: `${(b.spottedPts / max) * 100}%` }}>
+                  {b.spottedPts}
+                </span>
+              )}
+            </span>
             <span className="score-name">
               <span className="score-who">
                 <PlayerName players={players} id={b.id} />
               </span>
-              <small className="muted">{b.sub}</small>
+              {b.sub && <small className="muted">{b.sub}</small>}
             </span>
-            <span
-              className="score-bar"
-              role="img"
-              aria-label={`見ぬいた${b.spottedPts}点、だました${b.foolPts}点`}
-            >
-              {max > 0 && b.spottedPts > 0 && (
-                <span className="seg spotted" style={{ width: `${(b.spottedPts / max) * 100}%` }}>
-                  {b.spottedPts}
-                </span>
-              )}
-              {max > 0 && b.foolPts > 0 && (
-                <span className="seg fooled" style={{ width: `${(b.foolPts / max) * 100}%` }}>
-                  {b.foolPts}
-                </span>
-              )}
-            </span>
-            <b className="mono score-pt">{plus ? '+' : ''}
-              {b.points}点</b>
           </li>
         ))}
       </ol>
@@ -284,8 +287,8 @@ function ScoreChart({ bars, max, players, me, label, plus }: { bars: Bar[]; max:
   );
 }
 
-// ③ 答え合わせ。騙した嘘 → 本当の答え → 残り、の順に少しずつ出す（CSS の遅れ）。
-// 先に嘘の作者を見せるのは、「お前か！」で笑ってから本当の答えに驚いてもらうため
+// ③ 答え合わせ。本当の答え → 見出し → 騙した嘘 → 残り → 得点の柱、の順に少しずつ出す（CSS の遅れ）。
+// 答えを先に見せるのは、何が正解だったかを最初に知ってもらうため
 function Reveal({ state: s, me, players, send }: Props) {
   const r = roundOf(s);
   const q = questionOf(s);
@@ -310,7 +313,13 @@ function Reveal({ state: s, me, players, send }: Props) {
     <>
       <div className="quiz-reveal" aria-live="polite">
         <Question q={q.q} small />
-        <p className={`quiz-headline${fooledCount > 0 ? ' trapped' : ''}`}>{headline(s.order.length, fooledCount, spotted.length)}</p>
+        <div className="quiz-answer bluff-truth">
+          <span className="quiz-answer-badge">本当の答え</span>
+          <p className="quiz-answer-text">{q.answer}</p>
+          <p className="quiz-why">{q.note}</p>
+          <p className="bluff-source">出典：{q.source}</p>
+        </div>
+        <p className={`quiz-headline bluff-headline${fooledCount > 0 ? ' trapped' : ''}`}>{headline(s.order.length, fooledCount, spotted.length)}</p>
         {fooling.length > 0 && (
           <ul className="bluff-lies">
             {fooling.map(({ o, i, voters }) => (
@@ -330,12 +339,6 @@ function Reveal({ state: s, me, players, send }: Props) {
             ))}
           </ul>
         )}
-        <div className="quiz-answer bluff-truth">
-          <span className="quiz-answer-badge">本当の答え</span>
-          <p className="quiz-answer-text">{q.answer}</p>
-          <p className="quiz-why">{q.note}</p>
-          <p className="bluff-source">出典：{q.source}</p>
-        </div>
         <div className="bluff-after">
           <p>
             <b>見ぬいた人</b>
@@ -359,7 +362,7 @@ function Reveal({ state: s, me, players, send }: Props) {
           )}
         </div>
       </div>
-      {/* 棒の「見ぬいた」で当てた人がわかるので、見ぬいた人の行（3.2 秒）が出たあとに出す */}
+      {/* 柱の「見ぬいた」で当てた人がわかるので、見ぬいた人の行が出たあとに出す */}
       <div className="score-reveal">
         <ScoreChart
           bars={scores.map((x) => ({ ...x, sub: `計${x.total}点` }))}
@@ -415,7 +418,7 @@ function Result({ state: s, me, players, send }: Props) {
             spottedPts: r.spotted * TRUTH_POINTS,
             foolPts: r.fooled * FOOL_POINTS,
             points: r.points,
-            sub: r.rank === 1 && r.points > 0 ? '🏆 1位' : `${r.rank}位`,
+            rank: r.rank === 1 && r.points > 0 ? '🏆1位' : `${r.rank}位`,
           }))}
           max={ranked[0]?.points ?? 0}
           players={players}
