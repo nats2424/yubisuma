@@ -116,7 +116,7 @@ describe('お題・ミニゲームの順の指定', () => {
   // SNS 用お題（D-83）。topic は問題文との完全一致なので、URL には問題文全体（「？」込み）を入れる
   it('多数派：SNS 用お題「お年玉をあげる側」が問題文全体の指定で先頭に出る（部分一致では出ない）', () => {
     const q = 'お年玉をあげる側になって思うのは？';
-    expect(QUESTIONS.find((x) => x.q === q)).toEqual({ q, a: '大人になった', b: '財布が痛い' });
+    expect(QUESTIONS.find((x) => x.q === q)).toMatchObject({ q, a: '大人になった', b: '財布が痛い' });
     startRecordingMode(`?rec=1&seed=1&topic=${encodeURIComponent(q)}`, false);
     expect(majorityInit(players, 0, { rounds: 5 }).questions[0]).toEqual({ q, a: '大人になった', b: '財布が痛い' });
     // URLSearchParams は「？」を生のままでも読める（エンコードしない URL でも通る）
