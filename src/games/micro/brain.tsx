@@ -221,11 +221,11 @@ export function Timing({ duration, onDone }: MicroProps) {
   const grade = tapped === null ? null : gradeTiming(tapped - TARGET);
   const shown = tapped ?? elapsed;
   return (
-    <div className="micro-stage center-col" onPointerDown={tap}>
+    <div className="micro-stage center-col timing" onPointerDown={tap}>
       <p className="micro-big mono">{tapped !== null || elapsed < TIMING.visibleMs ? (shown / 1000).toFixed(2) : '?.??'}</p>
       {tapped !== null && <p>{tapped > TARGET ? '+' : '−'}{(Math.abs(tapped - TARGET) / 1000).toFixed(2)}秒</p>}
-      {grade !== null && <p className="micro-big">{GRADE_LABEL[grade]}</p>}
-      <p className="muted">画面のどこでもタップ</p>
+      {grade !== null && <p className="micro-big small">{GRADE_LABEL[grade]}</p>}
+      {tapped === null && <p className="muted">画面のどこでもタップ</p>}
     </div>
   );
 }
