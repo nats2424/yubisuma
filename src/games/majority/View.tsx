@@ -1,4 +1,6 @@
-import { Countdown, Panel, Spectating, nameOf } from '../../components/ui';
+import { Fragment } from 'react';
+import { PlayerName } from '../../components/cpu';
+import { Countdown, Panel, Spectating } from '../../components/ui';
 import type { GameViewProps } from '../types';
 import { type Choice, type MajorityAction, type MajorityState } from './logic';
 
@@ -17,7 +19,7 @@ export default function MajorityView({ state: s, me, players, send, now }: GameV
             <li key={id} className={s.scores[id] === top ? 'first' : ''}>
               <span>
                 {s.scores[id] === top && '🏆 '}
-                {nameOf(players, id)}
+                <PlayerName players={players} id={id} />
               </span>
               <span className="mono">{s.scores[id]}pt</span>
             </li>
@@ -29,7 +31,7 @@ export default function MajorityView({ state: s, me, players, send, now }: GameV
   }
 
   const names = (c: Choice) =>
-    s.order.filter((id) => s.answers[id] === c).map((id) => nameOf(players, id));
+    s.order.filter((id) => s.answers[id] === c);
 
   return (
     <div className="stack">
@@ -59,7 +61,15 @@ export default function MajorityView({ state: s, me, players, send, now }: GameV
                 <span className="ab-label">{label}</span>
                 {s.phase === 'reveal' && (
                   <span className="ab-count">
-                    {names(c).length}人<small>{names(c).join('、')}</small>
+                    {names(c).length}人
+                    <small>
+                      {names(c).map((id, i) => (
+                        <Fragment key={id}>
+                          {i > 0 && '、'}
+                          <PlayerName players={players} id={id} bare />
+                        </Fragment>
+                      ))}
+                    </small>
                   </span>
                 )}
               </button>
@@ -83,7 +93,9 @@ export default function MajorityView({ state: s, me, players, send, now }: GameV
         <ul className="tally">
           {ranking.map((id) => (
             <li key={id}>
-              <span>{nameOf(players, id)}</span>
+              <span>
+                <PlayerName players={players} id={id} />
+              </span>
               <span className="mono">{s.scores[id]}pt</span>
             </li>
           ))}

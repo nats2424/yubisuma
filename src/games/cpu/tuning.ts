@@ -3,6 +3,7 @@
 // 公開後の trial_over.rank の分布を見て直す。値を変えたら `npm test`（validateCpuTuning・シミュレーション）で確かめる。
 // 「大きくすると CPU が強い / 弱い」を各値の横に書いている。
 import { VOTE_MS, WRITE_MS } from '../bluff/logic';
+import { ANSWER_MS as MAJORITY_ANSWER_MS } from '../majority/logic';
 import { MICRO_IDS } from '../micro/core';
 import { ANSWER_MS } from '../quiz/logic';
 import { GO_TIMEOUT_MS, MIN_HUMAN_MS } from '../reaction/logic';
@@ -46,6 +47,13 @@ export type CpuTuning = {
     nextMs: number; // 答え合わせで「次へ」を押すまでの時間
   };
   // 腕前に合わせる（PO 判断 D-77。推奨の「採る」で仮置き）
+  // 多数派ゲームも腕前に合わせない。CPU は問題ごとの lean（ふつうの人が a を選ぶ割合の目安）に沿って答える。
+  // 人間が「みんなはこっち」と読めば当たりやすくするため、五分五分のくじにはしない
+  majority: {
+    follow: Record<CpuTier, number>; // lean への従い方。1 で目安どおり、小さいほど五分五分に寄る（ばらつく）、大きいほど目安を強める
+    minP: number; // a を選ぶ確率の下限（上限は 1 - minP）。全員がいつも同じ答えにならないようにする
+    answerMs: Record<CpuTier, [number, number]>; // 問題が出てから答えるまでの時間の範囲
+  };
   adapt: {
     enabled: boolean;
     fromRound: number; // 何ラウンド目・何ステージ目から合わせるか
@@ -107,6 +115,12 @@ export const CPU_TUNING: CpuTuning = {
     writeMs: { fast: [3000, 6000], normal: [5000, 9000], slow: [7000, 13000] },
     voteMs: { fast: [2500, 5000], normal: [4000, 7500], slow: [6000, 10000] },
     nextMs: 800,
+  },
+  // 値はすべて仮定。lean も作り手の見立てで、調査データではない
+  majority: {
+    follow: { fast: 1.2, normal: 1.0, slow: 0.6 },
+    minP: 0.1,
+    answerMs: { fast: [2500, 5000], normal: [4000, 7500], slow: [6000, 10000] },
   },
   adapt: {
     enabled: true,
@@ -189,6 +203,13 @@ export function validateCpuTuning(t: CpuTuning): string[] {
     if (!isRange(b.voteMs[tier], 0, VOTE_MS - 1000)) errors.push(`bluff.voteMs.${tier} は 0〜${VOTE_MS - 1000} の小さい順の 2 つにしてください`);
   }
   if (!(Number.isFinite(b.nextMs) && b.nextMs >= 0 && b.nextMs <= 3000)) errors.push(`bluff.nextMs は 0〜3000 にしてください（今は ${b.nextMs}）`);
+
+  const m = t.majority;
+  for (const tier of CPU_TIERS) {
+    if (!(Number.isFinite(m.follow[tier]) && m.follow[tier] >= 0 && m.follow[tier] <= 2)) errors.push(`majority.follow.${tier} は 0〜2 にしてください（今は ${m.follow[tier]}）`);
+    if (!isRange(m.answerMs[tier], 0, MAJORITY_ANSWER_MS - 1000)) errors.push(`majority.answerMs.${tier} は 0〜${MAJORITY_ANSWER_MS - 1000} の小さい順の 2 つにしてください`);
+  }
+  if (!(Number.isFinite(m.minP) && m.minP >= 0 && m.minP <= 0.5)) errors.push(`majority.minP は 0〜0.5 にしてください（今は ${m.minP}）`);
 
   const a = t.adapt;
   if (!Number.isInteger(a.fromRound) || a.fromRound < 2) errors.push(`adapt.fromRound は 2 以上の整数にしてください（今は ${a.fromRound}）`);

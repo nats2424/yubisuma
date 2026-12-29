@@ -1,9 +1,10 @@
 import { shuffle, type GameOptions, type GamePlayer, type Scheduled } from '../types';
 import { recordingScript } from '../random';
-import { QUESTIONS, type Question } from './questions';
+import { QUESTIONS, type Question, type QuestionDef } from './questions';
 
 export const ROUNDS = 5;
-const ANSWER_MS = 25_000;
+// CPU の答える時刻の上限（games/cpu/tuning.ts の検証）に使うので export する
+export const ANSWER_MS = 25_000;
 const REVEAL_MS = 8_000;
 
 export type Choice = 'a' | 'b';
@@ -26,13 +27,14 @@ export type MajorityAction = { type: 'answer'; choice: Choice } | { type: 'next'
 // 出題を選ぶ。topics（録画の台本）に問題文（q）と一致するものがあれば、その順で先頭に並べ、
 // 残りは乱数で埋める。一致しないお題は無視する
 export const pickQuestions = (rounds: number, topics: readonly string[] = []): Question[] => {
-  const fixed: Question[] = [];
+  const fixed: QuestionDef[] = [];
   for (const t of topics) {
     const q = QUESTIONS.find((x) => x.q === t);
     if (q && !fixed.includes(q)) fixed.push(q);
   }
   const rest = shuffle(QUESTIONS.filter((q) => !fixed.includes(q)));
-  return [...fixed, ...rest].slice(0, rounds);
+  // lean（CPU の見立て）は状態に入れない。入れると全員の端末に届いてしまう
+  return [...fixed, ...rest].slice(0, rounds).map(({ q, a, b }: QuestionDef): Question => ({ q, a, b }));
 };
 
 export const init = (players: GamePlayer[], now: number, options: GameOptions = {}): MajorityState => {
