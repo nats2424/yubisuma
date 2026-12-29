@@ -9,7 +9,7 @@ import {
   questionOf,
   ranking,
   roundOf,
-  roundScores,
+  cumulativeScores,
   TRUTH_POINTS,
   votersOf,
   type BluffAction,
@@ -237,8 +237,8 @@ function Author({ o, players }: { o: Option; players: GamePlayer[] }) {
 
 // 得点の積み上げ柱（縦）。柱の高さは max（いちばん高い得点）を 100% とする。0点は柱なし
 // 下から「見ぬいた点」、その上に「だました点」。名前は柱の下に省略せず出す（長ければ折り返す）
-type Bar = { id: string; spottedPts: number; foolPts: number; points: number; sub?: string; rank?: string };
-function ScoreChart({ bars, max, players, me, label, plus }: { bars: Bar[]; max: number; players: GamePlayer[]; me: string; label: string; plus?: boolean }) {
+type Bar = { id: string; spottedPts: number; foolPts: number; points: number; gain?: number; rank?: string };
+function ScoreChart({ bars, max, players, me, label }: { bars: Bar[]; max: number; players: GamePlayer[]; me: string; label: string }) {
   return (
     <div className="score-chart">
       <p className="score-legend" aria-hidden="true">
@@ -258,9 +258,9 @@ function ScoreChart({ bars, max, players, me, label, plus }: { bars: Bar[]; max:
             <span className="score-top">
               {b.rank && <small className="muted">{b.rank}</small>}
               <b className="mono score-pt">
-                {plus ? '+' : ''}
                 {b.points}点
               </b>
+              {b.gain !== undefined && <small className="score-gain mono">+{b.gain}</small>}
             </span>
             <span className="score-bar" role="img" aria-label={`見ぬいた${b.spottedPts}点、だました${b.foolPts}点`}>
               {max > 0 && b.foolPts > 0 && (
@@ -278,7 +278,6 @@ function ScoreChart({ bars, max, players, me, label, plus }: { bars: Bar[]; max:
               <span className="score-who">
                 <PlayerName players={players} id={b.id} />
               </span>
-              {b.sub && <small className="muted">{b.sub}</small>}
             </span>
           </li>
         ))}
@@ -301,8 +300,8 @@ function Reveal({ state: s, me, players, send }: Props) {
   const truth = rows.find((x) => x.o.truth);
   const spotted = truth?.voters ?? [];
   const fooledCount = fooling.reduce((n, x) => n + x.voters.length, 0);
-  // 「計」はこの問題までの合計（reveal 中は log の最後がこの問題）
-  const scores = roundScores(s, r, s.round);
+  // 柱はこの問題までの合計点（reveal 中は log の最後がこの問題）。増えた分は gain
+  const scores = cumulativeScores(s, s.round);
   const pressed = s.next.includes(me);
   const last = s.round >= s.rounds;
 
@@ -365,12 +364,11 @@ function Reveal({ state: s, me, players, send }: Props) {
       {/* 柱の「見ぬいた」で当てた人がわかるので、見ぬいた人の行が出たあとに出す */}
       <div className="score-reveal">
         <ScoreChart
-          bars={scores.map((x) => ({ ...x, sub: `計${x.total}点` }))}
+          bars={scores}
           max={scores[0]?.points ?? 0}
           players={players}
           me={me}
-          label="この問題の得点"
-          plus
+          label="ここまでの合計点"
         />
       </div>
       {playing && (

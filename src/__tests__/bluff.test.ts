@@ -11,7 +11,7 @@ import {
   ranking,
   reduce,
   roundOf,
-  roundScores,
+  cumulativeScores,
   schedule,
   VOTE_MS,
   WRITE_MS,
@@ -253,12 +253,14 @@ describe('得点', () => {
     expect(ranking(s).map((x) => [x.id, x.rank, x.points])).toEqual([['a', 1, 4], ['b', 2, 1], ['c', 3, 0], ['d', 3, 0]]);
     expect(bestLies(s)).toEqual([{ round: 1, option: indexOf(s, 'a'), text: 'うそa', by: ['a'], count: 2 }]);
     // グラフ用：内訳は playerRound と一致し、得点の多い順
-    expect(roundScores(s, r, 1).map((x) => [x.id, x.spottedPts, x.foolPts, x.points, x.total])).toEqual([
+    expect(cumulativeScores(s, 1).map((x) => [x.id, x.spottedPts, x.foolPts, x.points, x.gain])).toEqual([
       ['a', 2, 2, 4, 4],
       ['b', 0, 1, 1, 1],
       ['c', 0, 0, 0, 0],
       ['d', 0, 0, 0, 0],
     ]);
+    // 全問の合計は最終結果（ranking）と一致する
+    expect(cumulativeScores(s).map((x) => [x.id, x.points])).toEqual(ranking(s).map((x) => [x.id, x.points]));
   });
 
   it('同じ嘘を書いた 2 人は両方に入る。おまかせの嘘では入らない', () => {

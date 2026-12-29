@@ -3454,6 +3454,15 @@ html:has(.home-sheet[open]) {
   font-size: 10px;
 }
 
+.score-top .score-pt {
+  font-size: 14px;
+}
+
+.score-top .score-gain {
+  font-size: 10px;
+  color: var(--muted, inherit);
+}
+
 .score-bar {
   display: flex;
   flex-direction: column;
