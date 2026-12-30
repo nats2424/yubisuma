@@ -246,3 +246,24 @@ node check-captions.mjs materials/majority-osoji/edit-a.json
 - お題は先に `src/games/majority/questions.ts` に入れる。`topic` が問題文と完全に一致しないと、別のお題が出る。
 - 声の「これが、多数派ゲーム」は、間を空けると「ラスハ」と聞こえやすい（音声認識で確認）。`kana` で「コレガ'/タスウハゲ'エム」とつなげて読ませる。
 - 2 行のテロップの下端は y 490 前後（`captionTopY: 190`）。スマホの枠は y 550 より下に置く。
+
+## ひとりのミニゲームラッシュ「ライフ4つで、どこまで行ける？」（Issue #66・2027 年 1 月、日付未定）
+
+- **完成品**：`final/S-solo-rush-yt.mp4`（YouTube 用）・`final/S-solo-rush-ig.mp4`（Instagram 用）。どちらも 46.2 秒と、スマホ幅のコマ一覧（`-frames-390px.png`）。**承認待ち・未投稿**。
+- **芯・台本の点検・事実の照合・概要欄の文案**：`../packs/2027-01-solo-rush.md`。設定は `materials/solo-rush/edit-yt.json`・`edit-ig.json`（`build.mjs plan` が書くので、手で直さない）。
+- **作り直す順**（`npm run dev -- --port 5173`・VOICEVOX・`Xvfb :77 -screen 0 1700x2400x24` を動かし、apt で `ffmpeg fonts-noto-cjk fonts-noto-color-emoji` を入れてから）：
+
+```
+node record-rush.mjs /tmp/rush 1 2 3              # 部屋に 1 人で入り、自動操作で通しプレイを録画。使う回を materials/solo-rush/play.mp4・play.json に置く
+node rush-room/build.mjs plan                     # カット表（rush-room/cuts.mjs）→ edit-yt.json・edit-ig.json
+node voice.mjs materials/solo-rush/edit-yt.json
+node voice.mjs materials/solo-rush/edit-ig.json url-ig
+node rush-room/build.mjs render                   # 絵だけの main-yt.mp4・main-ig.mp4
+node edit.mjs materials/solo-rush/edit-yt.json    # ig も同じ
+node check-captions.mjs materials/solo-rush/edit-yt.json
+node sheet.mjs materials/solo-rush/edit-yt.json 8
+```
+
+- **回復ステージは部屋のラッシュにだけ出る**。「ひとりでチャレンジ」（`#/practice`）では撮れない。
+- 録画を撮り直したら、`cuts.mjs` の秒・失敗の言葉・記録の読み（`kana`）を合わせ直す。「何色」は、そのままだと「ナンショク」と読まれるので `kana` で固定している。
+- 誘導の出し分け（Issue #71）は `cutsFor(P, 'yt' | 'ig')` の最後のカットと、`edit.mjs` の `endcardImage` で行う。

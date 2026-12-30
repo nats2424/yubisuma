@@ -45,7 +45,7 @@ function plan(site) {
     k.say.forEach(([id, text, off, v = {}], i) => {
       const { miss, read, ...voice } = v, next = k.say[i + 1], start = i === 0 ? 0 : off, end = next ? next[2] : k.dur;
       const rows = text.split('\n');
-      captions.push({ text, at: r2(k.at + start), dur: r2(end - start), pos: 'top', tone: 'dark', size: Math.min(rows.length > 1 ? 112 : 156, Math.floor(950 / Math.max(...rows.map(width)))), motion: miss ? 'shake' : 'pop' });
+      captions.push({ text, at: r2(k.at + start), dur: r2(end - start), pos: 'top', tone: 'dark', size: Math.min(rows.length > 1 ? 106 : 156, Math.floor(950 / Math.max(...rows.map(width)))), motion: miss ? 'shake' : 'pop' });
       lines.push({ id, at: r2(k.at + off + 0.02), text: read ?? text.replace(/[*\n]/g, ''), ...voice });
     });
     if (k.sfx) sfx.push({ type: k.sfx, at: r2(k.at), gain: { speed: 0.16, rewind: 0.12, success: 0.3 }[k.sfx] });
@@ -61,7 +61,7 @@ function plan(site) {
   }
   sfx.sort((a, b) => a.at - b.at);
   const cfg = { pack: '../../../packs/2027-01-solo-rush.md', output: `../../final/S-solo-rush-${site}.mp4`, size: [1080, 1920], aiBadge: false, endcard: true, endcardCenter: true,
-    ...(site === 'yt' ? { endcardImage: '../../../../../design/brand/patto/video-endcard-channel-1080x1920.png' } : {}), captionTopY: 170,
+    ...(site === 'yt' ? { endcardImage: '../../../../../design/brand/patto/video-endcard-channel-1080x1920.png' } : {}), captionTopY: 142,
     clips: [{ src: `main-${site}.mp4`, start: 0, dur: r2(total) }], captions,
     voice: { speaker: 113, speakerName: 'あんこもん（ノーマル）', credit: 'VOICEVOX:あんこもん', gain: 2.3, speed: 1.4, pause: 0.6, dir: 'voice', lines }, sfx };
   fs.writeFileSync(path.join(mat, `edit-${site}.json`), `${JSON.stringify(cfg, null, 2)}\n`);
