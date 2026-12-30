@@ -1,0 +1,5 @@
+# 検索ロボット向け（Issue #79）。公開しているページはすべて巡回してよい
+User-agent: *
+Allow: /
+
+Sitemap: https://sukima-ee3.pages.dev/sitemap.xml
