@@ -211,8 +211,8 @@ const HideButton = ({ onHide }: { onHide: () => void }) => (
 const headline = (total: number, fooled: number, spotted: number): string => {
   if (fooled === total) return '全員だまされた！';
   if (fooled > 0) return `${total}人中${fooled}人が\nだまされた！`;
-  if (spotted === total) return '全員、見ぬいた！';
-  if (spotted > 0) return `${spotted}人が見ぬいた！`;
+  if (spotted === total) return '全員、当てた！';
+  if (spotted > 0) return `${spotted}人が当てた！`;
   return 'だれも\n選べなかった！';
 };
 
@@ -236,7 +236,7 @@ function Author({ o, players }: { o: Option; players: GamePlayer[] }) {
 }
 
 // 得点の積み上げ柱（縦）。柱の高さは max（いちばん高い得点）を 100% とする。0点は柱なし
-// 下から「見ぬいた点」、その上に「だました点」。名前は柱の下に省略せず出す（長ければ折り返す）
+// 下から「当てた点」、その上に「だました点」。名前は柱の下に省略せず出す（長ければ折り返す）
 type Bar = { id: string; spottedPts: number; foolPts: number; points: number; gain?: number; rank?: string };
 function ScoreChart({ bars, max, players, me, label }: { bars: Bar[]; max: number; players: GamePlayer[]; me: string; label: string }) {
   return (
@@ -244,7 +244,7 @@ function ScoreChart({ bars, max, players, me, label }: { bars: Bar[]; max: numbe
       <p className="score-legend" aria-hidden="true">
         <span>
           <i className="sw spotted" />
-          見ぬいた
+          当てた
         </span>
         <span>
           <i className="sw fooled" />
@@ -262,7 +262,7 @@ function ScoreChart({ bars, max, players, me, label }: { bars: Bar[]; max: numbe
               </b>
               {b.gain !== undefined && <small className="score-gain mono">+{b.gain}</small>}
             </span>
-            <span className="score-bar" role="img" aria-label={`見ぬいた${b.spottedPts}点、だました${b.foolPts}点`}>
+            <span className="score-bar" role="img" aria-label={`当てた${b.spottedPts}点、だました${b.foolPts}点`}>
               {max > 0 && b.foolPts > 0 && (
                 <span className="seg fooled" style={{ height: `${(b.foolPts / max) * 100}%` }}>
                   {b.foolPts}
@@ -340,7 +340,7 @@ function Reveal({ state: s, me, players, send }: Props) {
         )}
         <div className="bluff-after">
           <p>
-            <b>見ぬいた人</b>
+            <b>当てた人</b>
             {spotted.length > 0 ? <PlayerNames players={players} ids={spotted} /> : 'なし'}
           </p>
           {missed.length > 0 && (
@@ -361,7 +361,7 @@ function Reveal({ state: s, me, players, send }: Props) {
           )}
         </div>
       </div>
-      {/* 柱の「見ぬいた」で当てた人がわかるので、見ぬいた人の行が出たあとに出す */}
+      {/* 柱の「当てた」で当てた人がわかるので、当てた人の行が出たあとに出す */}
       <div className="score-reveal">
         <ScoreChart
           bars={scores}
@@ -383,7 +383,7 @@ function Reveal({ state: s, me, players, send }: Props) {
   );
 }
 
-// 結果。点数より、何回だましたか・見ぬいたかを大きく出す（D-16・D-101）
+// 結果。点数より、何回だましたか・当てたかを大きく出す（D-16・D-101）
 function Result({ state: s, me, players, send }: Props) {
   const [hiding, setHiding] = useState(false);
   // 同じ人数を騙した嘘が並んでも、画面が長くならないように 3 つまで
@@ -424,7 +424,7 @@ function Result({ state: s, me, players, send }: Props) {
           label="最終結果"
         />
         <p className="hint">
-          本当の答えを見ぬいたら{TRUTH_POINTS}点、だました人1人につき{FOOL_POINTS}点。
+          本当の答えを当てたら{TRUTH_POINTS}点、だました人1人につき{FOOL_POINTS}点。
         </p>
       </Panel>
     </div>
