@@ -1,0 +1,278 @@
+{
+  "pack": "../../../packs/2026-12-31-bluff.md",
+  "output": "../../final/S-bluff-puchipuchi-yt.mp4",
+  "size": [
+    1080,
+    1920
+  ],
+  "aiBadge": false,
+  "endcard": true,
+  "endcardSrc": "../../../../../design/brand/patto/video-endcard-channel-1080x1920.png",
+  "endcardCenter": true,
+  "captionTopY": 190,
+  "clips": [
+    {
+      "src": "q.mp4",
+      "start": 0,
+      "dur": 3.1
+    },
+    {
+      "src": "vote.mp4",
+      "start": 0,
+      "dur": 7.5
+    },
+    {
+      "src": "answer.mp4",
+      "start": 0,
+      "dur": 2.15
+    },
+    {
+      "src": "fooled.mp4",
+      "start": 0,
+      "dur": 4.4
+    },
+    {
+      "src": "score.mp4",
+      "start": 0,
+      "dur": 2.6
+    },
+    {
+      "src": "name.mp4",
+      "start": 0,
+      "dur": 1.8
+    },
+    {
+      "src": "together.mp4",
+      "start": 0,
+      "dur": 3.1
+    }
+  ],
+  "captions": [
+    {
+      "text": "*プチプチ*は、もともと\n何として作られた？",
+      "at": 0,
+      "dur": 3.1,
+      "pos": "top",
+      "tone": "dark"
+    },
+    {
+      "text": "本物は*1つ*",
+      "at": 3.1,
+      "dur": 1.15,
+      "pos": "top",
+      "tone": "dark",
+      "emScale": 1.2,
+      "size": 110
+    },
+    {
+      "text": "4つは友だちが\n書いた*嘘*",
+      "at": 4.25,
+      "dur": 2.35,
+      "pos": "top",
+      "tone": "dark",
+      "emScale": 1.2
+    },
+    {
+      "text": "*どれ*だと思う？",
+      "at": 6.6,
+      "dur": 4.0,
+      "pos": "top",
+      "tone": "dark",
+      "emScale": 1.2,
+      "size": 106
+    },
+    {
+      "text": "正解は*「壁紙」*",
+      "at": 10.6,
+      "dur": 2.15,
+      "pos": "top",
+      "tone": "dark",
+      "emScale": 1.2,
+      "size": 110
+    },
+    {
+      "text": "4人中*3人*が\nだまされた！",
+      "at": 12.75,
+      "dur": 2.25,
+      "pos": "top",
+      "tone": "dark",
+      "emScale": 1.2
+    },
+    {
+      "text": "だましたのは、\n*ユウとハル*",
+      "at": 15.0,
+      "dur": 2.15,
+      "pos": "top",
+      "tone": "dark",
+      "emScale": 1.2
+    },
+    {
+      "text": "嘘で*だませば*得点",
+      "at": 17.15,
+      "dur": 1.4,
+      "pos": "top",
+      "tone": "dark",
+      "size": 100
+    },
+    {
+      "text": "*見抜いても*得点",
+      "at": 18.55,
+      "dur": 1.2,
+      "pos": "top",
+      "tone": "dark",
+      "size": 100
+    },
+    {
+      "text": "これが、\n*ブラフゲーム*",
+      "at": 19.75,
+      "dur": 1.8,
+      "pos": "top",
+      "tone": "dark",
+      "emScale": 1.2
+    },
+    {
+      "text": "*集まったら*、みんなで\nだまし合ってみて",
+      "at": 21.55,
+      "dur": 3.1,
+      "pos": "top",
+      "tone": "dark"
+    }
+  ],
+  "voice": {
+    "speaker": 113,
+    "speakerName": "あんこもん（ノーマル）",
+    "credit": "VOICEVOX:あんこもん",
+    "gain": 2.3,
+    "speed": 1.2,
+    "pause": 0.7,
+    "dir": "voice",
+    "lines": [
+      {
+        "id": "question",
+        "at": 0.08,
+        "text": "プチプチは、もともと、何として作られた？"
+      },
+      {
+        "id": "real",
+        "at": 3.18,
+        "text": "本物は1つ。"
+      },
+      {
+        "id": "lies",
+        "at": 4.35,
+        "text": "4つは、友だちが書いた嘘。"
+      },
+      {
+        "id": "which",
+        "at": 6.65,
+        "text": "どれだと思う？"
+      },
+      {
+        "id": "answer",
+        "at": 10.68,
+        "text": "正解は、壁紙。",
+        "speed": 1.1
+      },
+      {
+        "id": "fooled",
+        "at": 12.85,
+        "text": "4人中3人が、だまされた！"
+      },
+      {
+        "id": "who",
+        "at": 15.05,
+        "text": "だましたのは、ユウとハル。",
+        "kana": "ダマ'シタノワ、ユ'ウト/ハ'ル",
+        "speed": 1.05
+      },
+      {
+        "id": "rule1",
+        "at": 17.2,
+        "text": "嘘でだませば得点。",
+        "kana": "ウ'ソデ/ダマ'セバ/トクテン'",
+        "speed": 1.15
+      },
+      {
+        "id": "rule2",
+        "at": 18.6,
+        "text": "見抜いても得点。",
+        "kana": "ミヌ'イテモ/トクテン'",
+        "speed": 1.15
+      },
+      {
+        "id": "name",
+        "at": 19.83,
+        "text": "これが、ブラフゲーム。",
+        "speed": 1.05,
+        "kana": "コレガ'、ブラフゲ'エム"
+      },
+      {
+        "id": "together",
+        "at": 21.65,
+        "text": "集まったら、みんなで、だまし合ってみて。"
+      }
+    ]
+  },
+  "sfx": [
+    {
+      "type": "tap",
+      "at": 0.88,
+      "gain": 0.25
+    },
+    {
+      "type": "tap",
+      "at": 2.0,
+      "gain": 0.25
+    },
+    {
+      "type": "tap",
+      "at": 2.88,
+      "gain": 0.25
+    },
+    {
+      "type": "tap",
+      "at": 7.6,
+      "gain": 0.45
+    },
+    {
+      "type": "tap",
+      "at": 8.1,
+      "gain": 0.2
+    },
+    {
+      "type": "tap",
+      "at": 8.6,
+      "gain": 0.45
+    },
+    {
+      "type": "tap",
+      "at": 9.1,
+      "gain": 0.2
+    },
+    {
+      "type": "tap",
+      "at": 9.6,
+      "gain": 0.45
+    },
+    {
+      "type": "tap",
+      "at": 10.1,
+      "gain": 0.2
+    },
+    {
+      "type": "success",
+      "at": 10.62,
+      "gain": 0.16
+    },
+    {
+      "type": "tap",
+      "at": 13.15,
+      "gain": 0.35
+    },
+    {
+      "type": "tap",
+      "at": 23.12,
+      "gain": 0.35
+    }
+  ]
+}
