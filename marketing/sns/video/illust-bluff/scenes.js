@@ -39,9 +39,14 @@ Object.assign(SCENES, {
       ? { eyes: 'happy', mouth: 'open', brow: 'up', dy: -Math.abs(wave(t, 1.6)) * 22 * k }
       : { eyes: 'wide', mouth: 'oh', brow: 'worry', look: [0, -0.8], dy: -20 * k })) + game('watch', REVEAL + 0.05 + t, { top: 200, h: 575 });
   },
-  // ⑤：「4人中3人がだまされた！」→ 誰の嘘に誰がだまされたか → 当てた人（出る順はゲームのまま）。
-  // 見出しが出てから嘘のカードが出るまでは下が白いままなので、録画のその間（約 0.4 秒）を飛ばす。枠の下端は「当てた人」のすぐ下（次の見出しが半分だけ写らない高さ）
-  'fooled': (t) => plain('#ffd3e4') + game('watch', REVEAL + (t < 0.3 ? 1.12 + t : 1.48 + t), { top: 432, h: 955 }),
+  // ⑤：「4人中3人がだまされた！」→ 誰の嘘に誰がだまされたか → 当てた人・だれもだまされなかった嘘（出る順はゲームのまま）。
+  // 枠の下端は、いつも内容の切れ目（543・760・891）に置く。固定の高さだと、まだ何も出ていない白い所や、途中で切れた文字が写るため（もちのレビュー）
+  'fooled': (t) => {
+    const list = ease(t, 0.6, 0.95), after = ease(t, 2.2, 2.7); // after は「だましたのは、ユウとハル」に変わるところ
+    const top = lerp(lerp(262, 432, list), 539, after), bottom = lerp(lerp(543, 760, list), 891, after);
+    // 人数が出そろってから嘘の一覧が出るまでの、何も変わらない間（約 0.4 秒）だけ録画を飛ばす
+    return plain('#ffd3e4') + game('watch', REVEAL + 0.75 + t + (t < 0.63 ? 0 : 0.4), { top, h: (bottom - top) * 2.5 });
+  },
   // ⑥：得点の柱（黄＝当てた、桃＝だました）
   'score': (t) => plain('#fff4e0') + four(1235, (w, i) => (w === 'haru' || w === 'yu'
     ? { eyes: 'happy', mouth: 'open', brow: 'up', dy: -Math.abs(wave(t, 1.2, i * 0.2)) * 18 }
