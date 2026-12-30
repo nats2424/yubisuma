@@ -3,7 +3,7 @@
 import { CPU_TIERS, CPU_TUNING, type CpuTier, type CpuTuning } from './tuning';
 
 // CPU の判断（cpuKey / decideCpu）があるゲーム。ここにないゲームでは CPU を入れて始められない
-const CPU_GAMES: readonly string[] = ['reaction', 'rush', 'quiz', 'bluff', 'majority'];
+const CPU_GAMES: readonly string[] = ['reaction', 'rush', 'quiz', 'bluff', 'majority', 'match'];
 export const supportsCpu = (gameId: string): boolean => CPU_GAMES.includes(gameId);
 
 // 一度に入れられる CPU の最大数（強さの段の数）
