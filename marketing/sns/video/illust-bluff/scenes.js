@@ -15,8 +15,8 @@ const four = (y, each) => WHO.map((w, i) => { const { dy = 0, hold = false, ...o
 const check = (x, y, k) => `<g transform="translate(${x} ${y}) scale(${Math.max(0.01, k)})"><circle r="36" fill="#1f9e6e" ${st(8)}/><path d="M-15 1 L-4 13 L17 -12" fill="none" stroke="#fff" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/></g>`;
 
 // 録画の中で、画面が実際に変わった秒（25fps のコマを見て測った。撮り直したら測り直す）
-const VOTE = 3.8, REVEAL = 13.0; // 投票画面・答え合わせが出た
-const WROTE = [1.52, 2.64, 3.52, Infinity]; // 「あと◯人が書いています」が減った（最後の 1 人で投票画面に変わる）
+const VOTE = 4.4, REVEAL = 13.92; // 投票画面・答え合わせが出た
+const WROTE = [1.6, 2.28, 3.36, Infinity]; // 「あと◯人が書いています」が減った（最後の 1 人で投票画面に変わる）
 Object.assign(SCENES, {
   // ①：問題の空欄。4 人が嘘を書き終わるたびに「あと◯人」が減る
   'q': (t) => {
@@ -32,21 +32,22 @@ Object.assign(SCENES, {
     return plain('#fff4e0') + game('watch', VOTE + 0.02 + t, { top: lerp(206, 268, p), h: 1035 })
       + (t > 4.2 && left > 0 ? `<rect x="215" y="396" width="560" height="50" rx="25" fill="#fff" ${st(9)}/><rect x="224" y="405" width="${Math.max(0, 542 * left)}" height="32" rx="16" fill="#ff5c39"/>` : '');
   },
-  // ④：本当の答え。だまされた 3 人は驚き、見ぬいたハルだけ笑う（録画の投票の結果のまま）
+  // ④：本当の答え。だまされた 3 人は驚き、当てたハルだけ笑う（録画の投票の結果のまま）
   'answer': (t) => {
     const k = back(t, 0.15, 0.5);
     return rays('#8fdcc0', '#a3e6cd', t) + four(1255, (w) => (w === 'haru'
       ? { eyes: 'happy', mouth: 'open', brow: 'up', dy: -Math.abs(wave(t, 1.6)) * 22 * k }
       : { eyes: 'wide', mouth: 'oh', brow: 'worry', look: [0, -0.8], dy: -20 * k })) + game('watch', REVEAL + 0.05 + t, { top: 200, h: 575 });
   },
-  // ⑤：「4人中3人がだまされた！」→ 誰の嘘に誰がだまされたか → 見ぬいた人（出る順と間はゲームのまま）
-  'fooled': (t) => plain('#ffd3e4') + game('watch', REVEAL + 0.75 + t, { top: lerp(262, 432, ease(t, 0.1, 0.65)), h: 1000 }),
-  // ⑥：得点の柱（黄＝見ぬいた、桃＝だました）
+  // ⑤：「4人中3人がだまされた！」→ 誰の嘘に誰がだまされたか → 当てた人（出る順はゲームのまま）。
+  // 見出しが出てから嘘のカードが出るまでは下が白いままなので、録画のその間（約 0.4 秒）を飛ばす。枠の下端は「当てた人」のすぐ下（次の見出しが半分だけ写らない高さ）
+  'fooled': (t) => plain('#ffd3e4') + game('watch', REVEAL + (t < 0.3 ? 1.12 + t : 1.48 + t), { top: 432, h: 955 }),
+  // ⑥：得点の柱（黄＝当てた、桃＝だました）
   'score': (t) => plain('#fff4e0') + four(1235, (w, i) => (w === 'haru' || w === 'yu'
     ? { eyes: 'happy', mouth: 'open', brow: 'up', dy: -Math.abs(wave(t, 1.2, i * 0.2)) * 18 }
     : { eyes: blink(t, 0.9), mouth: 'hmm', brow: 'worry', look: [i === 1 ? -0.8 : 0.8, 0] })) + game('watch', REVEAL + 3.5 + t, { top: 893, h: 512 }),
   // ⑥の名前：同じ画面の頭（「ブラフゲーム」の見出し）
   'name': (t) => plain('#fff4e0') + game('watch', REVEAL + 5.9 + t, { top: lerp(150, 78, ease(t, 0, 0.45)), h: 1000 }),
   // ⑦：部屋に友達が入ってくる（スタート（3人）→（4人））
-  'together': (t) => plain('#ffe08a') + game('lobby', 1.2 + Math.max(0, t - 0.95), { top: lerp(80, 446, ease(t, 0.55, 1.1)), h: 960 }),
+  'together': (t) => plain('#ffe08a') + game('lobby', 1.04 + Math.max(0, t - 0.95), { top: lerp(80, 446, ease(t, 0.55, 1.1)), h: 960 }),
 });
