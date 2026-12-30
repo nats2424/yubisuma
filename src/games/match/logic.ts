@@ -52,7 +52,7 @@ export type MatchAction =
 
 // 送れる答えか。前後の空白・制御文字を除いて 1〜12 文字なら、その文字列を返す。View の送信ボタンの判定にも使う。
 // 見えない文字（文字の向きを変えるもの、空白に見える U+3164・U+2800 など）も除く。残すと、空のカードや、
-// 見た目が同じなのに別の組になる答えができる（SEC-08）。絵文字の形を決める ZWJ（U+200D）と U+FE0F だけは残す
+// 見た目が同じなのに別の組になる答えができる（SEC-13）。絵文字の形を決める ZWJ（U+200D）と U+FE0F だけは残す
 export const cleanAnswer = (text: unknown): string | null => {
   if (typeof text !== 'string') return null;
   const t = text.replace(/(?![\u200d\ufe0f])[\p{Cc}\p{Cf}\p{Cs}\p{Zl}\p{Zp}\p{Default_Ignorable_Code_Point}\u2800]/gu, '').trim();
@@ -242,7 +242,7 @@ const hide = (s: MatchState, id: unknown): MatchState => {
 export const reduce = (s: MatchState, act: MatchAction, by: string, now: number): MatchState => {
   if (typeof act !== 'object' || act === null) return s;
   // 組分けは人数の 2 乗の時間がかかる。参加者を何万人にも水増しした偽の状態を採用させられても、
-  // ホストのタブが固まらないように何もしない（SEC-07。ホストは「ロビーに戻す」で抜けられる）
+  // ホストのタブが固まらないように何もしない（SEC-12。ホストは「ロビーに戻す」で抜けられる）
   if (s.order.length > MAX_PLAYERS) return s;
   if (act.type === 'advance') {
     if (by !== 'system') return s;

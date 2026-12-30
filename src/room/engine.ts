@@ -22,6 +22,7 @@ import {
   type RoomAction,
   type RoomState,
 } from './logic';
+import { CpuDriver } from './cpuDriver';
 import { allowRate, parseRoomState, parseWireMessage, PROTOCOL_VERSION, type WireMessage } from './protocol';
 import type { RoomStatus } from './types';
 
@@ -130,6 +131,8 @@ export class RoomEngine {
   private readonly rate = new Map<string, number[]>();
   private readonly syncReplyAt = new Map<string, number>();
 
+  // CPU の操作を出す係。ホストのときだけ動かす（どれが CPU かは state.game.cpus にあるので、ホスト交代後も新しいホストが続けられる）
+  private readonly cpuDriver: CpuDriver;
   private cancelTick: (() => void) | null = null;
   private cancelGame: (() => void) | null = null;
   private cancelBroadcast: (() => void) | null = null;
@@ -142,6 +145,12 @@ export class RoomEngine {
     this.d = deps;
     this.connection = deps.transport.status;
     this.online = new Set([deps.me]);
+    this.cpuDriver = new CpuDriver({
+      clock: deps.clock,
+      now: () => this.now(),
+      // 受信と違い acceptAction（席・seq・レート）を通さず、ホストが reduceRoom に直接入れる。CPU は部屋のメンバーではない
+      apply: (id, action) => this.applyAsHost({ type: 'game', action }, id),
+    });
     this.snapshot = { status: 'connecting', connection: this.connection, state: null, isHost: false, online: this.online };
   }
 
@@ -169,6 +178,7 @@ export class RoomEngine {
       this.saveNow();
     }
     this.disposed = true;
+    this.cpuDriver.reset();
     for (const c of [this.cancelTick, this.cancelGame, this.cancelBroadcast, this.cancelSave]) c?.();
     this.cancelTick = this.cancelGame = this.cancelBroadcast = this.cancelSave = null;
     this.unsubs.forEach((u) => u());
@@ -637,6 +647,7 @@ export class RoomEngine {
     this.cancelGame?.();
     this.cancelGame = null;
     const cur = this.state;
+    this.updateCpus();
     if (!cur || !cur.game || !this.isHostNow()) return;
     const def = this.d.games[cur.game.id];
     if (!def?.schedule) return;
@@ -658,7 +669,19 @@ export class RoomEngine {
     );
   }
 
+  // ホストのときだけ CPU を動かす。ホストでなくなったら予定も判断も捨て、次のホストが今の局面から判断し直す
+  private updateCpus() {
+    const cur = this.state;
+    const g = cur?.game;
+    if (!cur || !g?.cpus || !this.isHostNow() || this.disposed) {
+      this.cpuDriver.reset();
+      return;
+    }
+    this.cpuDriver.update(g, g.cpus, this.d.me);
+  }
+
   private stopHostTimers() {
+    this.cpuDriver.reset();
     this.cancelGame?.();
     this.cancelBroadcast?.();
     this.cancelGame = this.cancelBroadcast = null;

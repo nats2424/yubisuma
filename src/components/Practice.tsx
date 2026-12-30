@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
-import { MICRO_META, microMeta, nextMicroId, startMicroRound, type MicroResult, type MicroRound } from '../games/micro/core';
+import { MICRO_META, microMeta, nextMicroId, startMicroRound, soloVerdictMs, type MicroResult, type MicroRound } from '../games/micro/core';
 import Hearts from '../games/micro/Hearts';
 import MicroStage from '../games/micro/MicroStage';
 import StageTrack from '../games/micro/StageTrack';
@@ -17,7 +17,6 @@ const now = () => Date.now();
 // 調整値は tuning.ts に集約している（AC-41）。ひとり用は通信がないので開始前表示を短めにしてある
 const INTRO_MS = TUNING.solo.introMs;
 const LIVES = TUNING.lives.default;
-const VERDICT_MS = TUNING.stage.verdictMs;
 const BEST_KEY = 'sukima:challengeBest';
 
 const loadBest = () => {
@@ -81,7 +80,7 @@ export default function Practice() {
         cleared,
         round: startMicroRound(nextMicroId(round.microId, TUNING, next), now(), speedForStage(next), INTRO_MS),
       });
-    }, VERDICT_MS);
+    }, soloVerdictMs(round.microId));
   };
 
   const playSingle = (id: string) => setMode({ kind: 'single', round: startMicroRound(id, now(), 1, INTRO_MS), result: null });

@@ -1,7 +1,7 @@
 // おためし部屋（J-37）の CPU の札とロボットのアバター（設計 docs/dev/02-architecture.md §15.6、見た目 design/trial/README.md）。
 // CPU かどうかは CpuContext の ID の集合だけで決める。名前の文字列（「CPU」「ロボ」）や ID の形（cpu-1）では判定しない。
 // 本物の部屋の通信で「CPU」を名乗られても札が出ないようにするため（AC-T14。本物の部屋は Provider を置かない）
-import { createContext, useContext } from 'react';
+import { createContext, Fragment, useContext } from 'react';
 import type { CpuTier } from '../games/cpu/tuning';
 import type { GamePlayer } from '../games/types';
 
@@ -12,6 +12,8 @@ export type CpuInfo = {
 };
 
 const EMPTY: CpuInfo = { ids: new Set(), tierOf: () => null };
+// CPU のいない回で Provider に渡す値（PlayerName は EMPTY との同一性で「本物の部屋」を見分ける）
+export const NO_CPU: CpuInfo = EMPTY;
 
 // 既定は空。Provider がない画面（本物の部屋）では誰も CPU にならず、PlayerName は名前の文字列だけを返す
 export const CpuContext = createContext<CpuInfo>(EMPTY);
@@ -101,6 +103,20 @@ export function PlayerName({ players, id, bare = false }: { players: readonly Ga
       {!bare && (cpu ? <CpuAvatar tier={info.tierOf(id)} /> : <HumanAvatar />)}
       <span className="pn-name">{name}</span>
       {cpu && <CpuTag />}
+    </span>
+  );
+}
+
+// 「A・B」の形で名前を並べる（文の中に置く用）。おためしの中では、間の「・」の代わりに CPU の札で区切る（styles.css の .quiz-names）
+export function PlayerNames({ players, ids }: { players: readonly GamePlayer[]; ids: readonly string[] }) {
+  return (
+    <span className="quiz-names">
+      {ids.map((id, i) => (
+        <Fragment key={id}>
+          {i > 0 && <span className="quiz-names-sep">・</span>}
+          <PlayerName players={players} id={id} bare />
+        </Fragment>
+      ))}
     </span>
   );
 }

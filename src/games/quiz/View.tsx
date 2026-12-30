@@ -1,6 +1,6 @@
-import { Fragment, useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { PlayerName } from '../../components/cpu';
-import { Countdown, Panel, Spectating } from '../../components/ui';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { PlayerName, PlayerNames } from '../../components/cpu';
+import { Countdown, Panel, Spectating, useStageTop } from '../../components/ui';
 import type { GamePlayer, GameViewProps } from '../types';
 import Figure from './Figure';
 import { ANSWER_MS, answersOf, highlights, ranking, roundSummary, type QuizAction, type QuizState } from './logic';
@@ -13,20 +13,6 @@ const LATE_MS = 2_000;
 const RESEND_MS = 4_000;
 
 const oneLine = (q: string) => q.replace(/\n/g, '');
-
-// 「A・B」の形で名前を並べる。PlayerName を使うのは、おためし部屋で CPU の札を付けるため（本物の部屋では文字だけになる）
-function Names({ players, ids }: { players: GamePlayer[]; ids: readonly string[] }) {
-  return (
-    <span className="quiz-names">
-      {ids.map((id, i) => (
-        <Fragment key={id}>
-          {i > 0 && <span className="quiz-names-sep">・</span>}
-          <PlayerName players={players} id={id} bare />
-        </Fragment>
-      ))}
-    </span>
-  );
-}
 
 // 答え合わせの見出し。まちがえた人を名指しで責めず、「みんなでひっかかった」ことを大きく言う
 const headline = (total: number, trapped: number, correct: number): string => {
@@ -66,7 +52,7 @@ function Reveal({ s, me, players }: { s: QuizState; me: string; players: GamePla
                 {c === q.answer && <span className="tag good">正解</span>}
                 {c === q.trap && <span className="tag bad">ひっかけ</span>}
               </span>
-              <span className="quiz-pick-names">{ids.length > 0 ? <Names players={players} ids={ids} /> : '—'}</span>
+              <span className="quiz-pick-names">{ids.length > 0 ? <PlayerNames players={players} ids={ids} /> : '—'}</span>
             </li>
           );
         })}
@@ -74,7 +60,7 @@ function Reveal({ s, me, players }: { s: QuizState; me: string; players: GamePla
       {missed.length > 0 && (
         <p className="hint">
           時間切れ：
-          <Names players={players} ids={missed} />
+          <PlayerNames players={players} ids={missed} />
         </p>
       )}
     </div>
@@ -123,7 +109,7 @@ function Result({ s, me, players }: { s: QuizState; me: string; players: GamePla
         <section className="quiz-award honest">
           <p className="quiz-award-title">素直で賞</p>
           <p className="quiz-award-main">
-            <Names players={players} ids={honest.ids} />
+            <PlayerNames players={players} ids={honest.ids} />
           </p>
           <p className="quiz-award-note">{honest.count}回ひっかかりました。問題を作った人が、いちばん喜ぶ人です。</p>
         </section>
@@ -132,7 +118,7 @@ function Result({ s, me, players }: { s: QuizState; me: string; players: GamePla
         <section className="quiz-award lone">
           <p className="quiz-award-title">ひとりだけ見やぶったで賞</p>
           <p className="quiz-award-main">
-            <Names players={players} ids={lone.ids} />
+            <PlayerNames players={players} ids={lone.ids} />
           </p>
           <p className="quiz-award-note">ほかの全員がまちがえた問題を、{lone.count}問見やぶりました。</p>
         </section>
@@ -164,15 +150,7 @@ export default function QuizView({ state: s, me, players, send, now }: GameViewP
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [s.phase, s.round]);
 
-  // 問題や答え合わせが替わったとき、パネルが画面からはみ出していたら上端をそろえる。
-  // 前の「次の問題へ」を押すために下へ動かした位置のままだと、15 秒しかない問題文の頭が隠れるため
-  const top = useRef<HTMLDivElement>(null);
-  useLayoutEffect(() => {
-    const el = top.current;
-    if (!el) return;
-    const { top: y, bottom } = el.getBoundingClientRect();
-    if (y < parseFloat(getComputedStyle(el).scrollMarginTop) || bottom > window.innerHeight) el.scrollIntoView();
-  }, [s.phase, s.round]);
+  const top = useStageTop(`${s.phase}${s.round}`);
 
   if (s.phase === 'over') {
     return (

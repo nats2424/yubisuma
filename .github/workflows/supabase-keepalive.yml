@@ -1,0 +1,34 @@
+# Supabase 無料プロジェクトの一時停止対策と、本番の部屋接続の監視。
+# 有効にする手順と限界：docs/dev/12-keepalive.md
+# 失敗するとジョブが赤くなり、GitHub から失敗メールが届く。
+name: Supabase keepalive
+
+on:
+  schedule:
+    # UTC。1 日 3 回（日本時間 9:17 / 17:17 / 1:17）。毎正時は混むので少しずらす
+    - cron: '17 0,8,16 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  keepalive:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+      SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: データベースへの読み取り（keepalive）
+        run: node scripts/ops/keepalive.mjs
+      - name: 部屋接続の監視
+        run: |
+          npm ci --ignore-scripts
+          node scripts/ops/realtime-check.mjs

@@ -24,6 +24,7 @@
 - `src/games/<id>/{logic.ts, View.tsx}` — 各ゲーム。`src/games/registry.ts` に登録する
 - `src/games/micro/` — 瞬間ミニゲーム（ラッシュ・ひとり用チャレンジで使用）。テンポ・難易度の数値は `tuning.ts` に集め、各ファイルに直書きしない（`validateTuning` の妥当性テストあり）
 - `src/games/quiz/` — クイズ大会。問題は `questions.ts` だけに置く（`approved: null` は確認待ちでゲームに出ない）。**問題を作る・直す・選ぶ・外すときは、必ず先に `docs/dev/12-quiz-authoring.md`（作問基準と手順）を読んで従う**
+- `src/games/bluff/` — ブラフゲーム（空欄に嘘を書いて騙す）。問題は `questions.ts` だけに置き、足す・直すときは先に `docs/strategy/bluff-game/01-questions-30.md` を読む（出典の本文で確かめる。`approved: null` は確認待ち）。自由に書いた文字の整形と判定は `text.ts`（画面とホストで同じ関数を使う）
 - `src/games/cpu/` — おためし部屋の CPU の判断（純粋関数）と強さの調整値（`CPU_TUNING`・`validateCpuTuning`）
 - `src/room/trialRoom.ts`・`useTrial.ts` — おためし部屋：端末の中だけで `reduceRoom` を回す小さなホスト（通信の部品を import しない）。CPU の印は `cpuIds` だけが持ち、`types.ts` は変えない
 - `src/components/` — 画面（Home / Room / Practice など）

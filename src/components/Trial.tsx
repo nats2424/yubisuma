@@ -15,7 +15,7 @@ import { CpuAvatar, CpuContext, cpuInfo, CpuTag, HumanAvatar, PlayerName } from 
 import ErrorBoundary, { reloadPage } from './ErrorBoundary';
 import GameIcon from './GameIcon';
 import { Brand } from './Layout';
-import { Panel } from './ui';
+import { Panel, RuleList } from './ui';
 
 // 文言（案。PdM と詰める）
 const NOTE_REAL_ROOM = '本物の部屋なら、URL を送るだけで友達が入れます';
@@ -23,9 +23,11 @@ const NOTE_REAL_ROOM = '本物の部屋なら、URL を送るだけで友達が�
 const NOTE_ADAPT = 'CPU はあなたの腕前に合わせて強さが変わります';
 // クイズだけは腕前に合わせない。CPU の答えはくじ引きなので、「3人がひっかかった」を問題の難しさと受け取られないように書く
 const NOTE_QUIZ = 'CPU の答えは、決めた割合のくじ引きです。問題の難しさの目安にはなりません';
+// ブラフゲームも同じ理由。CPU がだまされたことを「嘘がうまかった」と受け取られないように書く
+const NOTE_BLUFF = 'CPU はゲームが用意した嘘を書き、答えはくじ引きで選びます。あなたの嘘の出来は読んでいません';
 // 一致ゲームも同じ理由。CPU とそろったことを「みんなもそう答える」と受け取られないように書く
 const NOTE_MATCH = 'CPU の答えは、見積もった割合のくじ引きです。実際のアンケート結果ではありません';
-const NOTES: Partial<Record<TrialGameId, string>> = { quiz: NOTE_QUIZ, match: NOTE_MATCH };
+const NOTES: Partial<Record<TrialGameId, string>> = { quiz: NOTE_QUIZ, bluff: NOTE_BLUFF, match: NOTE_MATCH };
 const cpuNote = (id: TrialGameId) => NOTES[id] ?? NOTE_ADAPT;
 const TRAIT: Record<CpuTier, { short: string; long: string }> = {
   fast: { short: '速い', long: '速い・あわてがち' },
@@ -33,10 +35,10 @@ const TRAIT: Record<CpuTier, { short: string; long: string }> = {
   slow: { short: 'ゆっくり', long: 'ゆっくり・気まま' },
 };
 
-// #/trial でゲームを選んだときは、着いた先ですぐ始める（AC-T1：入口 → ゲームを選ぶ の 2 タップで始まる）。
+// #/trial やトップのシートでゲームを選んだときは、着いた先ですぐ始める（AC-T1：入口 → ゲームを選ぶ の 2 タップで始まる）。
 // #/trial/<id> を直接開いたとき（SNS のリンク）は「はじめる」の 1 タップを残す
 let autoStart: TrialGameId | null = null;
-const goTrial = (id?: TrialGameId, start = false) => {
+export const goTrial = (id?: TrialGameId, start = false) => {
   autoStart = start && id ? id : null;
   location.hash = id ? `#/trial/${id}` : '#/trial';
 };
@@ -311,15 +313,5 @@ function TrialBroken() {
         </button>
       </div>
     </Panel>
-  );
-}
-
-function RuleList({ rules }: { rules: string[] }) {
-  return (
-    <ol className="rules">
-      {rules.map((r) => (
-        <li key={r}>{r}</li>
-      ))}
-    </ol>
   );
 }

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useLayoutEffect, useState } from 'react';
 import Home from './components/Home';
 import Practice from './components/Practice';
 import { PrivacyPage } from './components/Privacy';
@@ -92,6 +92,13 @@ export default function App() {
     history.replaceState(history.state, '', `${location.pathname}${location.search}#/trial`);
     setRoute({ page: 'trial' });
   }, [route]);
+
+  // ハッシュルーティングは同じページの中で画面を差し替えるだけなので、前の画面のスクロール位置が残る。
+  // 残ると、自動で始まるおためしの勝負でステージの上側がヘッダーに隠れるため、アプリ内の移動では先頭に戻す。
+  // ずれた位置が一瞬見えないように描画前に行う。初回表示（navigated が false）はブラウザに任せて動かさない
+  useLayoutEffect(() => {
+    if (navigated) window.scrollTo(0, 0);
+  }, [route, navigated]);
 
   if (route.page === 'trial') return <Trial gameId={route.game} />;
   if (route.page === 'room') {

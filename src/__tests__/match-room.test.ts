@@ -1,4 +1,4 @@
-// 一致ゲームを部屋の中で続けて遊ぶ：ロビーに戻っても、ホストが替わっても、出したお題を忘れない（ADR-15）
+// 一致ゲームを部屋の中で続けて遊ぶ：ロビーに戻っても、ホストが替わっても、出したお題を忘れない（ADR-16）
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { init, reduce, schedule, type MatchState } from '../games/match/logic';
 import { rng, setRandomSource } from '../games/random';

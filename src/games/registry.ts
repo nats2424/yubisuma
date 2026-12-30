@@ -1,5 +1,8 @@
 import type { GameCategory, GameDef } from './types';
 import { speedUpRuleText, TUNING } from './micro/tuning';
+import * as bluff from './bluff/logic';
+import { LIE_MAX } from './bluff/questions';
+import BluffView from './bluff/View';
 import * as daifugo from './daifugo/logic';
 import DaifugoView from './daifugo/View';
 import * as majority from './majority/logic';
@@ -21,6 +24,7 @@ export const GAME_LIST: GameDef[] = [
     name: 'ワードウルフ',
     emoji: '🐺',
     tagline: '1人だけ違うお題。会話から少数派を見抜け',
+    summary: 'お題が違う人はだれ？会話で見つけ出す',
     oneLiner: 'お題について話して、1 人だけ違うお題の人を当てよう',
     rules: [
       '全員にお題が配られますが、1人（6人以上なら2人）だけ少し違うお題を持っています。',
@@ -54,6 +58,7 @@ export const GAME_LIST: GameDef[] = [
     name: '多数派ゲーム',
     emoji: '⚖️',
     tagline: '「みんなはどっち？」を読み当てる',
+    summary: '2択で、みんなが選びそうな方を当てる',
     oneLiner: 'みんなが選びそうな方を選ぼう',
     rules: [
       '2択の質問が5問（または10問）出ます。',
@@ -86,6 +91,7 @@ export const GAME_LIST: GameDef[] = [
     name: '反射神経バトル',
     emoji: '⚡',
     tagline: '画面が光った瞬間にタップ。一番速いのは誰だ',
+    summary: '画面が緑になったら、だれより速くタップ',
     oneLiner: '緑になったら、すぐタップ',
     rules: [
       '画面が緑に変わったらすぐタップ。早すぎるとフライング。',
@@ -107,11 +113,13 @@ export const GAME_LIST: GameDef[] = [
     name: 'ミニゲームラッシュ',
     emoji: '💥',
     tagline: '数秒のミニゲームが次々に。どこまで生き残れるか',
-    oneLiner: '出た指示どおりに、すぐ操作。ミスするとライフが減る',
+    summary: '数秒の「あるある」が次々に出る',
+    oneLiner: '出た指示どおりに、すぐ操作。ミスでライフ減、回復と削り合いも',
     rules: [
-      '「連打！」「よけろ！」「止めろ！」など、数秒で終わるミニゲームが次々に出ます。全員同時に挑戦。',
+      '「急な雨、傘がない」「電車、いまどこ？」など、日常のひとコマが数秒のミニゲームになって次々に出ます。全員同時に挑戦。',
       // 数値は調整値から作る（調整しても説明と食い違わないように。AC-42）
       `失敗するとライフが1つ減り、0になったら脱落。${speedUpRuleText()}。`,
+      `${TUNING.rush.healEvery}の倍数のステージは❤️回復：クリアでライフ+1（最初のライフまで）。${TUNING.rush.duelFirst}ステージ目から${TUNING.rush.duelEvery}ごとは⚔️勝負：クリアした人の1位以外はライフ-1。`,
       '最後まで生き残った人の勝ち。順位はクリアしたステージ数で決まります。',
     ],
     minPlayers: 1,
@@ -137,6 +145,7 @@ export const GAME_LIST: GameDef[] = [
     name: 'クイズ大会',
     emoji: '❓',
     tagline: '思いこみを裏切る、意地悪な3択。ひっかかるのは誰だ',
+    summary: 'つい引っかかる、いじわるな3択クイズ',
     oneLiner: 'ひっかからずに、正しい答えを選ぼう',
     rules: [
       '3択の意地悪クイズが10問（または5問）出ます。知識はいりません。思いこみにご用心。',
@@ -166,10 +175,48 @@ export const GAME_LIST: GameDef[] = [
     View: QuizView,
   },
   {
+    id: 'bluff',
+    name: 'ブラフゲーム',
+    emoji: '🤥',
+    tagline: 'みんなが書いた嘘の中から、本当の答えを見つけ出せ',
+    summary: '嘘の答えでだまし合い、本物を見抜く',
+    oneLiner: 'うその答えを書いて、友だちをだまそう',
+    rules: [
+      `変だけど本当の話が、一か所だけ空欄で出ます。${bluff.WRITE_MS / 1000}秒以内に、もっともらしい嘘を${LIE_MAX}文字までで書きます。`,
+      '思いつかなければ「おまかせ」で、ゲームが用意した嘘を借りられます（だましても点は入りません）。',
+      'みんなの嘘と本当の答えが混ざって並びます。本当だと思うものを1つ選びます。自分の嘘は選べません。',
+      `本当の答えを選べたら${bluff.TRUTH_POINTS}点。自分の嘘にだまされた人1人につき${bluff.FOOL_POINTS}点。だまされても点は減りません。`,
+      '嫌な言葉があったら、だれでも「ふせる」で全員の画面から消せます。答え合わせでは、書いた人の名前が出ます。',
+    ],
+    minPlayers: bluff.MIN_PLAYERS,
+    maxPlayers: bluff.MAX_PLAYERS,
+    minutes: '約4〜9分',
+    pace: (o) => `${o.rounds}問・4人以上がおすすめ`,
+    category: 'quick',
+    options: [
+      {
+        key: 'rounds',
+        label: '問題数',
+        choices: [
+          { value: 3, label: '3問' },
+          { value: 5, label: '5問' },
+          { value: 7, label: '7問' },
+        ],
+        default: bluff.ROUNDS,
+      },
+    ],
+    init: bluff.init,
+    reduce: bluff.reduce,
+    schedule: bluff.schedule,
+    isOver: bluff.isOver,
+    View: BluffView,
+  },
+  {
     id: 'match',
     name: '一致ゲーム',
     emoji: '👾',
     tagline: 'ボスのお題に、同じ答えをそろえて大ダメージ',
+    summary: 'みんなで同じ答えをそろえて、ボスを倒す',
     oneLiner: '相談なしで答えをそろえて、ボスを倒そう',
     rules: [
       `ボスのお題に、全員が${match.ANSWER_MAX}文字以内で答えます。相談はなし。同じ答えの人が多いほど大ダメージ。`,
@@ -194,6 +241,7 @@ export const GAME_LIST: GameDef[] = [
     name: '大富豪',
     emoji: '🃏',
     tagline: 'おなじみのトランプゲーム。ラウンドを重ねて頂点へ',
+    summary: '強いカードを出して、先に手札をなくす',
     oneLiner: '前より強いカードを出して、早く手札をなくそう',
     rules: [
       '場と同じ枚数で、より強いカードを出していきます（3が最弱、2が最強、ジョーカーは万能）。出せない・出さないときはパス。',

@@ -124,6 +124,7 @@ PO の指摘（2026-12-26「小さすぎて見づらい」）で決めた。も�
 
 - [ ] 投稿パックに [動画の芯](#動画の芯制作の前に必ず書く)（ゲームと遊ぶ場面・人・興味・刺激の仕方・狙う行動・一つのメッセージ）が、**この動画のために**書けている（前の動画の写しではない）
 - [ ] もちが[芯のレビュー](core-review.md)で OK を出し、`node core.mjs 設定.json` が通る
+- [ ] [学びの台帳](../learnings.md)の「1. いま分かっていること」を読み、投稿パックに「## この動画の実験」（前の動画から変えること 1〜2 手・測る数字と日〔24 時間・48 時間・7 日〕・判定基準）を書いた。最後の場面が見た人の次の行動（入り方・行き先）を映す（`learnings.md` §4）
 
 **台本ができたら**（声を作る前）
 
@@ -141,6 +142,12 @@ PO の指摘（2026-12-26「小さすぎて見づらい」）で決めた。も�
 - [ ] 概要欄に、数字の前提・出典・合成の断り・声のクレジット（`VOICEVOX:名前`）がある
 - [ ] 「AI生成」を画面から外したなら、YouTube の合成メディアの申告（`syntheticMedia: true`）と Instagram の AI ラベルを入れる
 - [ ] 編集ルール（上の 1〜6）と `../plan.md` §9 の口調のチェック表
+
+**公開したら**（PO の承認後。数字が出てから）
+
+- [ ] 公開日時・題材・型・URL を `../posted-log.md` に書いた（YouTube・Instagram・Threads も。X だけにしない）
+- [ ] 公開から 24 時間・48 時間・7 日の数字を、同じ時刻に `../posted-log.md` の数字の記録へ足した（もちの `[毎日]`・`[週の数字]` と Umami の流入）
+- [ ] 判定基準に当てた結果を `../learnings.md` の「3. 結果の記録」に書き、次の動画の手に反映した
 
 ### ナレーション
 
@@ -246,3 +253,23 @@ node check-captions.mjs materials/majority-osoji/edit-a.json
 - お題は先に `src/games/majority/questions.ts` に入れる。`topic` が問題文と完全に一致しないと、別のお題が出る。
 - 声の「これが、多数派ゲーム」は、間を空けると「ラスハ」と聞こえやすい（音声認識で確認）。`kana` で「コレガ'/タスウハゲ'エム」とつなげて読ませる。
 - 2 行のテロップの下端は y 490 前後（`captionTopY: 190`）。スマホの枠は y 550 より下に置く。
+
+## ブラフゲーム「プチプチは、もともと何として作られた？」（Issue #95・12/31 投稿候補）
+
+- **完成品**：`final/S-bluff-puchipuchi-yt.mp4`・`final/S-bluff-puchipuchi-ig.mp4`（26.2 秒。違うのはエンドカードだけ）と、スマホ幅のコマ一覧。**確認待ち・未投稿**。
+- **芯・台本の点検・概要欄の文案**：`../packs/2026-12-31-bluff.md`。設定は `materials/bluff-puchipuchi/edit-yt.json`・`edit-ig.json`（直すときは両方）。
+- **作り直す順**（準備は多数派と同じ）：
+
+```
+node record-bluff.mjs                                       # 4 人の部屋を録画（watch.mp4・lobby.mp4・game.json）
+node illust-bluff/render.mjs                                # 録画＋イラスト → 各カットの mp4
+node voice.mjs materials/bluff-puchipuchi/edit-yt.json      # 声は 2 本で共通
+node edit.mjs materials/bluff-puchipuchi/edit-yt.json       # ig も同じ
+node check-captions.mjs materials/bluff-puchipuchi/edit-yt.json
+```
+
+- 大きく見せるのは、ゲームが始まってから部屋に入った「見ている人」の画面。遊ぶ人の画面だと、投票のとき自分の嘘に「あなたの嘘」の札が付く。
+- 人物の部品は `illust-majority/scene.html` をそのまま使う。あちらを直すと、こちらの絵も変わる。
+- 録画を撮り直したら、`illust-bluff/scenes.js` の頭の秒（投票画面・答え合わせ・「あと◯人」が変わった秒）と、`fooled` で録画を飛ばす所（人数が出そろってから、嘘の一覧が出始めるまで）を測り直す。
+- ゲーム画面の枠の下端は、内容の切れ目に置く。文字の途中で切ったり、まだ何も出ていない白い所を広く写したりしない（もちのレビュー、2026-12-30）。
+- エンドカードは `endcardSrc` で選ぶ。YouTube 用（チャンネル名の案内）の画像と、この設定は、#71 のブランチと同じもの。

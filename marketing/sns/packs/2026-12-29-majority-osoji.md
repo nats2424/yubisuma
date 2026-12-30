@@ -2,7 +2,7 @@
 
 - 依頼：Issue #59（「A と B 両方でつくってみて」2026-12-26）
 - 動画：A 案 `../video/final/S-majority-osoji-a.mp4`（4 人実演型）／B 案 `../video/final/S-majority-osoji-b.mp4`（予想型）
-- 予定：2026-12-29（火）18:30。**承認待ち・未投稿**
+- 予定：2026-12-29（火）18:30。**A 案で PO 承認済み（2026-12-28、Issue #59）・未投稿**。YouTube は `../youtube/posts/s-majority-osoji-a.json` で予約、Instagram は 18:30 に手で投稿
 - **投稿の前に、お題が本番のゲームに入っていること**（`src/games/majority/questions.ts` に足した。main に入ると公開サイトに反映される）
 - 2 本とも同じ 1 回の対戦（3 対 1）を見せる。続けて両方出すと、B 案の答えが A 案で分かってしまう。出すのは 1 本か、間を空ける
 

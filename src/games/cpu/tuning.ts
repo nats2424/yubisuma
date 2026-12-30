@@ -2,8 +2,11 @@
 // 強さ・確率・時間はすべて仮定の初期値。AC-T6 のシミュレーション（src/__tests__/trial-sim.test.ts）と
 // 公開後の trial_over.rank の分布を見て直す。値を変えたら `npm test`（validateCpuTuning・シミュレーション）で確かめる。
 // 「大きくすると CPU が強い / 弱い」を各値の横に書いている。
+import { VOTE_MS, WRITE_MS } from '../bluff/logic';
+import { ANSWER_MS as MAJORITY_ANSWER_MS } from '../majority/logic';
 import { MICRO_IDS } from '../micro/core';
-import { WRITE_MS } from '../match/logic';
+import { WRITE_MS as MATCH_WRITE_MS } from '../match/logic';
+import { TUNING } from '../micro/tuning';
 import { ANSWER_MS } from '../quiz/logic';
 import { GO_TIMEOUT_MS, MIN_HUMAN_MS } from '../reaction/logic';
 
@@ -29,6 +32,7 @@ export type CpuTuning = {
     minSuccess: number; // 成功確率の下限
     maxSuccess: number; // 成功確率の上限
     submitWindow: [number, number]; // 結果を送る時刻（制限時間に対する割合の範囲）
+    reactMs: [number, number]; // 「定時、そっと帰る」「料理待ち、3分」での反応の遅れの範囲。大きくすると点が下がって弱い
     score: { default: ScoreRange; byMicro: Record<string, ScoreRange> }; // 送るスコアの「それらしい範囲」
   };
   // クイズ大会は腕前に合わせない（正解を知っているかどうかの勝負なので、合わせる意味がうすい）
@@ -38,11 +42,25 @@ export type CpuTuning = {
     answerMs: Record<CpuTier, [number, number]>; // 問題が出てから答えるまでの時間の範囲
     nextMs: number; // 答え合わせで「次へ」を押すまでの時間
   };
+  // ブラフゲームも腕前に合わせない。CPU は嘘の出来を読めないので、だまされるかどうかはくじ引き
+  bluff: {
+    truthRate: Record<CpuTier, number>; // 本当の答えを選ぶ確率。大きくすると強い（だまされにくい）
+    writeMs: Record<CpuTier, [number, number]>; // 問題が出てから嘘を書き終えるまでの時間の範囲
+    voteMs: Record<CpuTier, [number, number]>; // 答えが並んでから選ぶまでの時間の範囲
+    nextMs: number; // 答え合わせで「次へ」を押すまでの時間
+  };
   // 一致ゲームは協力なので強さがない。何を書くかはお題の分布（match/topics.ts）のくじ引きで決め、ここは時間だけ
   match: {
     answerMs: Record<CpuTier, [number, number]>; // お題が出てから書き終えるまでの時間の範囲
   };
   // 腕前に合わせる（PO 判断 D-77。推奨の「採る」で仮置き）
+  // 多数派ゲームも腕前に合わせない。CPU は問題ごとの lean（ふつうの人が a を選ぶ割合の目安）に沿って答える。
+  // 人間が「みんなはこっち」と読めば当たりやすくするため、五分五分のくじにはしない
+  majority: {
+    follow: Record<CpuTier, number>; // lean への従い方。1 で目安どおり、小さいほど五分五分に寄る（ばらつく）、大きいほど目安を強める
+    minP: number; // a を選ぶ確率の下限（上限は 1 - minP）。全員がいつも同じ答えにならないようにする
+    answerMs: Record<CpuTier, [number, number]>; // 問題が出てから答えるまでの時間の範囲
+  };
   adapt: {
     enabled: boolean;
     fromRound: number; // 何ラウンド目・何ステージ目から合わせるか
@@ -74,6 +92,7 @@ export const CPU_TUNING: CpuTuning = {
     minSuccess: 0.05,
     maxSuccess: 0.99,
     submitWindow: [0.35, 0.9],
+    reactMs: [150, 300], // 仮定。画の変化を見て指を動かすまでの、人の反応の目安
     score: {
       default: { success: [300, 900], fail: [0, 299] },
       // 各ミニゲームの View が出すスコアの形（micro/action.tsx・brain.tsx）に合わせた目安
@@ -88,6 +107,13 @@ export const CPU_TUNING: CpuTuning = {
         math: { success: [3, 7], fail: [0, 2] },
         odd: { success: [1000, 4000], fail: [0, 0] },
         timing: { success: [2750, 3000], fail: [0, 2749] },
+        // 場面つきの 5 種。失敗はどれも 0 点。daruma・flip の成功の点は、出題から計算する（cpu/rush.ts。ここは倍率 1 のときの幅の目安）
+        daruma: { success: [1150, 2600], fail: [0, 0] },
+        pour: { success: [880, 1000], fail: [0, 0] },
+        flip: { success: [1250, 2150], fail: [0, 0] },
+        grow: { success: [880, 1000], fail: [0, 0] },
+        // 指を 1 秒に 600〜1800px 動かして拭いたときの点に合わせた（制限時間に比例して縮む）
+        wipe: { success: [1800, 3200], fail: [0, 0] },
       },
     },
   },
@@ -97,6 +123,19 @@ export const CPU_TUNING: CpuTuning = {
     correctRate: { fast: 0.3, normal: 0.55, slow: 0.4 },
     answerMs: { fast: [2500, 5000], normal: [4000, 7500], slow: [6000, 10000] },
     nextMs: 800,
+  },
+  // 値はすべて仮定。人より先に書き終えて、人間を待たせないようにしている
+  bluff: {
+    truthRate: { fast: 0.25, normal: 0.4, slow: 0.35 },
+    writeMs: { fast: [3000, 6000], normal: [5000, 9000], slow: [7000, 13000] },
+    voteMs: { fast: [2500, 5000], normal: [4000, 7500], slow: [6000, 10000] },
+    nextMs: 800,
+  },
+  // 値はすべて仮定。lean も作り手の見立てで、調査データではない
+  majority: {
+    follow: { fast: 1.2, normal: 1.0, slow: 0.6 },
+    minP: 0.1,
+    answerMs: { fast: [2500, 5000], normal: [4000, 7500], slow: [6000, 10000] },
   },
   match: {
     answerMs: { fast: [3000, 6000], normal: [5000, 9000], slow: [7000, 13000] },
@@ -159,6 +198,9 @@ export function validateCpuTuning(t: CpuTuning): string[] {
   prob('rush.maxSuccess', u.maxSuccess);
   if (!(u.minSuccess <= u.maxSuccess)) errors.push('rush.minSuccess は maxSuccess 以下にしてください');
   if (!isRange(u.submitWindow, 0, 1)) errors.push('rush.submitWindow は 0〜1 の小さい順の 2 つにしてください');
+  // 前ぶれの下限（warnFloorMs）＋猶予より遅いと、成功したはずの CPU が見つかっていることになる
+  const reactMax = TUNING.micro.daruma.params.warnFloorMs + TUNING.micro.daruma.params.graceMs;
+  if (!isRange(u.reactMs, 0, reactMax)) errors.push(`rush.reactMs は 0〜${reactMax} の小さい順の 2 つにしてください`);
   const ranges: [string, ScoreRange][] = [['default', u.score.default], ...Object.entries(u.score.byMicro)];
   for (const [id, sr] of ranges) {
     if (id !== 'default' && !MICRO_IDS.includes(id)) errors.push(`rush.score.byMicro の「${id}」はミニゲームの ID にありません`);
@@ -175,8 +217,23 @@ export function validateCpuTuning(t: CpuTuning): string[] {
   }
   if (!(Number.isFinite(q.nextMs) && q.nextMs >= 0 && q.nextMs <= 3000)) errors.push(`quiz.nextMs は 0〜3000 にしてください（今は ${q.nextMs}）`);
 
+  const b = t.bluff;
   for (const tier of CPU_TIERS) {
-    if (!isRange(t.match.answerMs[tier], 0, WRITE_MS - 1000)) errors.push(`match.answerMs.${tier} は 0〜${WRITE_MS - 1000} の小さい順の 2 つにしてください`);
+    prob(`bluff.truthRate.${tier}`, b.truthRate[tier]);
+    if (!isRange(b.writeMs[tier], 0, WRITE_MS - 1000)) errors.push(`bluff.writeMs.${tier} は 0〜${WRITE_MS - 1000} の小さい順の 2 つにしてください`);
+    if (!isRange(b.voteMs[tier], 0, VOTE_MS - 1000)) errors.push(`bluff.voteMs.${tier} は 0〜${VOTE_MS - 1000} の小さい順の 2 つにしてください`);
+  }
+  if (!(Number.isFinite(b.nextMs) && b.nextMs >= 0 && b.nextMs <= 3000)) errors.push(`bluff.nextMs は 0〜3000 にしてください（今は ${b.nextMs}）`);
+
+  const m = t.majority;
+  for (const tier of CPU_TIERS) {
+    if (!(Number.isFinite(m.follow[tier]) && m.follow[tier] >= 0 && m.follow[tier] <= 2)) errors.push(`majority.follow.${tier} は 0〜2 にしてください（今は ${m.follow[tier]}）`);
+    if (!isRange(m.answerMs[tier], 0, MAJORITY_ANSWER_MS - 1000)) errors.push(`majority.answerMs.${tier} は 0〜${MAJORITY_ANSWER_MS - 1000} の小さい順の 2 つにしてください`);
+  }
+  if (!(Number.isFinite(m.minP) && m.minP >= 0 && m.minP <= 0.5)) errors.push(`majority.minP は 0〜0.5 にしてください（今は ${m.minP}）`);
+
+  for (const tier of CPU_TIERS) {
+    if (!isRange(t.match.answerMs[tier], 0, MATCH_WRITE_MS - 1000)) errors.push(`match.answerMs.${tier} は 0〜${MATCH_WRITE_MS - 1000} の小さい順の 2 つにしてください`);
   }
 
   const a = t.adapt;

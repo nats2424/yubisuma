@@ -6,31 +6,186 @@ import { enabledMicroIds, speedForStage, TUNING, type MicroTuning, type Tuning }
 
 export type MicroResult = { score: number; success: boolean };
 
+// 失敗の理由。場面つきのミニゲームが、画で起きたことに合わせて結末を言い分けるために使う
+// （生焼けなのに「焦げた」と出ると、画と言葉が食い違って笑えないため）
+export type Why = 'late' | 'over' | 'under' | 'spill' | 'raw' | 'burnt' | 'seen' | 'wrong';
+// 自分の画面だけで使う結果。理由はスコアにも成否にも関わらないので、ホストには送らない
+export type PlayResult = MicroResult & { why?: Why };
+
+// 「スキマ時間あるある」の場面（Issue #67、D-108）。命令の代わりに場面の一言で始まり、「クリア！」「ミス！」の代わりに場面の結末で終わる。
+// 一言（title）と結末は「前半、後半」の 2 拍で書く。「、」で間を置いて見せるため、「、」は必ず 1 つ
+export type Scene = {
+  clock: string;
+  place: string;
+  ok: string;
+  // late（時間切れ）は必ず持つ。書いていない理由のときもこれを出す（失敗が 1 通りしかないゲームは late だけを書く）
+  ng: { late: string } & Partial<Record<Why, string>>;
+};
+
 export type MicroMeta = {
   id: string;
-  // 画面に大きく出す指示（メイドイン〜風の一言）
+  // 画面に大きく出す言葉。場面つきなら場面の一言（今の 15 種はすべて場面つき）
   title: string;
   hint: string;
   baseMs: number;
   // ラッシュで速くなるか（時間感覚のゲームなどは固定）
   scales: boolean;
+  scene?: Scene;
 };
 
 // 表示用の文言だけをここに持ち、制限時間（baseMs / scales）は調整値 TUNING.micro から合成する
 const TIMING_SEC = TUNING.micro.timing.params.targetMs / 1000;
 // id を TUNING.micro のキーで型付けし、調整値のないミニゲームを足したら型エラーで気づけるようにする（R-06）
 type MicroId = keyof typeof TUNING.micro;
-const MICRO_TEXT: (Pick<MicroMeta, 'title' | 'hint'> & { id: MicroId })[] = [
-  { id: 'mash', title: '連打！', hint: 'ボタンをとにかく連打' },
-  { id: 'stop', title: '止めろ！', hint: '針が緑のゾーンに来たらタップ' },
-  { id: 'whack', title: 'タッチ！', hint: '出てきた的をタップ' },
-  { id: 'dodge', title: 'よけろ！', hint: '指（マウス）を左右に動かして落下物をよける' },
-  { id: 'balloon', title: 'ふくらませろ！', hint: 'タップでふくらむ。割れる前にストップ' },
-  { id: 'count', title: 'かぞえろ！', hint: '一瞬だけ出るマークの数は？' },
-  { id: 'color', title: '文字の色は？', hint: '書いてある言葉ではなく「文字の色」を選ぶ' },
-  { id: 'math', title: '計算！', hint: '正しい答えを選ぶ' },
-  { id: 'odd', title: '仲間はずれ！', hint: '1つだけ違うものをタップ' },
-  { id: 'timing', title: `${TIMING_SEC}秒ぴったり！`, hint: `スタートから${TIMING_SEC}秒だと思ったらタップ` },
+const MICRO_TEXT: (Pick<MicroMeta, 'title' | 'hint' | 'scene'> & { id: MicroId })[] = [
+  // hint は操作の説明で、場面の一言だけでは指の動きが分からないので小さく添える。命令の形にはしない。
+  // 時刻は 1 日の中で重ならないようにする（並びは TUNING.micro と同じで、時刻順ではない）
+  {
+    id: 'mash',
+    title: '先着チケット、10時発売',
+    hint: '「更新」ボタンをとにかく連打',
+    scene: { clock: '10:00', place: '非常階段', ok: 'まさかの、最前列', ng: { late: 'チケット、3秒で完売' } },
+  },
+  {
+    id: 'stop',
+    title: 'シャワー、適温はどこ？',
+    hint: '針が緑のところに来たらタップ',
+    scene: {
+      clock: '6:40',
+      place: 'お風呂場',
+      ok: 'ちょうどいい、目が覚めた',
+      ng: { late: '浴びる前に、出勤時間', under: 'つめたっ、まだ水だった', over: 'あつっ、熱湯だった' },
+    },
+  },
+  {
+    id: 'whack',
+    title: '画面共有中、通知が来た',
+    hint: '出てきた通知をタップ',
+    scene: { clock: '11:00', place: 'オンライン会議', ok: '通知、バレずに消した', ng: { late: '通知、全員に見られた' } },
+  },
+  {
+    id: 'dodge',
+    title: '急な雨、傘がない',
+    hint: '指を左右に動かして、雨つぶをよける',
+    scene: { clock: '16:20', place: '外回り', ok: '奇跡的に、ぬれてない', ng: { late: '商談の前に、ずぶぬれ' } },
+  },
+  {
+    id: 'balloon',
+    title: 'サプライズ、風船係',
+    hint: 'タップでふくらむ。割れる前にストップ',
+    scene: {
+      clock: '20:30',
+      place: 'リビング',
+      ok: '主役、うれし泣き',
+      ng: { late: '主役、もう帰ってきた', over: 'パーン、サプライズ終了', under: '風船、しょんぼり' },
+    },
+  },
+  {
+    id: 'count',
+    title: '出張みやげ、何人分？',
+    hint: '一瞬だけ出る顔の数は？',
+    scene: {
+      clock: '13:30',
+      place: '駅の売店',
+      ok: 'おみやげ、ぴったり配れた',
+      ng: { late: '迷ってるうちに、発車', over: '余ったぶんで、もめる', under: 'おみやげ、自分の分がない' },
+    },
+  },
+  {
+    id: 'color',
+    title: 'お絵かき、これ何色？',
+    hint: '言葉ではなく「文字の色」を選ぶ',
+    scene: {
+      clock: '18:30',
+      place: '保育園のお迎え',
+      ok: 'ぜんぶ正解、ほめられた',
+      ng: { late: 'お絵かき、もう飽きてた', wrong: 'ちがうよ、と泣かれた' },
+    },
+  },
+  {
+    id: 'math',
+    title: '家計簿、1円合わない',
+    hint: '正しい答えを選ぶ',
+    scene: {
+      clock: '22:30',
+      place: '食卓',
+      ok: '1円まで、ぴったり',
+      ng: { late: '来月から、本気出す', wrong: '計算するほど、ずれていく' },
+    },
+  },
+  {
+    id: 'odd',
+    title: '待合室の雑誌、まちがい探し',
+    hint: '1つだけ違うものをタップ',
+    scene: {
+      clock: '9:10',
+      place: '歯医者',
+      ok: '見つけた、誰にも言えない',
+      ng: { late: 'いいところで、呼ばれた', wrong: 'これだ、と思ったのに' },
+    },
+  },
+  {
+    id: 'timing',
+    title: `夜食のレンジ、あと${TIMING_SEC}秒`,
+    // 公開済みの動画の説明欄で「1つずつ練習 → 3秒ぴったり！」と案内しているので、この言葉を残して探せるようにする
+    hint: `${TIMING_SEC}秒ぴったりだと思ったらタップ`,
+    scene: {
+      clock: '23:30',
+      place: '夜中の台所',
+      ok: '夜食、誰にもバレてない',
+      ng: { late: 'チーン、家族が起きた', under: 'まんなか、まだ冷たい' },
+    },
+  },
+  {
+    id: 'daruma',
+    title: '定時、そっと帰る',
+    hint: '長押しで進む・離すと止まる',
+    scene: {
+      clock: '18:00',
+      place: 'オフィス',
+      ok: '定時で、帰れた',
+      ng: { late: '気づけば、終電', seen: '帰りぎわ、「ちょっといい？」' },
+    },
+  },
+  {
+    id: 'pour',
+    title: 'お昼は、カップ麺',
+    hint: '長押しでお湯。線のところで離す',
+    scene: {
+      clock: '12:05',
+      place: '給湯室',
+      ok: 'あと3分、待つだけ',
+      ng: { late: 'お湯、入れ忘れた', over: 'スープ、うすい', under: '麺、かたいまま', spill: '給湯室、水びたし' },
+    },
+  },
+  {
+    id: 'flip',
+    title: '料理待ち、3分',
+    hint: 'きつね色になったらタップ。両面焼く',
+    scene: {
+      clock: '19:30',
+      place: '台所',
+      ok: '料理、お店の味',
+      ng: { late: '料理、片面だけ', raw: '料理、中が生', burnt: '料理、焦げた' },
+    },
+  },
+  {
+    id: 'grow',
+    title: '証明写真、一発勝負',
+    hint: '長押しで近づく。点線と重なったら離す',
+    scene: {
+      clock: '15:10',
+      place: '証明写真機',
+      ok: '免許証、奇跡の1枚',
+      ng: { late: '椅子の高さで、時間切れ', over: 'この顔で、あと5年', under: '豆つぶの顔で、あと5年' },
+    },
+  },
+  {
+    id: 'wipe',
+    title: '電車、いまどこ？',
+    hint: '窓のくもりを指でこする',
+    scene: { clock: '8:05', place: '通勤電車', ok: 'ここだ、降ります！', ng: { late: '電車、乗り過ごした' } },
+  },
 ];
 
 export const MICRO_META: MicroMeta[] = MICRO_TEXT.map((m) => {
@@ -40,6 +195,9 @@ export const MICRO_META: MicroMeta[] = MICRO_TEXT.map((m) => {
 
 export const MICRO_IDS = MICRO_META.map((m) => m.id);
 export const microMeta = (id: string) => MICRO_META.find((m) => m.id === id) ?? MICRO_META[0];
+
+// ひとり用で、終わってから次へ進むまでの時間。場面つきは結末を読む分だけ長い
+export const soloVerdictMs = (id: string): number => (microMeta(id).scene ? TUNING.scene.endingMs : TUNING.stage.verdictMs);
 
 // シード付き乱数（mulberry32）。実体は ../random.ts（録画モードの乱数と同じもの）
 export { rng };
@@ -89,6 +247,12 @@ export const startMicroRound = (microId: string, now: number, speed = 1, introMs
     endsAt: startAt + duration + TUNING.rush.graceMs,
     results: {},
   };
+};
+
+// 今の倍率。残り時間ではなくラウンドの制限時間から出すので、遅れて画面を開いた人も同じ問題・同じ速さになる
+export const roundSpeed = (round: MicroRound): number => {
+  const meta = microMeta(round.microId);
+  return meta.scales ? Math.max(1, Math.min(TUNING.speed.max, meta.baseMs / round.duration)) : 1;
 };
 
 export const submitMicro = (round: MicroRound, by: string, result: unknown): MicroRound => {
