@@ -9,6 +9,7 @@
 //  fps        既定 30
 //  aiBadge    右上の「AI生成」表示（既定 true）。false にしてよいのは、概要欄の表記と各 SNS の AI ラベルで必ず示すときだけ
 //  endcard    最後に公式エンドカードを付けるか（既定 true）。長さは endcardSec（既定 1.5 秒）
+//  endcardSrc エンドカードの絵（json からの相対）。省くと「プロフィールのリンクから遊べます」の版。YouTube 用は video-endcard-channel-1080x1920.png
 //  clips      つなぐ順の配列。2 種類
 //    通常   { src, start?, dur? }                        素材を 9:16 に切り出して使う（音があれば残す）
 //    ゲーム { kind:"game", src, popAt, before?, after?, crop?, scale? }
@@ -238,7 +239,7 @@ f += `[mv]ass=sub.ass:fontsdir=${FONT_DIR.replace(/([\\:',])/g, '\\$1')}[tv];`;
 if (END) {
   // 公式エンドカード。元画像の「※プレイは自動操作による再現です」は、この動画では不要なので消す。
   // 注記の行（y 1428〜1504）を、同じ x の空き（y 1596〜）の点柄で上書きする。点柄は 28px 周期なので 168px（=28×6）ずらすとつながる
-  const card = path.join(repo, 'design/brand/patto/video-endcard-1080x1920.png');
+  const card = cfg.endcardSrc ? rel(cfg.endcardSrc) : path.join(repo, 'design/brand/patto/video-endcard-1080x1920.png');
   if (!fs.existsSync(card)) fail(`エンドカードがない: ${card}`);
   const clean = path.join(tmp, 'endcard-clean.png');
   const r = spawnSync(FFMPEG, ['-loglevel', 'error', '-y', '-i', card, '-filter_complex',
