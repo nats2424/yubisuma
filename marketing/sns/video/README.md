@@ -273,3 +273,26 @@ node check-captions.mjs materials/bluff-puchipuchi/edit-yt.json
 - 録画を撮り直したら、`illust-bluff/scenes.js` の頭の秒（投票画面・答え合わせ・「あと◯人」が変わった秒）と、`fooled` で録画を飛ばす所（人数が出そろってから、嘘の一覧が出始めるまで）を測り直す。
 - ゲーム画面の枠の下端は、内容の切れ目に置く。文字の途中で切ったり、まだ何も出ていない白い所を広く写したりしない（もちのレビュー、2026-12-30）。
 - エンドカードは `endcardSrc` で選ぶ。YouTube 用（チャンネル名の案内）の画像と、この設定は、#71 のブランチと同じもの。
+
+## ひとりのミニゲームラッシュ「ライフ4つで、どこまで行ける？」（Issue #66・2027 年 1 月、日付未定）
+
+- **完成品**：`final/S-solo-rush-short-yt.mp4`（YouTube 用）・`final/S-solo-rush-short-ig.mp4`（Instagram 用）。どちらも 31.1 秒と、スマホ幅のコマ一覧（`-frames-390px.png`）。**承認待ち・未投稿**。
+- **芯・台本の点検・事実の照合・概要欄の文案**：`../packs/2027-01-solo-rush.md`。設定は `materials/solo-rush-short/edit-yt.json`・`edit-ig.json`（`build.mjs plan` が書くので、手で直さない）。
+- **作り直す順**（`npm run dev -- --port 5173`・VOICEVOX・`Xvfb :77 -screen 0 1700x2400x24` を動かし、apt で `ffmpeg fonts-noto-cjk fonts-noto-color-emoji` を入れてから）：
+
+```
+MICRO=daruma,pour,flip,color,grow,wipe,dodge,stop node record-rush.mjs /tmp/rush 1 2   # 部屋に 1 人で入り、自動操作で通しプレイを録画。使う回を materials/solo-rush-short/play.mp4・play.json に置く
+node rush-room/build.mjs plan                           # カット表（rush-room/cuts.mjs）→ edit-yt.json・edit-ig.json
+node voice.mjs materials/solo-rush-short/edit-yt.json
+node voice.mjs materials/solo-rush-short/edit-ig.json url-ig
+node rush-room/build.mjs render                         # 絵だけの main-yt.mp4・main-ig.mp4
+node edit.mjs materials/solo-rush-short/edit-yt.json    # ig も同じ
+node check-captions.mjs materials/solo-rush-short/edit-yt.json
+node sheet.mjs materials/solo-rush-short/edit-yt.json
+```
+
+- **`MICRO` は出題の順だけを決める**（ゲームの録画モード `?micro=`）。使ったら、概要欄と投稿パックに「出題の順は録画用に決めた」と書く。成功・ミス・記録は実際の結果だけを使い、`HUMAN`（自動操作の腕前）は回ごとに変えない。
+- **回復ステージは部屋のラッシュにだけ出る**。「ひとりでチャレンジ」（`#/practice`）では撮れない。
+- 録画を撮り直したら、`cuts.mjs` のステージ番号・秒・失敗の言葉・記録の読み（`kana`）を合わせ直す。「何色」は、そのままだと「ナンショク」と読まれるので `kana` で固定している。
+- 通しの録画は長いので、`-crf 23 -g 300` で小さくしてから置く（390 秒で 14MB）。声は VOICEVOX 0.27.0 で作った。
+- 誘導の出し分け（Issue #71）は `cutsFor(P, 'yt' | 'ig')` の最後のカットと、`edit.mjs` の `endcardSrc` で行う。
