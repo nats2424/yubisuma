@@ -17,7 +17,7 @@ Issue #66 の本文のまま（PO、2026-12-30「芯は Issue 本文のまま」
 - 依頼：Issue #66（2026-12-31 の PO の依頼で、12/30 版〔46.2 秒〕を短くし、新しい 5 場面を全部入れた）
 - 動画：YouTube 用 `../video/final/S-solo-rush-short-yt.mp4`、Instagram 用 `../video/final/S-solo-rush-short-ig.mp4`（どちらも 31.1 秒＝本編 29.6 秒＋エンドカード 1.5 秒・縦 1080×1920）。違うのは最後の案内（声・テロップ・矢印・エンドカード）だけ
 - コマ一覧：`../video/final/S-solo-rush-short-yt-frames-390px.png`・`S-solo-rush-short-ig-frames-390px.png`
-- 予定：2027 年 1 月（日付未定）。**承認待ち・未投稿**。投稿用 JSON は作っていない
+- 予定：**2027-01-04（月）18:30**（YouTube ショート＋Instagram リール）。PO 承認済み（2026-12-31「出す」）。YouTube は予約 JSON `../youtube/posts/s-solo-rush-short.json`、Instagram はもちが投稿（AI ラベルはオン）
 - 12/30 版の動画・録画は `main` に入れず、ブランチ `claude/issue-66-20261229-2337` に残っている
 
 前の動画との違い：人物のイラスト・二択・検証の語りは使わない。**ゲーム画面だけを短く切って並べ、声は画面に出る場面の一言（「お昼は、カップ麺」）と結末（「気づけば、終電」）をそのまま読む**。
