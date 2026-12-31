@@ -17,6 +17,10 @@
 - `public/sitemap.xml`：トップだけ。部屋やおためしの画面はハッシュ形式で別ページではないため載せない。
 - プレビュー環境（`*.sukima-ee3.pages.dev`）は Cloudflare Pages が `X-Robots-Tag: noindex` を自動で付けるので、検索には出ない。
 
+## Search Console の所有権確認（2026-12-31）
+- スマホでメタタグをコピーできなかったため、確認方法は「HTML ファイル」にした。Search Console が出したファイルを `public/googleaeaac82eb9542696.html` にそのまま置いている（中身は 1 行）。
+- **このファイルは消さない・名前も中身も変えない。** 消すと Search Console の所有権が外れる。
+
 ## 平沢さんの作業（本番反映のあと、合計 10〜15 分）
 所有権の確認に使うタグは、本番に入れないと確認できないので、2 回に分かれる。
 1. https://search.google.com/search-console を開き、「プロパティを追加」→ 右側の「URL プレフィックス」に `https://sukima-ee3.pages.dev/` を入れる（左の「ドメイン」は DNS を触る必要があり pages.dev では使えない）。
