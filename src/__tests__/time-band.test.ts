@@ -10,7 +10,7 @@ describe('ゲーム一覧を時間ごとに分ける（groupByTime）', () => {
   it('今のゲームが、決めた区画と順番に入る', () => {
     expect(summary(GAME_LIST)).toEqual([
       ['short', ['reaction', 'majority']],
-      ['mid', ['rush', 'quiz', 'wordwolf']],
+      ['mid', ['rush', 'quiz', 'match', 'wordwolf']],
       ['ten', ['bluff']],
       ['long', ['daifugo']],
     ]);

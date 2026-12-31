@@ -19,7 +19,7 @@ import type { Clock } from '../lib/clock';
 import { createRoom, reduceRoom, type GameRegistry, type RoomAction, type RoomState } from './logic';
 import type { RoomHandle } from './types';
 
-export const TRIAL_GAMES = ['reaction', 'rush', 'quiz', 'bluff'] as const;
+export const TRIAL_GAMES = ['reaction', 'rush', 'quiz', 'bluff', 'match'] as const;
 export type TrialGameId = (typeof TRIAL_GAMES)[number];
 // '#/trial/<id>' の判定。'__proto__' などの継承プロパティを拾わないよう、一覧との一致だけで見る
 export const isTrialGame = (id: string): id is TrialGameId => (TRIAL_GAMES as readonly string[]).includes(id);
@@ -55,17 +55,18 @@ export type TrialHandle = RoomHandle & {
   switchGame(id: TrialGameId): void; // 「別のゲームを試す」：endGame → selectGame（「はじめる」は Client）
 };
 
-// おためしの登録：反射神経・クイズ・ブラフは本物のまま、ラッシュは早い終わり方だけを外から包む（rush/logic.ts は変えない）
+// おためしの登録：反射神経・クイズ・ブラフ・一致は本物のまま、ラッシュは早い終わり方だけを外から包む（rush/logic.ts は変えない）
 export const trialRegistry = (human: string): GameRegistry => ({
   reaction: GAMES.reaction,
   rush: withTrialStop(GAMES.rush as GameDef<RushState, RushAction>, human),
   quiz: GAMES.quiz,
   bluff: GAMES.bluff,
+  match: GAMES.match,
 });
 
 // 結果の順位（1 始まり。同点は同順位＝「自分より厳密に上の人数 + 1」）。終わっていなければ null。
 // 基準は View の順位と同じ：reaction は合計の少ない順（totalRanking）、rush はクリア数 → 残りライフ（ranking）、
-// quiz は正解数 → 速さ（ranking）、bluff は得点（ranking）
+// quiz は正解数 → 速さ（ranking）、bluff は得点（ranking）。match は全員で協力するので順位がなく、いつも null
 export const trialRank = (state: RoomState, me: string): number | null => {
   const g = state.game;
   if (!g || !g.state || typeof g.state !== 'object') return null;

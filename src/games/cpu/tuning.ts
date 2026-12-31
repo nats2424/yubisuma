@@ -5,6 +5,7 @@
 import { VOTE_MS, WRITE_MS } from '../bluff/logic';
 import { ANSWER_MS as MAJORITY_ANSWER_MS } from '../majority/logic';
 import { MICRO_IDS } from '../micro/core';
+import { WRITE_MS as MATCH_WRITE_MS } from '../match/logic';
 import { TUNING } from '../micro/tuning';
 import { ANSWER_MS } from '../quiz/logic';
 import { GO_TIMEOUT_MS, MIN_HUMAN_MS } from '../reaction/logic';
@@ -47,6 +48,10 @@ export type CpuTuning = {
     writeMs: Record<CpuTier, [number, number]>; // 問題が出てから嘘を書き終えるまでの時間の範囲
     voteMs: Record<CpuTier, [number, number]>; // 答えが並んでから選ぶまでの時間の範囲
     nextMs: number; // 答え合わせで「次へ」を押すまでの時間
+  };
+  // 一致ゲームは協力なので強さがない。何を書くかはお題の分布（match/topics.ts）のくじ引きで決め、ここは時間だけ
+  match: {
+    answerMs: Record<CpuTier, [number, number]>; // お題が出てから書き終えるまでの時間の範囲
   };
   // 腕前に合わせる（PO 判断 D-77。推奨の「採る」で仮置き）
   // 多数派ゲームも腕前に合わせない。CPU は問題ごとの lean（ふつうの人が a を選ぶ割合の目安）に沿って答える。
@@ -131,6 +136,9 @@ export const CPU_TUNING: CpuTuning = {
     follow: { fast: 1.2, normal: 1.0, slow: 0.6 },
     minP: 0.1,
     answerMs: { fast: [2500, 5000], normal: [4000, 7500], slow: [6000, 10000] },
+  },
+  match: {
+    answerMs: { fast: [3000, 6000], normal: [5000, 9000], slow: [7000, 13000] },
   },
   adapt: {
     enabled: true,
@@ -223,6 +231,10 @@ export function validateCpuTuning(t: CpuTuning): string[] {
     if (!isRange(m.answerMs[tier], 0, MAJORITY_ANSWER_MS - 1000)) errors.push(`majority.answerMs.${tier} は 0〜${MAJORITY_ANSWER_MS - 1000} の小さい順の 2 つにしてください`);
   }
   if (!(Number.isFinite(m.minP) && m.minP >= 0 && m.minP <= 0.5)) errors.push(`majority.minP は 0〜0.5 にしてください（今は ${m.minP}）`);
+
+  for (const tier of CPU_TIERS) {
+    if (!isRange(t.match.answerMs[tier], 0, MATCH_WRITE_MS - 1000)) errors.push(`match.answerMs.${tier} は 0〜${MATCH_WRITE_MS - 1000} の小さい順の 2 つにしてください`);
+  }
 
   const a = t.adapt;
   if (!Number.isInteger(a.fromRound) || a.fromRound < 2) errors.push(`adapt.fromRound は 2 以上の整数にしてください（今は ${a.fromRound}）`);

@@ -5,6 +5,7 @@ import { useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { goHome, goRoom } from '../App';
 import { CPU_TIERS, CPU_TUNING, type CpuTier } from '../games/cpu/tuning';
 import { GAMES } from '../games/registry';
+import { isWin, type MatchState } from '../games/match/logic';
 import { resolveOptions, type GameDef } from '../games/types';
 import { generateRoomCode, getPlayerId, getSavedName } from '../lib/identity';
 import type { RoomState } from '../room/logic';
@@ -24,7 +25,9 @@ const NOTE_ADAPT = 'CPU はあなたの腕前に合わせて強さが変わり�
 const NOTE_QUIZ = 'CPU の答えは、決めた割合のくじ引きです。問題の難しさの目安にはなりません';
 // ブラフゲームも同じ理由。CPU がだまされたことを「嘘がうまかった」と受け取られないように書く
 const NOTE_BLUFF = 'CPU はゲームが用意した嘘を書き、答えはくじ引きで選びます。あなたの嘘の出来は読んでいません';
-const NOTES: Partial<Record<TrialGameId, string>> = { quiz: NOTE_QUIZ, bluff: NOTE_BLUFF };
+// 一致ゲームも同じ理由。CPU とそろったことを「みんなもそう答える」と受け取られないように書く
+const NOTE_MATCH = 'CPU の答えは、見積もった割合のくじ引きです。実際のアンケート結果ではありません';
+const NOTES: Partial<Record<TrialGameId, string>> = { quiz: NOTE_QUIZ, bluff: NOTE_BLUFF, match: NOTE_MATCH };
 const cpuNote = (id: TrialGameId) => NOTES[id] ?? NOTE_ADAPT;
 const TRAIT: Record<CpuTier, { short: string; long: string }> = {
   fast: { short: '速い', long: '速い・あわてがち' },
@@ -260,6 +263,8 @@ function TrialGame({ handle, state, gameId }: { handle: TrialHandle; state: Room
 // 結果の下：大きな一言 → 主ボタン「友達と本物の勝負をする」→ AC-T11 の 1 行 → もう一度・別のゲーム（07 §5.3）
 function TrialOver({ handle, state, gameId, def }: { handle: TrialHandle; state: RoomState; gameId: TrialGameId; def: GameDef }) {
   const rank = trialRank(state, handle.me);
+  // 一致ゲームは全員で勝つので順位がない（trialRank は null）。倒せたかどうかで一言を変える
+  const beaten = gameId === 'match' && state.game ? isWin(state.game.state as MatchState) : null;
   // 遊んでいたゲームを選んだ状態で本物の部屋を作る（J-06 と同じ道。名前が未保存なら部屋の画面が名前だけ聞く）。
   // 画面が変わると TrialRoom はアンマウントで dispose される（タイマーを残さない）
   const createRoom = () => goRoom(generateRoomCode(), true, gameId);
@@ -269,6 +274,12 @@ function TrialOver({ handle, state, gameId, def }: { handle: TrialHandle; state:
         <p className="trial-verdict" aria-live="polite">
           <span className="rank">{rank === 1 ? '優勝！' : `${rank}位！`}</span>
           {rank === 1 ? 'CPU には勝てた。友達には勝てる？' : 'CPU に負けた…友達となら？'}
+        </p>
+      )}
+      {beaten !== null && (
+        <p className="trial-verdict" aria-live="polite">
+          <span className="rank">{beaten ? '倒した！' : '逃げられた…'}</span>
+          {beaten ? '友達となら、もっと盛り上がる' : '友達となら、息が合うかも？'}
         </p>
       )}
       <button className="btn primary block" onClick={createRoom}>

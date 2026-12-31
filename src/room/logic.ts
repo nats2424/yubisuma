@@ -15,6 +15,12 @@ export const START_GUARD_MS = 1500;
 // 正規の参加者は未確認の再送が最大 OUTBOX_MAX（50）件なので、この範囲に収まる
 export const SEQ_JUMP_MAX = 1000;
 
+// 出題済みの記録（RoomState.seen。ADR-16）の上限。状態全体の 64KB を圧迫しないように。受信の検証（protocol.ts）でも使う
+export const SEEN_ID_MAX_LEN = 16;
+export const SEEN_PER_GAME = 100;
+export const SEEN_GAMES = 5;
+export const isSeenId = (x: unknown): x is string => typeof x === 'string' && x.length <= SEEN_ID_MAX_LEN && /^[A-Za-z0-9_-]+$/.test(x);
+
 export type RoomPlayer = { id: string; name: string };
 
 // ホストが「CPU を入れて始める」で足した、その回のゲームだけの参加者。部屋のメンバー（players）ではなく game.players に入る。
@@ -45,6 +51,9 @@ export type RoomState = {
   // 参加者ごとの処理済み最大 seq（設計 §2.3）。状態の一部なのでホスト交代でも引き継がれる。
   // ACK 専用のメッセージは作らず、参加者はこの値を見て再送をやめる
   acks: Record<string, number>;
+  // ゲーム ID → この部屋で画面に出したお題の番号（古い順）。ロビーに戻っても同じお題を続けて出さないため（ADR-16）。
+  // 記録がなければ項目ごと省く
+  seen?: Record<string, string[]>;
 };
 
 export type RoomAction =
@@ -150,6 +159,31 @@ export const takeOverHost = (state: RoomState, me: string, now: number): RoomSta
   );
 };
 
+// 終わるゲームから出題済みを受け取って記録する。出題の偏りを減らすだけの補助なので、
+// ゲーム側の不具合（例外・配列でない・空）では前の記録を残し、ロビーに戻ることは止めない
+const recordSeen = (state: RoomState, games: GameRegistry): RoomState['seen'] => {
+  const def = state.game ? gameOf(games, state.game.id) : undefined;
+  if (!state.game || !def?.seenOf) return state.seen;
+  try {
+    const raw: unknown = def.seenOf(state.game.state);
+    if (!Array.isArray(raw)) return state.seen;
+    const valid = raw.filter(isSeenId);
+    // 重複は後ろ（新しい方）を残す
+    const ids = valid.filter((x, i) => valid.lastIndexOf(x) === i).slice(-SEEN_PER_GAME);
+    if (ids.length === 0) return state.seen;
+    // 遊んだゲームを末尾に置き直し、古いゲームから落とす
+    const others = Object.entries(state.seen ?? {}).filter(([id]) => id !== def.id);
+    return Object.fromEntries([...others, [def.id, ids] as const].slice(-SEEN_GAMES));
+  } catch {
+    return state.seen;
+  }
+};
+
+// init に渡す「前回」：「もう一度」なら直前の状態、ロビー経由なら出題済みの記録だけ（コピーして渡し、init が書き換えても響かないように）
+const prevFor = (state: RoomState, gameId: string): unknown => {
+  if (state.game?.id === gameId) return state.game.state;
+  return state.seen && Object.prototype.hasOwnProperty.call(state.seen, gameId) ? { seen: [...state.seen[gameId]] } : undefined;
+};
 // いま進行中のゲームの CPU か
 export const isCpuInGame = (state: RoomState, id: string): boolean => !!state.game?.cpus?.some((c) => c.id === id);
 
@@ -233,8 +267,7 @@ export const reduceRoom = (
       if (gamePlayers.length < def.minPlayers || gamePlayers.length > def.maxPlayers) return state;
       let gameState: unknown;
       try {
-        const prev = state.game?.id === def.id ? state.game.state : undefined;
-        gameState = def.init(gamePlayers, now, resolveOptions(def, state.gameOptions?.[def.id]), prev);
+        gameState = def.init(gamePlayers, now, resolveOptions(def, state.gameOptions?.[def.id]), prevFor(state, def.id));
       } catch {
         // ゲーム側の不具合でルーム全体を止めない
         return state;
@@ -246,7 +279,8 @@ export const reduceRoom = (
     }
     case 'endGame': {
       if (!isHost || !state.game) return state;
-      return { ...state, game: null };
+      const seen = recordSeen(state, games);
+      return { ...state, game: null, ...(seen ? { seen } : {}) };
     }
     case 'game':
     case 'gameSystem': {

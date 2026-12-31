@@ -2,7 +2,7 @@
 // 他端末から届くものは信用せず、ここで形を確かめてから使う。不正なものは null を返して黙って捨てる（例外は投げない）。
 // 返す値は受信データをそのまま使わず、既知のフィールドだけで新しく組み立てる（余計なキーやプロトタイプを持ち込まないため）。
 import { CPU_TIERS } from '../games/cpu/tuning';
-import type { ChatMessage, CpuSeat, RoomAction, RoomPlayer, RoomState } from './logic';
+import { isSeenId, SEEN_GAMES, SEEN_PER_GAME, type ChatMessage, type CpuSeat, type RoomAction, type RoomPlayer, type RoomState } from './logic';
 
 export const PROTOCOL_VERSION = 2; // 旧クライアント（v なし）のメッセージは捨てる
 export const MAX_ID_LEN = 40;
@@ -93,6 +93,12 @@ const withinDepth = (root: unknown, max: number): boolean => {
   return true;
 };
 
+// 出題済みの記録（ADR-16）。壊れていても部屋の同期を止める理由にならないので、呼び出し側はこの項目だけを捨てる
+const parseSeen = (x: unknown): Record<string, string[]> | null => {
+  const seen = recordOf(x, SEEN_GAMES, (v) => (Array.isArray(v) && v.length <= SEEN_PER_GAME && v.every(isSeenId) ? [...v] : null));
+  return seen && Object.keys(seen).every(isId) ? seen : null;
+};
+
 export function parseRoomState(raw: unknown, roomCode: string): RoomState | null {
   if (!isObj(raw)) return null;
   if (raw.code !== roomCode) return null;
@@ -132,6 +138,7 @@ export function parseRoomState(raw: unknown, roomCode: string): RoomState | null
   // 旧形式（acks なし）なら空で補う
   const acks = raw.acks === undefined ? {} : recordOf(raw.acks, MAX_ACKS, (v) => (isNonNegInt(v) ? v : null));
   if (!acks) return null;
+  const seen = parseSeen(raw.seen);
   return {
     code: raw.code,
     epoch: raw.epoch,
@@ -143,6 +150,7 @@ export function parseRoomState(raw: unknown, roomCode: string): RoomState | null
     game,
     chat,
     acks,
+    ...(seen ? { seen } : {}),
   };
 }
 

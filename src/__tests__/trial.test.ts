@@ -88,25 +88,27 @@ describe('部屋の組み立て', () => {
     expect(orders.size).toBeGreaterThan(1);
   });
 
-  it('isTrialGame：反射神経・ラッシュ・クイズ・ブラフだけ（継承プロパティの名前も拾わない）', () => {
+  it('isTrialGame：反射神経・ラッシュ・クイズ・ブラフ・一致だけ（継承プロパティの名前も拾わない）', () => {
     expect(isTrialGame('reaction')).toBe(true);
     expect(isTrialGame('rush')).toBe(true);
     expect(isTrialGame('quiz')).toBe(true);
     expect(isTrialGame('bluff')).toBe(true);
+    expect(isTrialGame('match')).toBe(true);
     for (const id of ['wordwolf', 'majority', 'daifugo', 'wolf', '__proto__', 'constructor', '']) expect(isTrialGame(id)).toBe(false);
   });
 
-  it('登録：反射神経・クイズ・ブラフは本物と同じ定義、ラッシュは reduce だけを包んだもの（ルール文・View・schedule・init は同じ）', () => {
+  it('登録：反射神経・クイズ・ブラフ・一致は本物と同じ定義、ラッシュは reduce だけを包んだもの（ルール文・View・schedule・init は同じ）', () => {
     const reg = trialRegistry(ME);
     expect(reg.reaction).toBe(GAMES.reaction);
     expect(reg.quiz).toBe(GAMES.quiz);
     expect(reg.bluff).toBe(GAMES.bluff);
+    expect(reg.match).toBe(GAMES.match);
     expect(reg.rush).not.toBe(GAMES.rush);
     for (const k of ['id', 'name', 'rules', 'View', 'schedule', 'init', 'isOver', 'options', 'minPlayers', 'maxPlayers'] as const) {
       expect(reg.rush[k]).toBe(GAMES.rush[k]);
     }
     expect(reg.rush.reduce).not.toBe(GAMES.rush.reduce);
-    expect(Object.keys(reg).sort()).toEqual(['bluff', 'quiz', 'reaction', 'rush']);
+    expect(Object.keys(reg).sort()).toEqual(['bluff', 'match', 'quiz', 'reaction', 'rush']);
   });
 });
 
@@ -328,7 +330,7 @@ describe('人間の操作と時計', () => {
   });
 
   it('dispose() 後はタイマーが 1 つも残らない（ゲーム中に閉じても）', () => {
-    for (const id of ['reaction', 'rush', 'quiz', 'bluff'] as const) {
+    for (const id of ['reaction', 'rush', 'quiz', 'bluff', 'match'] as const) {
       const clock = new TestClock();
       const room = make(id, clock);
       room.start();
@@ -380,7 +382,7 @@ const FORBIDDEN = /(?:^|\/)(?:transport|engine|useRoom|useRoomMetrics|roomMetric
 describe('AC-T9：通信しない（静的）', () => {
   it('おためしのソースを読み込めている', () => {
     const paths = trialSources.map(([p]) => p);
-    for (const p of ['../room/trialRoom.ts', '../room/useTrial.ts', '../games/cpu/index.ts', '../games/cpu/reaction.ts', '../games/cpu/rush.ts', '../games/cpu/quiz.ts', '../games/cpu/bluff.ts', '../games/cpu/tuning.ts']) {
+    for (const p of ['../room/trialRoom.ts', '../room/useTrial.ts', '../games/cpu/index.ts', '../games/cpu/reaction.ts', '../games/cpu/rush.ts', '../games/cpu/quiz.ts', '../games/cpu/bluff.ts', '../games/cpu/match.ts', '../games/cpu/tuning.ts']) {
       expect(paths).toContain(p);
     }
   });
