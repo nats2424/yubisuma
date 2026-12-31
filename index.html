@@ -5,7 +5,42 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="theme-color" content="#fff4e0" media="(prefers-color-scheme: light)" />
     <meta name="theme-color" content="#1d1a17" media="(prefers-color-scheme: dark)" />
-    <meta name="description" content="スキマ時間に、友達とサクッと遊べるミニゲーム集。部屋を作ってURLを送るだけ。" />
+    <meta name="description" content="SUKIMA（スキマ）は、登録・ダウンロード不要で友達とサクッと遊べる無料のブラウザミニゲーム集。部屋を作ってURLを送るだけで、通話中や休憩の1〜5分にみんなで遊べます。ひとりでCPUとも試せます。" />
+    <!-- 検索エンジン向け（Issue #79）。
+         canonical：?s=x などの計測付き URL やプレビュー環境が別ページ扱いされて評価が割れないよう、正規 URL をトップ 1 つに固定する。
+         画面はハッシュ形式（#/room/... など）なので、検索に出るページはトップだけになる -->
+    <link rel="canonical" href="https://sukima-ee3.pages.dev/" />
+    <meta name="robots" content="index, follow, max-image-preview:large" />
+    <!-- 構造化データ：検索結果にサイト名「SUKIMA」を出してもらうための WebSite と、運営ブランドの PATTO。
+         PATTO は実名と結びつけない方針なので、個人名・メールは書かず、公式 SNS（@patto_works）だけを載せる -->
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@graph": [
+          {
+            "@type": "WebSite",
+            "@id": "https://sukima-ee3.pages.dev/#website",
+            "name": "SUKIMA",
+            "alternateName": ["スキマ", "SUKIMA（スキマ）"],
+            "url": "https://sukima-ee3.pages.dev/",
+            "inLanguage": "ja",
+            "description": "登録・ダウンロード不要。URLを送るだけで友達と遊べる無料のブラウザミニゲーム集。",
+            "publisher": { "@id": "https://sukima-ee3.pages.dev/#patto" }
+          },
+          {
+            "@type": "Organization",
+            "@id": "https://sukima-ee3.pages.dev/#patto",
+            "name": "PATTO",
+            "url": "https://sukima-ee3.pages.dev/",
+            "sameAs": [
+              "https://x.com/patto_works",
+              "https://www.instagram.com/patto_works/",
+              "https://www.youtube.com/@patto_works"
+            ]
+          }
+        ]
+      }
+    </script>
     <!-- OGP（J-01）。URL はハッシュ形式なので部屋ごとの画像は出せず、全ページ共通。
          og:image は LINE・X などが絶対 URL を要求するので公開アドレスで書く（画像は public/ogp.png、1200×630） -->
     <meta property="og:type" content="website" />
@@ -31,10 +66,18 @@
       href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Noto+Sans+JP:wght@500;700;900&family=Noto+Serif+JP:wght@900&display=swap"
       rel="stylesheet"
     />
-    <title>SUKIMA — 隙間時間のミニゲーム</title>
+    <title>SUKIMA（スキマ）｜友達と遊べる無料ミニゲーム集</title>
   </head>
   <body>
     <div id="root"></div>
+    <!-- JS を実行しない検索ロボット・プレビュー向けの本文。JS が動く利用者には表示されない。
+         ゲーム名は src/games/registry.ts の一覧に合わせる（増減したらここも直す） -->
+    <noscript>
+      <h1>SUKIMA（スキマ）｜友達と遊べる無料ミニゲーム集</h1>
+      <p>登録不要・ダウンロード不要。部屋を作ってURLを送るだけで、通話中や休憩の1〜5分にみんなで遊べるブラウザゲーム集です。ひとりでCPUと試すこともできます。</p>
+      <p>遊べるゲーム：ワードウルフ、多数派ゲーム、反射神経バトル、ミニゲームラッシュ、クイズ大会、ブラフゲーム、大富豪</p>
+      <p>遊ぶには JavaScript を有効にしてください。</p>
+    </noscript>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>
