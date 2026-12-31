@@ -1,0 +1,4 @@
+# Search Console の所有権確認ファイル（Issue #79）。
+# Cloudflare Pages は「〇〇.html」を「〇〇」へ転送（308）するが、Google の確認は転送をきらうことがあるため、
+# 転送せずに同じ URL のまま中身を返す（200 の書き換え）
+/googleaeaac82eb9542696.html /googleaeaac82eb9542696 200
