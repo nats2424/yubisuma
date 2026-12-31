@@ -6,7 +6,7 @@ import type { RoomState } from '../room/logic';
 
 // yt-bio：YouTube のプロフィールのリンク、yt-long：YouTube の横長のまとめ動画の概要欄、
 // ig：Instagram のプロフィールのリンク、note：note の記事（marketing/sns/plan.md §7.1）
-export type Src = 'stream' | 'x' | 'tiktok' | 'guide' | 'yt-bio' | 'yt-long' | 'ig' | 'note' | 'none' | 'other';
+export type Src = 'stream' | 'x' | 'tiktok' | 'guide' | 'yt-bio' | 'yt-long' | 'ig' | 'note' | 'plicy' | 'none' | 'other';
 export type WaitBucket = '0-1' | '1-3' | '3-5' | '5-10' | '10+';
 export type RehostBucket = '7d' | '28d' | 'no';
 export type StageBucket = '1-4' | '5-9' | '10-14' | '15+';
@@ -162,7 +162,8 @@ export const observeRoom = (
   return { tally: { ...t, games, peak, enjoyed, lastStartedAt: game.startedAt, startsSent }, events };
 };
 
-const SRC_ALLOWED: readonly Src[] = ['stream', 'x', 'tiktok', 'guide', 'yt-bio', 'yt-long', 'ig', 'note'];
+// 'plicy'：PLiCy に置いたおためし版から本家への案内（src/lib/platform.ts）
+const SRC_ALLOWED: readonly Src[] = ['stream', 'x', 'tiktok', 'guide', 'yt-bio', 'yt-long', 'ig', 'note', 'plicy'];
 
 const searchParams = (search: string): URLSearchParams | null => {
   try {

@@ -6813,3 +6813,14 @@ button.card {
 .sc-oven svg {
   height: 100%;
 }
+
+/* PLiCy 版だけの「友達と遊ぶなら」の案内（src/components/Trial.tsx の MainSiteGuide）。主ボタンは結果の画面と同じ 2 段 */
+.plicy-guide .btn.primary,
+.trial-over a.btn.primary {
+  min-height: 60px;
+  flex-direction: column;
+  line-height: 1.3;
+}
+.plicy-guide .btn.primary {
+  margin-top: 4px;
+}
