@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- 画面はハッシュ形式（#/room/... など）で別ページにならないため、載せるのはトップだけ（Issue #79） -->
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+  <url>
+    <loc>https://sukima-ee3.pages.dev/</loc>
+    <lastmod>2026-12-31</lastmod>
+  </url>
+</urlset>
