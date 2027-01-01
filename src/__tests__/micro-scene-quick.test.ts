@@ -79,6 +79,38 @@ describe('寝る直前、蚊が1匹', () => {
     });
   });
 
+  it('ねらいの目安：点が丸（当たりの幅）に入っている間に撃てば必ず当たり、外なら当たらない', () => {
+    const { radius } = TUNING.micro.shoot.params;
+    each((seed, speed) => {
+      for (let t = 0; t <= durationOf('shoot', speed); t += 40) {
+        const aim = Q.shootAim(seed, t, speed);
+        expect(aim.ok).toBe(Q.shotHits(seed, t, speed));
+        expect(Math.abs(aim.x - Q.SHOOT_X) <= radius).toBe(aim.ok);
+        // 点は、スプレーが届く時刻の蚊の位置そのもの
+        expect(aim.x).toBe(Q.mosquitoX(seed, t + Q.SHOOT_FLIGHT_MS, speed));
+      }
+    });
+  });
+
+  it('最初の速さなら、点が丸に入ったのを見てから 0.3 秒遅れて撃っても当たる。蚊そのものが真ん中に来てから撃つと外れる', () => {
+    for (const seed of SEEDS) {
+      let t = 0;
+      while (!Q.shootAim(seed, t, 1).ok) t += 5;
+      expect(Q.shotHits(seed, t + 300, 1), `seed ${seed}`).toBe(true);
+      while (Math.abs(Q.mosquitoX(seed, t, 1) - Q.SHOOT_X) > 1) t += 5;
+      expect(Q.shotHits(seed, t, 1), `seed ${seed}`).toBe(false);
+    }
+  });
+
+  it('蚊の頭は進むほうを向く', () => {
+    each((seed, speed) => {
+      for (const t of [0, 300, 1100, 2000]) {
+        const moved = Q.mosquitoX(seed, t + 1, speed) - Q.mosquitoX(seed, t, speed);
+        expect(Q.mosquitoGoesRight(seed, t, speed)).toBe(moved > 0);
+      }
+    });
+  });
+
   it('CPU の点に使う「撃つ時刻」は、ねらう時間のあとで、本当に当たる時刻', () => {
     each((seed, speed) => {
       for (const pace of [300, 500, 900]) {

@@ -56,7 +56,8 @@ export const sortFinishMs = (seed: number, speed: number, paceMs: number): numbe
 // ---------- 寝る直前、蚊が1匹 ----------
 
 const SHOOT_EDGE = 12;
-const SHOOT_X = 50;
+// スプレーが通る横位置（%）
+export const SHOOT_X = 50;
 export const SHOOT_AMMO = SHOOT.ammo;
 export const SHOOT_FLIGHT_MS = SHOOT.flightMs;
 const shootSweep = (speed: number) => SHOOT.sweepMs / speed;
@@ -74,6 +75,14 @@ export const mosquitoX = (seed: number, t: number, speed: number): number => {
 };
 export const shotHits = (seed: number, shotAt: number, speed: number): boolean =>
   Math.abs(mosquitoX(seed, shotAt + SHOOT_FLIGHT_MS, speed) - SHOOT_X) <= SHOOT.radius;
+// ねらいの目安：いま撃ったら、スプレーが届くときに蚊がいる横位置（%）。どれだけ先かは速さで変わり（最高速では倍）、
+// 見た目だけでは読めないので画面に出す。ok は「いま撃てば当たる」
+export const shootAim = (seed: number, t: number, speed: number): { x: number; ok: boolean } => ({
+  x: mosquitoX(seed, t + SHOOT_FLIGHT_MS, speed),
+  ok: shotHits(seed, t, speed),
+});
+// 蚊の向き。進む先が分かるように、絵の頭を進むほうへ向ける
+export const mosquitoGoesRight = (seed: number, t: number, speed: number): boolean => mosquitoX(seed, t + 1, speed) > mosquitoX(seed, t, speed);
 // paceMs のあいだねらってから、次に蚊の真ん中へ当たる瞬間に撃つ人が、当たる弾を撃つ時刻
 export const shootFinishMs = (seed: number, speed: number, paceMs: number): number => {
   const sweep = shootSweep(speed);

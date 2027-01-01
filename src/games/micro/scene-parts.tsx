@@ -16,23 +16,27 @@ export function Svg({ box, children, slice }: { box: string; children: ReactNode
 
 export const CAT_COLOR = '#ffb454';
 
-type CatLook = { color?: string; face?: 'smile' | 'shock'; ears?: 'cat' | 'rabbit' | 'bear'; hat?: boolean };
+type CatLook = { color?: string; face?: 'smile' | 'shock'; ears?: 'cat' | 'rabbit' | 'bear'; hat?: boolean; headOnly?: boolean };
 // color：ぬれた・のぼせたなど、体の色で様子を伝えるとき。face：shock は目と口が開く。
-// ears・hat：猫の友だちを描くとき（体は同じで、耳と帽子だけ変える）
-export function CatShape({ color = CAT_COLOR, face = 'smile', ears = 'cat', hat = false }: CatLook) {
+// ears・hat：猫の友だちを描くとき（体は同じで、耳と帽子だけ変える）。headOnly：ボタンなど、小さく顔だけを出すとき
+export function CatShape({ color = CAT_COLOR, face = 'smile', ears = 'cat', hat = false, headOnly = false }: CatLook) {
   return (
     <>
-      <path d="M84 108 Q112 112 108 84" fill="none" stroke={INK} strokeWidth="13" strokeLinecap="round" />
-      <path d="M84 108 Q112 112 108 84" fill="none" stroke={color} strokeWidth="7" strokeLinecap="round" />
-      <path d="M40 88 Q20 82 14 62" fill="none" stroke={INK} strokeWidth="13" strokeLinecap="round" />
-      <path d="M40 88 Q20 82 14 62" fill="none" stroke={color} strokeWidth="7" strokeLinecap="round" />
-      <ellipse cx="60" cy="100" rx="28" ry="26" fill={color} {...line} />
+      {!headOnly && (
+        <>
+          <path d="M84 108 Q112 112 108 84" fill="none" stroke={INK} strokeWidth="13" strokeLinecap="round" />
+          <path d="M84 108 Q112 112 108 84" fill="none" stroke={color} strokeWidth="7" strokeLinecap="round" />
+          <path d="M40 88 Q20 82 14 62" fill="none" stroke={INK} strokeWidth="13" strokeLinecap="round" />
+          <path d="M40 88 Q20 82 14 62" fill="none" stroke={color} strokeWidth="7" strokeLinecap="round" />
+          <ellipse cx="60" cy="100" rx="28" ry="26" fill={color} {...line} />
+        </>
+      )}
       {ears === 'cat' && <path d="M30 46 L30 20 L50 34 L70 34 L90 20 L90 46 Z" fill={color} {...line} />}
       {ears === 'rabbit' && <path d="M42 1 Q50 1 50 22 Q50 43 42 43 Q34 43 34 22 Q34 1 42 1 Z M78 1 Q86 1 86 22 Q86 43 78 43 Q70 43 70 22 Q70 1 78 1 Z" fill={color} {...line} />}
       {ears === 'bear' && <path d="M23 32 A11 11 0 0 1 45 32 A11 11 0 0 1 23 32 Z M75 32 A11 11 0 0 1 97 32 A11 11 0 0 1 75 32 Z" fill={color} {...line} />}
       <ellipse cx="60" cy="54" rx="33" ry="27" fill={color} {...line} />
       {hat && <path d="M46 30 L60 2 L74 30 Z" fill="#4a74f5" {...line} />}
-      <ellipse cx="60" cy="104" rx="15" ry="15" fill="#fff4e0" />
+      {!headOnly && <ellipse cx="60" cy="104" rx="15" ry="15" fill="#fff4e0" />}
       {face === 'smile' ? (
         <>
           <circle cx="48" cy="52" r="4" fill={INK} />

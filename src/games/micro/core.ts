@@ -173,7 +173,7 @@ const MICRO_TEXT: (Pick<MicroMeta, 'title' | 'hint' | 'scene'> & { id: MicroId }
   {
     id: 'shoot',
     title: '寝る直前、蚊が1匹',
-    hint: 'タップでスプレー。蚊の少し先をねらう',
+    hint: '蚊の先の点が、丸に入ったらタップ',
     scene: {
       clock: '23:50',
       place: '布団の中',

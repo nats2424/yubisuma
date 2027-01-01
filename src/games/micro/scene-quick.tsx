@@ -2,20 +2,24 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { usePlay, useStroke, type MicroProps } from './hooks';
 import { noMenu, Sparkles, TimeBar } from './scene';
 import { failBy, LATE, quickScore } from './scene-logic';
-import { BinArt, BurstArt, DoorMark, FriendArt, GhostArt, MosquitoArt, SprayArt, TrashArt } from './scene-quick-art';
+import { BinArt, BurstArt, DoorMark, FriendArt, FriendFace, GhostArt, GhostFace, MosquitoArt, SprayArt, TrashArt } from './scene-quick-art';
 import {
   elevatorOk,
   elevatorSettleMs,
   elevatorVisitors,
+  mosquitoGoesRight,
   mosquitoX,
   SHOOT_AMMO,
   SHOOT_FLIGHT_MS,
+  SHOOT_X,
+  shootAim,
   shotHits,
   sortDir,
   sortOk,
   sortQuestion,
   type Bin,
 } from './scene-quick-logic';
+import { TUNING } from './tuning';
 
 // 場面つきのミニゲーム（Issue #67）のうち、タップとはらう操作の 3 種の遊ぶ面。
 // 決まりは scene.tsx と同じ：失敗には理由（why）を付けて返す
@@ -58,7 +62,9 @@ export function Elevator({ seed, duration, speed, onDone }: MicroProps) {
       </span>
       <div className="sc-doors">
         {buttons.map((b) => (
-          <button key={b} className={moving && last.button === b ? 'on' : ''} onPointerDown={() => push(b)}>
+          <button key={b} className={`${b}${moving && last.button === b ? ' on' : ''}`} onPointerDown={() => push(b)}>
+            {/* だれに押すボタンかを顔でも見せる（字幕を読まなくても、初めてで分かるように） */}
+            <span className="sc-who">{b === 'open' ? <FriendFace /> : <GhostFace />}</span>
             <DoorMark open={b === 'open'} />
             <b>{b === 'open' ? '開' : '閉'}</b>
           </button>
@@ -130,7 +136,8 @@ export function Sort({ seed, duration, speed, onDone }: MicroProps) {
   );
 }
 
-// 寝る直前、蚊が1匹：スプレーが届くまでの間に蚊が動くので、少し先をねらって撃つ
+// 寝る直前、蚊が1匹：スプレーが届くまでの間に蚊が動くので、少し先をねらって撃つ。
+// 蚊の先の点（届くときに蚊がいる場所）が、スプレーの通る丸に入ったら撃ちどき
 export function Shoot({ seed, duration, speed, onDone }: MicroProps) {
   const [shots, setShots] = useState<number[]>([]);
   const { elapsed, ended, finish } = usePlay(duration, onDone, () => LATE);
@@ -145,12 +152,22 @@ export function Shoot({ seed, duration, speed, onDone }: MicroProps) {
   };
   // 当たったら、当たった瞬間の位置で止めて煙を出す
   const x = mosquitoX(seed, hitShot === undefined ? elapsed : hitShot + SHOOT_FLIGHT_MS, speed);
+  const right = mosquitoGoesRight(seed, elapsed, speed);
+  const aim = shootAim(seed, elapsed, speed);
+  const aiming = !ended && shots.length < SHOOT_AMMO;
   return (
     <div className="micro-stage sc-fit sc-bedroom" onPointerDown={shoot} onContextMenu={noMenu}>
       <TimeBar elapsed={elapsed} duration={duration} />
+      {aiming && (
+        <>
+          <span className={`sc-sight${aim.ok ? ' ok' : ''}`} style={{ left: `${SHOOT_X}%`, width: `${TUNING.micro.shoot.params.radius * 2}%` }} />
+          <span className="sc-lead" style={{ left: `${Math.min(x, aim.x)}%`, width: `${Math.abs(aim.x - x)}%` }} />
+        </>
+      )}
       <span className={`sc-mosquito${hitShot !== undefined ? ' hit' : ''}`} style={{ left: `${x}%` }}>
-        {hitShot !== undefined ? <BurstArt /> : <MosquitoArt />}
+        {hitShot !== undefined ? <BurstArt /> : <MosquitoArt right={right} />}
       </span>
+      {aiming && <span className="sc-aim" style={{ left: `${aim.x}%` }} />}
       {shots.map((s, i) => {
         const p = (elapsed - s) / SHOOT_FLIGHT_MS;
         // 外れたスプレーは画面の上へ抜ける

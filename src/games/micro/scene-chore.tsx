@@ -33,6 +33,10 @@ const at = (p: Pt) => ({ left: `${p.x}%`, top: `${p.y}%` });
 // ブラシは下の歯まで届くよう、少なめにする
 const VACUUM_LIFT = 44;
 const BRUSH_LIFT = 28;
+// 吸い口の下の限り（面の高さに対する %）。これより下では、吸い口が下の枠で切れて見えなくなる。
+// 判定の位置も一緒に止める（見えている吸い口と、吸える場所をずらさない）。いちばん下のほこりには届く
+const HEAD_MAX_Y = 87;
+const headAt = (p: Pt): Pt => ({ x: p.x, y: Math.min(HEAD_MAX_Y, p.y) });
 
 // 最新の経過時間を、終わったときの処理の中から読むための入れ物
 function useLatest<T>(v: T) {
@@ -45,21 +49,22 @@ function useLatest<T>(v: T) {
 export function Vacuum({ seed, duration, speed, onDone }: MicroProps) {
   const room = useMemo(() => vacuumRoom(seed, speed), [seed, speed]);
   const [run, setRun] = useState(VACUUM_START);
-  const [head, setHead] = useState<Pt>({ x: 50, y: 92 });
+  const [head, setHead] = useState<Pt>({ x: 50, y: HEAD_MAX_Y });
   const { elapsed, ended, finish } = usePlay(duration, onDone, () => LATE);
   const now = useLatest(elapsed);
   const stroke = useStroke({
     lift: VACUUM_LIFT,
     // 指を置いた瞬間は靴下を吸わない（吸い口が指より上に出るので、たまたま靴下の上になることがあるため）
-    onStart: (p, ratio) => {
+    onStart: (finger, ratio) => {
       if (ended) return;
+      const p = headAt(finger);
       setHead(p);
       setRun((r) => stepVacuum(r, p, p, { ...room, socks: [] }, ratio));
     },
     onMove: (from, to, ratio) => {
       if (ended) return;
-      setHead(to);
-      setRun((r) => stepVacuum(r, from, to, room, ratio));
+      setHead(headAt(to));
+      setRun((r) => stepVacuum(r, headAt(from), headAt(to), room, ratio));
     },
   });
   const clean = run.got.length === room.dust.length;

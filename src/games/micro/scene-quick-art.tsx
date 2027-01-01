@@ -14,17 +14,38 @@ export const FriendArt = ({ index }: { index: number }) => (
   </Svg>
 );
 
-export function GhostArt() {
+function GhostShape() {
   return (
-    <Svg box="0 0 120 130">
+    <>
       <path d="M16 122 V56 Q16 8 60 8 Q104 8 104 56 V122 L90 108 L75 122 L60 108 L45 122 L30 108 Z" fill="#fff" {...line} strokeWidth={4} />
       <ellipse cx="44" cy="52" rx="8" ry="11" fill={INK} />
       <ellipse cx="76" cy="52" rx="8" ry="11" fill={INK} />
       <path d="M42 76 Q60 70 78 76 Q76 98 60 98 Q44 98 42 76 Z" fill="#c42f2f" {...line} />
       <path d="M8 74 Q0 60 10 50 M112 74 Q120 60 110 50" fill="none" stroke="#fff" strokeWidth="9" strokeLinecap="round" />
-    </Svg>
+    </>
   );
 }
+export const GhostArt = () => (
+  <Svg box="0 0 120 130">
+    <GhostShape />
+  </Svg>
+);
+
+// ボタンに付ける顔。小さく出すので、猫は顔だけを大きく見せる
+export const FriendFace = () => (
+  <svg viewBox="24 17 72 67" aria-hidden focusable="false">
+    <CatShape headOnly />
+  </svg>
+);
+export const GhostFace = () => (
+  <svg viewBox="12 4 96 122" aria-hidden focusable="false">
+    <GhostShape />
+  </svg>
+);
+
+// ボタンの地の色（styles.css の .sc-doors .open / .close と同じ）
+const OPEN_COLOR = '#ffe9a8';
+const CLOSE_COLOR = '#d3c4ff';
 
 // エレベーターのボタンの記号
 export function DoorMark({ open }: { open: boolean }) {
@@ -104,9 +125,12 @@ function MosquitoShape() {
     </>
   );
 }
-export const MosquitoArt = () => (
+// 元の絵は左向き
+export const MosquitoArt = ({ right }: { right: boolean }) => (
   <Svg box="0 0 100 84">
-    <MosquitoShape />
+    <g transform={right ? 'translate(100 0) scale(-1 1)' : undefined}>
+      <MosquitoShape />
+    </g>
   </Svg>
 );
 
@@ -142,16 +166,28 @@ export function BurstArt() {
 // ---------- 場面のコマ ----------
 
 export const QUICK_PANELS: Record<string, ReactNode> = {
+  // 始まる前に「猫は開、おばけは閉」を絵で覚えてもらう（遊ぶ画面のボタンと同じ顔・色・字）
   elevator: (
     <>
-      <rect x="66" y="18" width="126" height="164" fill="#7d8a99" {...line} />
-      <rect x="80" y="44" width="98" height="138" fill="#fff1a8" {...line} />
-      <path d="M80 44 H112 V182 H80 Z M146 44 H178 V182 H146 Z" fill="#dfe6ec" {...line} />
-      <rect x="106" y="24" width="46" height="16" rx="3" fill={INK} />
-      <path d="M129 27 L136 37 H122 Z" fill="#ffd23f" />
-      <path d="M0 182 H200" {...line} />
-      <Cat x={2} y={76} s={0.82} />
-      <path d="M2 92 h14 M-2 112 h12 M2 132 h12" {...line} />
+      <rect x="3" y="30" width="194" height="118" fill="#7d8a99" {...line} />
+      <rect x="10" y="40" width="84" height="108" fill="#fff1a8" {...line} />
+      <Cat x={17} y={64} s={0.58} />
+      <path d="M10 40 H20 V148 H10 Z M84 40 H94 V148 H84 Z" fill="#dfe6ec" {...line} />
+      <rect x="106" y="40" width="84" height="108" fill="#3a2a63" {...line} />
+      <Put x={115} y={66} s={0.55}>
+        <GhostShape />
+      </Put>
+      <path d="M106 40 H126 V148 H106 Z M170 40 H190 V148 H170 Z" fill="#dfe6ec" {...line} />
+      <rect x="26" y="156" width="52" height="38" rx="9" fill={OPEN_COLOR} {...line} />
+      <rect x="122" y="156" width="52" height="38" rx="9" fill={CLOSE_COLOR} {...line} />
+      <g fontSize="27" fontWeight="900" textAnchor="middle" fill={INK}>
+        <text x="52" y="185">
+          開
+        </text>
+        <text x="148" y="185">
+          閉
+        </text>
+      </g>
     </>
   ),
   sort: (

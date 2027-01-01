@@ -6546,7 +6546,7 @@ button.card {
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 8px;
+  gap: 6px;
   padding: 0;
   border: 4px solid var(--ink);
   border-radius: 16px;
@@ -6556,12 +6556,28 @@ button.card {
   cursor: pointer;
 }
 
+.sc-doors .open {
+  background: #ffe9a8;
+}
+
+.sc-doors .close {
+  background: #d3c4ff;
+}
+
 .sc-doors svg {
-  width: 46px;
+  width: 26px;
+}
+
+/* ボタンの高さ（面の 21%）からはみ出さない大きさにする */
+.sc-doors .sc-who svg {
+  display: block;
+  width: auto;
+  height: min(40px, 15cqh);
+  overflow: hidden;
 }
 
 .sc-doors b {
-  font-size: 30px;
+  font-size: 28px;
   line-height: 1;
 }
 
@@ -6695,6 +6711,44 @@ button.card {
   from {
     transform: translate(-50%, -50%) scale(0.3);
   }
+}
+
+/* ねらいの目安。丸の幅は当たりの幅（tuning.ts の radius）と同じで、中の点が入っていれば必ず当たる */
+.sc-sight {
+  position: absolute;
+  top: 24%;
+  /* 幅は当たりの幅のまま、背の低い面では縦だけつぶして上にはみ出さないようにする */
+  height: min(20cqw, 42cqh);
+  border: 4px dashed #ffffffb0;
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+}
+
+/* 色だけでなく、線の種類でも撃ちどきを伝える */
+.sc-sight.ok {
+  border: 5px solid var(--yellow);
+  background: #ffd23f59;
+}
+
+/* 蚊から、スプレーが届くときにいる場所まで */
+.sc-lead {
+  position: absolute;
+  top: 24%;
+  height: 0;
+  border-top: 4px dotted var(--yellow);
+  transform: translateY(-50%);
+}
+
+.sc-aim {
+  position: absolute;
+  top: 24%;
+  z-index: 2;
+  width: 16px;
+  height: 16px;
+  border: 3px solid var(--ink);
+  border-radius: 50%;
+  background: var(--yellow);
+  transform: translate(-50%, -50%);
 }
 
 .sc-puff {
@@ -6844,10 +6898,11 @@ html:has(.scene .micro-stage) {
   box-shadow: inset 0 0 0 9px #ff7d86;
 }
 
+/* 口の丸い角で端の歯が切れないだけ、内側に置く */
 .sc-teeth {
   position: absolute;
-  left: 7%;
-  right: 7%;
+  left: 12%;
+  right: 12%;
   z-index: 2;
   height: 32%;
   display: flex;
@@ -6855,13 +6910,13 @@ html:has(.scene .micro-stage) {
 }
 
 .sc-teeth.r0 {
-  top: 7%;
+  top: 12%;
 }
 
 .sc-teeth.r1 {
-  bottom: 9%;
-  left: 13%;
-  right: 13%;
+  bottom: 14%;
+  left: 18%;
+  right: 18%;
 }
 
 .sc-teeth i {
