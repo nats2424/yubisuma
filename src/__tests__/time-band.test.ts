@@ -11,7 +11,7 @@ describe('ゲーム一覧を時間ごとに分ける（groupByTime）', () => {
     expect(summary(GAME_LIST)).toEqual([
       ['short', ['reaction', 'majority']],
       ['mid', ['rush', 'quiz', 'match', 'wordwolf']],
-      ['ten', ['bluff']],
+      ['ten', ['bluff', 'knower']],
       ['long', ['daifugo']],
     ]);
     expect(groupByTime(GAME_LIST).map((b) => b.label)).toEqual(['〜3分', '〜5分', '〜10分', '20分〜']);

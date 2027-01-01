@@ -69,6 +69,9 @@ export interface GameDef<S = any, A = any> {
   // by はプレイヤーID。タイマー由来のアクションは 'system'
   reduce: (state: S, action: A, by: string, now: number) => S;
   schedule?: (state: S) => Scheduled<A>;
+  // 参加者が部屋を出た（left）・つながっていない（offline）ときに、ホストが 'system' として実行するアクション。することがなければ null。
+  // 決まった 1 人がいないと進まないゲームだけが持つ（ADR-17）。純粋関数。約 0.5 秒ごとに呼ばれるので、同じ状態なら null を返すこと
+  presence?: (state: S, who: { left: string[]; offline: string[] }) => A | null;
   // ゲームが終わった（最終結果を出す）状態か。純粋関数。ラウンド途中の結果表示は false
   isOver?: (state: S) => boolean;
   // この部屋で画面に出したお題の番号（古い順。前の回までの分も含む）。ロビーに戻っても忘れないゲームだけが持つ（ADR-16）。
