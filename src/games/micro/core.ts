@@ -9,6 +9,8 @@ export type MicroResult = { score: number; success: boolean };
 // 失敗の理由。場面つきのミニゲームが、画で起きたことに合わせて結末を言い分けるために使う
 // （生焼けなのに「焦げた」と出ると、画と言葉が食い違って笑えないため）
 export type Why =
+  | 'shut'
+  | 'ghost'
   | 'late'
   | 'over'
   | 'under'
@@ -142,6 +144,39 @@ const MICRO_TEXT: (Pick<MicroMeta, 'title' | 'hint' | 'scene'> & { id: MicroId }
       place: '夜中の台所',
       ok: '夜食、誰にもバレてない',
       ng: { late: 'チーン、家族が起きた', under: 'まんなか、まだ冷たい' },
+    },
+  },
+  {
+    id: 'elevator',
+    title: '遅刻寸前、エレベーター',
+    hint: '友だちなら「開」、おばけなら「閉」',
+    scene: {
+      clock: '8:55',
+      place: '会社の1階',
+      ok: '遅刻、ギリギリ回避',
+      ng: { late: '結局、階段で8階', shut: '「開」のつもりが、「閉」', ghost: 'おばけと、相乗り' },
+    },
+  },
+  {
+    id: 'sort',
+    title: '収集車、もう来てる',
+    hint: 'ゴミを、合う箱のほうへはらう',
+    scene: {
+      clock: '7:20',
+      place: 'ゴミ捨て場',
+      ok: '収集車、間に合った',
+      ng: { late: '収集車、行っちゃった', wrong: 'ゴミ袋、戻ってきた' },
+    },
+  },
+  {
+    id: 'shoot',
+    title: '寝る直前、蚊が1匹',
+    hint: 'タップでスプレー。蚊の少し先をねらう',
+    scene: {
+      clock: '23:50',
+      place: '布団の中',
+      ok: '今夜は、ぐっすり',
+      ng: { late: 'かゆくて、目がさえた', wrong: '耳元で、プ〜ン' },
     },
   },
   {

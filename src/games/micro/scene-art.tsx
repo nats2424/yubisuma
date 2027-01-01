@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { QUICK_PANELS } from './scene-quick-art';
 import { Cat, CAT_COLOR, CatShape, Clock, INK, line, Put, Steam, Svg } from './scene-parts';
 
 // 場面つきのミニゲーム（Issue #67）の絵。前半は遊んでいる間の絵、後半は場面のコマ。
@@ -550,6 +551,7 @@ export function MicrowaveArt({ state }: { state: 'run' | 'ok' | 'cold' | 'ding' 
 // ---------- 場面のコマ ----------
 
 const PANELS: Record<string, ReactNode> = {
+  ...QUICK_PANELS,
   mash: (
     <>
       <path d="M44 6 H156 Q168 6 168 18 V182 Q168 194 156 194 H44 Q32 194 32 182 V18 Q32 6 44 6 Z" fill={INK} />

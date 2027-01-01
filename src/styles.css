@@ -6452,6 +6452,292 @@ button.card {
   font-variant-numeric: tabular-nums;
 }
 
+/* ---------- 遅刻寸前、エレベーター ---------- */
+.scene .sc-elevator {
+  background: #6d7788;
+}
+
+.scene .sc-elevator.bad {
+  background: #b8432c;
+}
+
+.sc-hall {
+  position: absolute;
+  left: 11%;
+  right: 11%;
+  top: 8%;
+  height: 63%;
+  overflow: hidden;
+  border: 5px solid var(--ink);
+  background: linear-gradient(#ffe9a8 74%, #d98a4e 74%);
+}
+
+.sc-elevator.ghost .sc-hall {
+  background: linear-gradient(#3a2a63 74%, #241a40 74%);
+}
+
+.sc-visitor {
+  position: absolute;
+  left: 50%;
+  bottom: 4%;
+  width: 39%;
+  width: min(39cqw, 44cqh);
+  transform-origin: center bottom;
+}
+
+.sc-shutter {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 50%;
+  background: linear-gradient(90deg, #dfe6ec, #aab6c2);
+  transition: transform 0.13s ease-out;
+}
+
+.sc-shutter.l {
+  left: 0;
+  border-right: 4px solid var(--ink);
+  transform: translateX(-62%);
+}
+
+.sc-shutter.r {
+  right: 0;
+  border-left: 4px solid var(--ink);
+  transform: translateX(62%);
+}
+
+.sc-elevator.open .sc-shutter.l {
+  transform: translateX(-102%);
+}
+
+.sc-elevator.open .sc-shutter.r {
+  transform: translateX(102%);
+}
+
+.sc-elevator.close .sc-shutter {
+  transform: none;
+}
+
+.sc-floor {
+  position: absolute;
+  right: 13%;
+  top: 11%;
+  z-index: 3;
+  padding: 0 10px;
+  border-radius: 6px;
+  background: var(--ink);
+  color: var(--yellow);
+  font-weight: 900;
+  font-variant-numeric: tabular-nums;
+}
+
+.sc-doors {
+  position: absolute;
+  left: 11%;
+  right: 11%;
+  bottom: 4%;
+  height: 21%;
+  display: flex;
+  gap: 12px;
+}
+
+.sc-doors button {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 0;
+  border: 4px solid var(--ink);
+  border-radius: 16px;
+  background: #fff;
+  color: var(--ink);
+  touch-action: none;
+  cursor: pointer;
+}
+
+.sc-doors svg {
+  width: 46px;
+}
+
+.sc-doors b {
+  font-size: 30px;
+  line-height: 1;
+}
+
+.sc-doors .on {
+  background: var(--yellow);
+  transform: scale(0.95);
+}
+
+/* ---------- 収集車、もう来てる ---------- */
+.scene .sc-sort {
+  background: linear-gradient(#a8e0c0 62%, #7a8797 62%);
+}
+
+.sc-bin {
+  position: absolute;
+  left: 24%;
+  bottom: 5%;
+  width: 40%;
+  width: min(40cqw, 46cqh);
+  text-align: center;
+  transform: translateX(-50%);
+}
+
+.sc-bin.b1 {
+  left: 76%;
+}
+
+.sc-bin b {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 46%;
+  color: #fff;
+  font-family: var(--font-pop);
+  font-weight: 400;
+  font-size: 22px;
+  font-size: min(7.6cqw, 9cqh);
+  line-height: 1.5;
+  -webkit-text-stroke: 5px var(--ink);
+  paint-order: stroke fill;
+}
+
+.sc-bin > span {
+  display: block;
+}
+
+.sc-bump {
+  transform-origin: center bottom;
+  animation: sc-bump 0.25s ease-out 0.1s;
+}
+
+@keyframes sc-bump {
+  40% {
+    transform: scale(1.14, 0.84);
+  }
+}
+
+.sc-bin.wrong svg {
+  filter: grayscale(1);
+}
+
+.sc-trash {
+  position: absolute;
+  left: 50%;
+  top: 34%;
+  z-index: 3;
+  width: 46%;
+  width: min(46cqw, 48cqh);
+  transform: translate(-50%, -50%);
+  transition: transform 0.12s;
+}
+
+.sc-trash.next {
+  z-index: 1;
+  transform: translate(-128%, -78%) scale(0.36);
+}
+
+.sc-trash.go-left {
+  animation: sc-throw-l 0.26s ease-in forwards;
+}
+
+.sc-trash.go-right {
+  animation: sc-throw-r 0.26s ease-in forwards;
+}
+
+/* left はゴミ箱の位置。面の形が変わっても箱の中へ落ちるように、位置で動かす */
+@keyframes sc-throw-l {
+  60% {
+    opacity: 1;
+  }
+  to {
+    left: 24%;
+    top: 66%;
+    transform: translate(-50%, -50%) rotate(-220deg) scale(0.45);
+    opacity: 0;
+  }
+}
+
+@keyframes sc-throw-r {
+  60% {
+    opacity: 1;
+  }
+  to {
+    left: 76%;
+    top: 66%;
+    transform: translate(-50%, -50%) rotate(220deg) scale(0.45);
+    opacity: 0;
+  }
+}
+
+/* ---------- 寝る直前、蚊が1匹 ---------- */
+.scene .sc-bedroom {
+  background: linear-gradient(#2a3160 84%, #6b4a86 84%);
+}
+
+.sc-mosquito {
+  position: absolute;
+  top: 24%;
+  width: 23%;
+  width: min(23cqw, 30cqh);
+  transform: translate(-50%, -50%);
+}
+
+.sc-mosquito.hit {
+  width: 42%;
+  width: min(42cqw, 42cqh);
+  animation: sc-boom 0.25s ease-out;
+}
+
+@keyframes sc-boom {
+  from {
+    transform: translate(-50%, -50%) scale(0.3);
+  }
+}
+
+.sc-puff {
+  position: absolute;
+  left: 50%;
+  width: 34px;
+  height: 34px;
+  border: 3px solid var(--ink);
+  border-radius: 50%;
+  background: #e6fff0;
+  transform: translate(-50%, -50%);
+}
+
+.sc-can {
+  position: absolute;
+  left: 50%;
+  bottom: -14px;
+  width: 58px;
+  width: min(58px, 20cqh);
+  transform: translateX(-50%);
+}
+
+.sc-ammo {
+  position: absolute;
+  right: 14px;
+  bottom: 14px;
+  display: flex;
+  gap: 5px;
+}
+
+.sc-ammo i {
+  width: 12px;
+  height: 22px;
+  border: 2px solid #fff;
+  border-radius: 7px 7px 2px 2px;
+  background: #e6fff0;
+}
+
+.sc-ammo .used {
+  background: transparent;
+  opacity: 0.5;
+}
+
 /* ---------- なぞる・はらう・回す操作（useStroke）のある場面 ----------
    指の動きを画面のスクロールや「引っぱって更新」に取られないようにする。
    遊ぶ面は .micro-stage の touch-action: none で止まっているので、ここでは面からはみ出した指の分を足す：

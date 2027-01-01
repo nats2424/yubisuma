@@ -3,6 +3,7 @@
 import { random } from '../random';
 import { alive, type RushAction, type RushState } from '../rush/logic';
 import { roundSpeed } from '../micro/core';
+import { elevatorFinishMs, shootFinishMs, sortFinishMs } from '../micro/scene-quick-logic';
 import { darumaFinishMs, flipFinishMs, quickScore } from '../micro/scene-logic';
 import { TUNING } from '../micro/tuning';
 import type { GameDef } from '../types';
@@ -57,6 +58,9 @@ const between = ([lo, hi]: [number, number]) => lo + Math.floor(random() * (hi -
 
 // 出題（seed）・倍率・1 手にかける時間 → 終わる時刻（ミリ秒）。null は時間内に終わらない
 const FINISH: Record<string, (seed: number, speed: number, paceMs: number) => number | null> = {
+  elevator: elevatorFinishMs,
+  sort: sortFinishMs,
+  shoot: shootFinishMs,
   daruma: darumaFinishMs,
   flip: flipFinishMs,
 };

@@ -22,6 +22,10 @@ const LEGACY = {
     math: [7000, true],
     odd: [6000, true],
     timing: [6000, false],
+    // タップ・はらう操作の 3 種（Issue #67 で追加）
+    elevator: [4500, true],
+    sort: [4500, true],
+    shoot: [4500, true],
     // 場面つきの 5 種（Issue #67 で追加）
     daruma: [5000, true],
     pour: [4500, true],

@@ -109,6 +109,10 @@ export const CPU_TUNING: CpuTuning = {
         math: { success: [3, 7], fail: [0, 2] },
         odd: { success: [1000, 4000], fail: [0, 0] },
         timing: { success: [2750, 3000], fail: [0, 2749] },
+        // タップ・はらう操作の 3 種。失敗はどれも 0 点。paceMs は順に、1 人・1 個・ねらい始めてから撃つまで（仮定）
+        elevator: { success: [1900, 2850], fail: [0, 0], paceMs: [380, 680] },
+        sort: { success: [2200, 3300], fail: [0, 0], paceMs: [420, 750] },
+        shoot: { success: [1950, 3900], fail: [0, 0], paceMs: [300, 900] },
         // ここから下は、場面つきで足したもの。失敗はどれも 0 点。
         // cpu/rush.ts の FINISH にあるもの（daruma・flip など）の成功の点は出題から計算する。ここの success は倍率 1 のときの幅の目安
         daruma: { success: [1150, 2600], fail: [0, 0] },
