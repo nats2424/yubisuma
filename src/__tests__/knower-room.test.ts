@@ -96,6 +96,40 @@ describe('出題者が抜けたとき（複数の端末）', () => {
     for (const id of ids(5)) expect([game(id).phase, game(id).awayUntil], id).toEqual(['ask', null]);
   });
 
+  it('猶予が切れる間際にホストが別のアプリから戻っても、出題者が戻っていれば続く', () => {
+    const { room, game, giver } = playing('guest');
+    room.peers[giver].node.freeze();
+    room.settle(30_000);
+    expect(game('a').awayUntil).not.toBeNull();
+    room.peers.a.engine.resume();
+    room.settle(500);
+    room.peers[giver].node.thaw();
+    room.settle(40_000);
+    for (const id of ids(5)) expect([game(id).phase, game(id).awayUntil], id).toEqual(['ask', null]);
+  });
+
+  it('出題者がいない間にホストが交代しても、出題者が戻っていれば続く', () => {
+    const { room, game, giver } = playing('guest');
+    room.peers[giver].node.freeze();
+    room.settle(33_000);
+    room.peers.a.node.freeze();
+    room.settle(3_000);
+    room.peers[giver].node.thaw();
+    room.settle(40_000);
+    for (const id of ids(5).slice(1)) expect([game(id).phase, game(id).awayUntil], id).toEqual(['ask', null]);
+  });
+
+  for (const sec of [20, 35, 60]) {
+    it(`全員の回線が ${sec} 秒止まって戻っても、続きから遊べる`, () => {
+      const { room, game } = playing('guest');
+      for (const p of Object.values(room.peers)) p.node.set({ lossRate: 1 });
+      room.settle(sec * 1000);
+      for (const p of Object.values(room.peers)) p.node.set({ lossRate: 0 });
+      room.settle(40_000);
+      for (const id of ids(5)) expect([game(id).phase, game(id).awayUntil], id).toEqual(['ask', null]);
+    });
+  }
+
   it('ほかの人が退出しても、その回は続く', () => {
     const { room, game, giver, rest } = playing('guest');
     room.peers[rest.at(-1)!].engine.leave();

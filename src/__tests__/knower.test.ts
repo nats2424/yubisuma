@@ -5,6 +5,7 @@ import {
   ASK_MINUTES,
   AWAY_MS,
   init,
+  isUsedUp,
   MAX_PLAYERS,
   pickTopic,
   presence,
@@ -22,6 +23,7 @@ import {
 import { cleanQuestion, QUESTION_MAX, questionProblem, sameQuestion } from '../games/knower/text';
 import { KINDS, TOPICS } from '../games/knower/topics';
 import { rng, setRandomSource, setRecordingScript } from '../games/random';
+import type { Presence } from '../games/types';
 import { WORD_PAIRS } from '../games/wordwolf/words';
 
 beforeEach(() => setRandomSource(rng(11)));
@@ -205,14 +207,19 @@ describe('質問と返事', () => {
     expect(over.questions[1].text).toBe('');
   });
 
-  it('質問の数には上限がある（ふせて聞き直すのをくり返しても増え続けない）', () => {
-    const { s: s0, others } = asking();
-    let s = s0;
-    for (let i = 0; i < QUESTIONS_MAX + 20; i++) {
-      s = act(s, others[0], { type: 'ask', text: `質問${i}` });
-      s = act(s, others[1], { type: 'hide', q: s.questions.length - 1 });
+  it('1 人が聞いてふせるのをくり返しても、ほかの人の分は減らない', () => {
+    for (const n of [4, 8]) {
+      const { s: s0, others } = asking(n);
+      let s = s0;
+      for (let i = 0; i < QUESTIONS_MAX; i++) {
+        s = act(s, others[0], { type: 'ask', text: '家にある' });
+        s = act(s, others[0], { type: 'hide', q: s.questions.length - 1 });
+      }
+      expect(s.questions).toHaveLength(Math.floor(QUESTIONS_MAX / (n - 1)));
+      expect(isUsedUp(s, others[0])).toBe(true);
+      expect(isUsedUp(s, others[1])).toBe(false);
+      expect(act(s, others[1], { type: 'ask', text: '家にある' })).not.toBe(s);
     }
-    expect(s.questions).toHaveLength(QUESTIONS_MAX);
   });
 });
 
@@ -283,18 +290,22 @@ describe('時間切れ', () => {
 });
 
 describe('出題者が抜けたとき', () => {
-  const none = { left: [], offline: [] };
+  const who = (x: Partial<Presence>): Presence => ({ left: [], online: [], offline: [], ...x });
 
   it('退出したらすぐ、接続が切れただけなら猶予のあとに、その回を終わらせる', () => {
     const { s, giver } = asking();
-    expect(presence(s, none)).toBeNull();
-    expect(presence(s, { left: [giver], offline: [giver] })).toEqual({ type: 'abort' });
-    const away = reduce(s, presence(s, { left: [], offline: [giver] })!, 'system', NOW);
+    const off = who({ offline: [giver] });
+    expect(presence(s, who({ online: s.order }), NOW)).toBeNull();
+    expect(presence(s, who({ left: [giver] }), NOW)).toEqual({ type: 'abort' });
+    const away = reduce(s, presence(s, off, NOW)!, 'system', NOW);
     expect(away.awayUntil).toBe(NOW + AWAY_MS);
-    expect(presence(away, { left: [], offline: [giver] })).toBeNull(); // 毎回のばさない
-    expect(schedule(away)).toEqual({ at: NOW + AWAY_MS, action: { type: 'abort' } });
-    expect(tick(away).outcome).toBe('aborted');
-    const back = reduce(away, presence(away, none)!, 'system', NOW + 1);
+    expect(presence(away, off, NOW + AWAY_MS - 1)).toBeNull();
+    expect(presence(away, off, NOW + AWAY_MS)).toEqual({ type: 'abort' });
+    expect(reduce(away, { type: 'abort' }, 'system', NOW).outcome).toBe('aborted');
+    // 猶予を過ぎていても、いないと確かめられるまでは終わらせない。時刻だけで終わる予定も入れない
+    expect(presence(away, who({}), NOW + AWAY_MS + 1)).toBeNull();
+    expect(schedule(away)).toEqual({ at: s.until, action: { type: 'advance' } });
+    const back = reduce(away, presence(away, who({ online: [giver] }), NOW + AWAY_MS + 1)!, 'system', NOW);
     expect(back).toEqual(s);
   });
 
@@ -306,11 +317,11 @@ describe('出題者が抜けたとき', () => {
 
   it('ほかの人が抜けても、お題が当たったあとに出題者が抜けても、続く', () => {
     const { s, giver, knower, others } = asking();
-    expect(presence(s, { left: [knower], offline: others })).toBeNull();
+    expect(presence(s, who({ left: [knower], offline: others, online: [giver] }), NOW)).toBeNull();
     const t = act(reduce(s, { type: 'away' }, 'system', NOW), giver, { type: 'hit' });
     expect(t.awayUntil).toBeNull();
     for (const x of [t, tick(t), tick(tick(t))]) {
-      expect(presence(x, { left: [giver], offline: [giver] })).toBeNull();
+      expect(presence(x, who({ left: [giver] }), NOW)).toBeNull();
       expect(reduce(x, { type: 'abort' }, 'system', NOW)).toBe(x);
     }
   });

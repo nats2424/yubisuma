@@ -240,7 +240,7 @@ export const GAME_LIST: GameDef[] = [
     View: MatchView,
   },
   {
-    // 名前は仮（D-116 で決める）。変えるときは name と、README.md・index.html の一覧を直す。id は変えない
+    // 名前は仮（D-114 で決める）。変えるときは name と、README.md・index.html の一覧を直す。id は変えない
     id: 'knower',
     name: '知らんぷり',
     emoji: '🤫',

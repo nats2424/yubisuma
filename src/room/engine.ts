@@ -670,21 +670,29 @@ export class RoomEngine {
     );
   }
 
-  // 参加者が抜けた・つながらないことをゲームに伝える（ADR-17。ホストのみ）。
-  // 接続直後・スリープ明けは、全員がオフラインに見えるだけのことがあるので判定しない（checkTakeover と同じ猶予）
+  // 参加者の在席をゲームに伝える（ADR-17。ホストのみ）
   private checkPresence(now: number, connected: boolean) {
     const cur = this.state;
     const g = cur?.game;
-    if (!cur || !g || !connected || now - Math.max(this.connectedAt, this.resumedAt) < this.t.OFFLINE_AFTER_MS) return;
+    if (!cur || !g || !connected) return;
     const def = this.d.games[g.id];
     if (!def?.presence) return;
+    // 接続直後・スリープ明けは、全員の声が聞こえないだけのことがあるので「いない」とは言わない（checkTakeover と同じ猶予）。
+    // だれの声も聞こえないときも同じ（切れているのは自分のほうかもしれない）。「いる」は声が聞こえた事実なので、いつでも伝える
+    const unsure = now - Math.max(this.connectedAt, this.resumedAt) < this.t.OFFLINE_AFTER_MS || this.online.size <= 1;
     const ids = g.players.map((p) => p.id).filter((id) => !g.cpus?.some((c) => c.id === id));
+    const member = (id: string) => cur.players.some((p) => p.id === id);
     let action: unknown;
     try {
-      action = def.presence(g.state, {
-        left: ids.filter((id) => !cur.players.some((p) => p.id === id)),
-        offline: ids.filter((id) => !this.online.has(id)),
-      });
+      action = def.presence(
+        g.state,
+        {
+          left: ids.filter((id) => !member(id)),
+          online: ids.filter((id) => member(id) && this.online.has(id)),
+          offline: unsure ? [] : ids.filter((id) => member(id) && !this.online.has(id)),
+        },
+        this.now(),
+      );
     } catch {
       // ゲーム側の不具合で定期処理を止めない
       return;

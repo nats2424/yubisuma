@@ -1,5 +1,5 @@
 import { recordingScript } from '../random';
-import { pick, shuffle, type GameOptions, type GamePlayer, type Scheduled } from '../types';
+import { pick, shuffle, type GameOptions, type GamePlayer, type Presence, type Scheduled } from '../types';
 import { cleanQuestion, questionProblem, sameQuestion } from './text';
 import { TOPICS, type Topic } from './topics';
 
@@ -14,8 +14,8 @@ export const TALK_MS = 90_000;
 export const VOTE_MS = 30_000;
 // 出題者の接続が切れてから、その回を終わらせるまで。画面を消した・別のアプリを見ただけでは終わらせない
 export const AWAY_MS = 30_000;
-// 1 回の質問の数の上限。状態の大きさ（64KB）を守るため。1 人ずつ答えを待つので、ふつうは 20〜40 問で終わる
-export const QUESTIONS_MAX = 100;
+// 1 回の質問の数の上限。状態の大きさ（64KB）を守るため。質問する人で等分し、1 人で使い切れないようにする（4 人で 46 問ずつ、8 人で 20 問ずつ）
+export const QUESTIONS_MAX = 140;
 
 export type Reply = 'yes' | 'no' | 'both';
 export type Question = {
@@ -140,12 +140,15 @@ const tally = (s: KnowerState): KnowerState => {
 export const waitingOf = (s: KnowerState, id: string): Question | undefined => s.questions.find((q) => q.by === id && q.reply === null && !q.hidden);
 export const isAsked = (s: KnowerState, text: string): boolean => s.questions.some((q) => !q.hidden && sameQuestion(q.text, text));
 
+// もう質問できない数まで聞いたか。ふせた質問も数える（聞いてふせるのをくり返して、いくらでも送れないように）
+export const isUsedUp = (s: KnowerState, id: string): boolean => s.questions.filter((q) => q.by === id).length >= Math.floor(QUESTIONS_MAX / (s.order.length - 1));
+
 // 出題者がいないと進まない段階か（お題が当たったあとは、出題者がいなくても進む）
 const needsGiver = (s: KnowerState) => s.phase === 'role' || s.phase === 'ask';
 
 const addQuestion = (s: KnowerState, by: string, raw: unknown): KnowerState => {
   // 返事を待つ間は次を聞けない。1 人の連投で出題者の画面が埋まらないように
-  if (s.phase !== 'ask' || by === s.giver || s.questions.length >= QUESTIONS_MAX || waitingOf(s, by)) return s;
+  if (s.phase !== 'ask' || by === s.giver || isUsedUp(s, by) || waitingOf(s, by)) return s;
   const text = cleanQuestion(raw);
   if (questionProblem(text) !== null || isAsked(s, text)) return s;
   return { ...s, questions: [...s.questions, { by, text, reply: null }] };
@@ -218,18 +221,18 @@ export const reduce = (s: KnowerState, act: KnowerAction, by: string, now: numbe
 
 const closeVote = (s: KnowerState): KnowerState => (s.order.every((id) => Object.hasOwn(s.votes, id)) ? tally(s) : s);
 
-export const schedule = (s: KnowerState): Scheduled<KnowerAction> => {
-  if (s.phase === 'over') return null;
-  return s.awayUntil !== null && s.awayUntil < s.until ? { at: s.awayUntil, action: { type: 'abort' } } : { at: s.until, action: { type: 'advance' } };
-};
+// 出題者がいないときの中止は、ここ（時刻だけ）では決めない。ホストがスリープから戻った直後やホスト交代の直後に、
+// もう戻っている出題者を「いない」とみなして終わらせてしまうため。presence が、いないことを確かめてから終わらせる
+export const schedule = (s: KnowerState): Scheduled<KnowerAction> => (s.phase === 'over' ? null : { at: s.until, action: { type: 'advance' } });
 
 // 出題者が抜けたら終わらせる（GameDef.presence。ADR-17）。自分で退出したらすぐ、接続が切れただけなら AWAY_MS 待つ
-export const presence = (s: KnowerState, who: { left: string[]; offline: string[] }): KnowerAction | null => {
+export const presence = (s: KnowerState, who: Presence, now: number): KnowerAction | null => {
   if (!needsGiver(s)) return null;
   if (who.left.includes(s.giver)) return { type: 'abort' };
-  const away = who.offline.includes(s.giver);
-  if (away === (s.awayUntil !== null)) return null;
-  return { type: away ? 'away' : 'back' };
+  if (who.online.includes(s.giver)) return s.awayUntil === null ? null : { type: 'back' };
+  if (!who.offline.includes(s.giver)) return null;
+  if (s.awayUntil === null) return { type: 'away' };
+  return now >= s.awayUntil ? { type: 'abort' } : null;
 };
 
 export const isOver = (s: KnowerState): boolean => s.phase === 'over';

@@ -4566,6 +4566,11 @@ button.match-card-main {
   font-size: 13px;
 }
 
+.knower-answers .btn.picked {
+  background: var(--yellow);
+  color: var(--ink);
+}
+
 /* トマト色の面では、確認中の赤い文字が読めない */
 .knower-answers .btn.primary.armed {
   color: var(--accent-ink);

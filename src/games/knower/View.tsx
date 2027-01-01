@@ -1,13 +1,13 @@
 import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { ConfirmButton, Countdown, nameOf, Panel, Spectating, useStageTop } from '../../components/ui';
 import type { GameViewProps } from '../types';
-import { isAsked, QUESTIONS_MAX, suspects, votersOf, waitingOf, type KnowerAction, type KnowerState, type Question, type Reply } from './logic';
+import { isAsked, isUsedUp, suspects, votersOf, waitingOf, type KnowerAction, type KnowerState, type Question, type Reply } from './logic';
 import { cleanQuestion, QUESTION_MAX, questionLength, questionProblem, sameQuestion } from './text';
 import { KINDS } from './topics';
 
 // 送った操作がこの時間たってもホストの状態に載らなければ、届かなかったとみなして送り直せるようにする
 const RESEND_MS = 4_000;
-// 返事をするとその質問が消えて次が同じ場所に上がってくる。勢いで 2 回押しても次の質問に答えないように、この間は受け付けない
+// 返事をした質問が消えると、次の質問が同じ場所に上がってくる。押そうとしていた指が次の質問に当たらないように、並びが替わってからこの間は受け付けない
 const REPLY_LOCK_MS = 450;
 
 const PROBLEM_TEXT = {
@@ -203,14 +203,17 @@ function Asker(props: Props & { onFocus: () => void }) {
   const text = cleanQuestion(draft);
   const problem = questionProblem(text);
   const waiting = waitingOf(s, me);
-  const full = s.questions.length >= QUESTIONS_MAX;
+  const full = isUsedUp(s, me);
   const busy = waiting !== undefined || pending !== null || full;
 
-  const arrived = pending !== null && s.questions.some((q) => q.by === me && sameQuestion(q.text, pending));
+  // 同じ質問を 2 人がほぼ同時に送ると、先に届いたほうだけが載る。待たせずに、そう伝える
+  const landed = pending === null ? undefined : s.questions.find((q) => !q.hidden && sameQuestion(q.text, pending));
+  const arrived = landed && (landed.by === me ? 'mine' : 'taken');
   useEffect(() => {
     if (pending === null) return;
     if (arrived) {
       setPending(null);
+      if (arrived === 'taken') setError('ほかの人が先に聞きました');
       return;
     }
     const id = setTimeout(() => {
@@ -272,7 +275,7 @@ function Asker(props: Props & { onFocus: () => void }) {
         {error !== null ? (
           <span className="error">{error}</span>
         ) : full ? (
-          '質問欄はいっぱいです。口で聞こう'
+          '質問欄に書けるのはここまで。口で聞こう'
         ) : waiting ? (
           `「${waiting.text}？」の返事を待っています`
         ) : pending !== null ? (
@@ -298,8 +301,22 @@ function Asker(props: Props & { onFocus: () => void }) {
 
 // ②-2 出題者。古い質問から順に並べ、1 問ごとに答えを付ける
 function Giver({ state: s, players, send }: Props) {
-  const lastTap = useRef(Number.NEGATIVE_INFINITY);
   const queue = rowsOf(s).filter(({ q }) => q.reply === null && !q.hidden);
+  const head = queue[0]?.i;
+  const movedAt = useRef(Number.NEGATIVE_INFINITY);
+  const lastHead = useRef(head);
+  useEffect(() => {
+    // 空だったところに最初の質問が来ただけなら、押しまちがいようがないので止めない
+    if (lastHead.current !== undefined) movedAt.current = performance.now();
+    lastHead.current = head;
+  }, [head]);
+  // 返事がホストに届くまで、その質問のボタンを止めて「送っている」と分かるようにする。届かなければ押し直せる
+  const [sent, setSent] = useState<{ q: number; reply: Reply } | null>(null);
+  useEffect(() => {
+    if (sent === null) return;
+    const id = setTimeout(() => setSent(null), RESEND_MS);
+    return () => clearTimeout(id);
+  }, [sent]);
   return (
     <>
       <ConfirmButton className="btn block" label="口で当たったら、正解！" confirmLabel="もう一度押すと、正解" onConfirm={() => send({ type: 'hit' })} />
@@ -315,10 +332,11 @@ function Giver({ state: s, players, send }: Props) {
               {REPLIES.map((r) => (
                 <button
                   key={r.value}
-                  className={`btn small ${r.value}`}
-                  onClick={(e) => {
-                    if (e.timeStamp - lastTap.current < REPLY_LOCK_MS) return;
-                    lastTap.current = e.timeStamp;
+                  className={`btn small${sent?.q === i && sent.reply === r.value ? ' picked' : ''}`}
+                  disabled={sent?.q === i}
+                  onClick={() => {
+                    if (performance.now() - movedAt.current < REPLY_LOCK_MS) return;
+                    setSent({ q: i, reply: r.value });
                     send({ type: 'reply', q: i, reply: r.value });
                   }}
                 >
