@@ -16,7 +16,9 @@ const FLIP = TUNING.micro.flip.params;
 const GROW = TUNING.micro.grow.params;
 const WIPE = TUNING.micro.wipe.params;
 
-const between = (r: () => number, min: number, max: number) => min + r() * (max - min);
+export const between = (r: () => number, min: number, max: number) => min + r() * (max - min);
+// 倍率 1 のとき from、最高速度のとき to
+export const bySpeed = (from: number, to: number, speed: number) => from + ((to - from) * (speed - 1)) / Math.max(0.01, TUNING.speed.max - 1);
 
 // ---------- 結果 ----------
 
@@ -190,11 +192,9 @@ export const judgeGrow = (scale: number, target: number): PlayResult => {
 export const WIPE_COLS = 12;
 export const WIPE_ROWS = 14;
 export const WIPE_BRUSH = WIPE.brushRatio;
-// 倍率 1 のとき needStartRatio、最高速度のとき needEndRatio
-export const wipeNeed = (speed: number): number =>
-  WIPE.needStartRatio + ((WIPE.needEndRatio - WIPE.needStartRatio) * (speed - 1)) / Math.max(0.01, TUNING.speed.max - 1);
+export const wipeNeed = (speed: number): number => bySpeed(WIPE.needStartRatio, WIPE.needEndRatio, speed);
 
-type Pt = { x: number; y: number };
+export type Pt = { x: number; y: number };
 // a から b へこすったときに拭けるマスの番号。指が速いと点が飛ぶので、線分との距離で見る（単位はピクセル）
 export const wipedCells = (a: Pt, b: Pt, w: number, h: number): number[] => {
   const radius = w * WIPE_BRUSH;

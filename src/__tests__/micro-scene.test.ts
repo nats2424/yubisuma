@@ -26,8 +26,7 @@ const endings = metas.flatMap((m) => [m.scene!.ok, ...Object.values(m.scene!.ng)
 afterEach(() => setRandomSource(null));
 
 describe('場面の言葉', () => {
-  it('15 種すべてが場面つきで、部品とコマの絵がある（命令形と混ざらない。D-108）', () => {
-    expect(metas).toHaveLength(15);
+  it('すべてが場面つきで、部品とコマの絵がある（命令形と混ざらない。D-108）', () => {
     expect(metas).toEqual(MICRO_META);
     for (const m of metas) {
       expect(MICRO_COMPONENTS[m.id], m.id).toBeDefined();
@@ -39,10 +38,10 @@ describe('場面の言葉', () => {
     for (const text of [...metas.flatMap((m) => [m.title, m.hint]), ...endings]) expect(text).not.toMatch(/[ろれせけめげえ]！|ミス|クリア/);
   });
 
-  it('時刻と場所は 15 種で重ならない（1 日の流れになる）', () => {
+  it('時刻と場所は重ならない（1 日の流れになる）', () => {
     for (const m of metas) expect(m.scene!.clock, m.id).toMatch(/^\d{1,2}:\d{2}$/);
-    expect(new Set(metas.map((m) => m.scene!.clock)).size).toBe(15);
-    expect(new Set(metas.map((m) => m.scene!.place)).size).toBe(15);
+    expect(new Set(metas.map((m) => m.scene!.clock)).size).toBe(metas.length);
+    expect(new Set(metas.map((m) => m.scene!.place)).size).toBe(metas.length);
   });
 
   it('遊び方の字幕は、360px の 1 行に収まる長さ（19 文字）', () => {
