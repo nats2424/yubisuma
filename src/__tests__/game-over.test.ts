@@ -60,8 +60,13 @@ describe('share の文面', () => {
     expect(inviteText('ABCD', undefined)).toBe('SUKIMA で遊ぼう！タップするだけで参加（登録不要）\n部屋コード：ABCD');
   });
 
-  it('recordText：ステージ数で見せる', () => {
-    expect(recordText(7)).toBe('SUKIMA で 7 ステージ。超えられる？');
-    expect(recordText(0)).toBe('SUKIMA で 0 ステージ。超えられる？');
+  it('recordText：ゲームの紹介が先で、記録はステージ数で最後に添える', () => {
+    expect(recordText(7)).toBe(
+      'SUKIMA の「ひとりでチャレンジ」、数秒のミニゲームが次々に出てくる。登録なしですぐ遊べるよ\nいまの記録は 7 ステージ',
+    );
+  });
+
+  it('recordText：0 ステージのときは記録の行を出さない', () => {
+    expect(recordText(0)).toBe('SUKIMA の「ひとりでチャレンジ」、数秒のミニゲームが次々に出てくる。登録なしですぐ遊べるよ');
   });
 });

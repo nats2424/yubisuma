@@ -10,6 +10,7 @@ import { isRecordingMode, recordingConfig } from '../lib/recording';
 import { generateRoomCode, getSavedName, NAME_MAX, saveName } from '../lib/identity';
 import { Brand } from './Layout';
 import { PrivacyLink } from './Privacy';
+import { FollowInvite } from './FollowInvite';
 import { practiceUrl, recordText, shareOrCopy } from './share';
 import { Panel } from './ui';
 
@@ -264,6 +265,7 @@ function OverExtras({ cleared }: { cleared: number }) {
       <p className="invite-note" role="status" aria-live="polite">
         {note}
       </p>
+      <FollowInvite />
     </div>
   );
 }

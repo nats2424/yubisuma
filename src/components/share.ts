@@ -15,8 +15,16 @@ export const inviteText = (code: string, gameName: string | undefined) =>
     .filter((l): l is string => l !== null)
     .join('\n');
 
-// 記録の共有文（J-05）。数値スコアではなく「n ステージ」で見せる方針（06・07）に合わせる
-export const recordText = (cleared: number) => `SUKIMA で ${cleared} ステージ。超えられる？`;
+// 記録の共有文（J-05）。受け取った人に「自慢」ではなく「面白いゲームを教えてくれた」と見えるよう、
+// 主役はゲーム（何ができるか・登録なしですぐ遊べる）にして、記録は最後に添えるだけにする（2027-01-01 PO の方針）。
+// 記録は数値スコアではなく「n ステージ」で見せる（06・07）。0 ステージは添えても得がないので出さない
+export const recordText = (cleared: number) =>
+  [
+    'SUKIMA の「ひとりでチャレンジ」、数秒のミニゲームが次々に出てくる。登録なしですぐ遊べるよ',
+    cleared > 0 ? `いまの記録は ${cleared} ステージ` : null,
+  ]
+    .filter((l): l is string => l !== null)
+    .join('\n');
 
 // Web Share はタッチ端末だけで使う（PC の共有シートは使いにくく、コピーの方が貼り付けやすい）
 export const canWebShare = () => typeof navigator.share === 'function' && matchMedia('(pointer: coarse)').matches;
