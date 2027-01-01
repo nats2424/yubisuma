@@ -6452,6 +6452,26 @@ button.card {
   font-variant-numeric: tabular-nums;
 }
 
+/* ---------- なぞる・はらう・回す操作（useStroke）のある場面 ----------
+   指の動きを画面のスクロールや「引っぱって更新」に取られないようにする。
+   遊ぶ面は .micro-stage の touch-action: none で止まっているので、ここでは面からはみ出した指の分を足す：
+   遊び方の字幕の上から指を動かし始めても、画面が動かない（結末の字幕に変わればスクロールできる） */
+.scene-how {
+  touch-action: none;
+}
+
+html:has(.scene .micro-stage) {
+  overscroll-behavior-y: none;
+}
+
+/* 絵の大きさを、面の横幅（cqw）と高さ（cqh）の小さいほうに合わせるための印。
+   横幅だけで決めると、PC や横向きのスマホのように背の低い面で絵がはみ出すため */
+.scene .sc-fit {
+  container-type: size;
+  /* 割れた皿などが、コマの下の札（セーフ・あるある）の上に重ならないようにする */
+  isolation: isolate;
+}
+
 /* ---------- はじめからある 10 種の着せ替え ----------
    遊ぶ面の高さは画面によって 210〜420px と変わるので、縦に並べるものは残りの高さを分け合う形にして、どれもはみ出さないようにする */
 .scene .micro-stage.center-col {

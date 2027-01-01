@@ -1,53 +1,10 @@
 import type { ReactNode } from 'react';
+import { Cat, CAT_COLOR, CatShape, Clock, INK, line, Put, Steam, Svg } from './scene-parts';
 
 // 場面つきのミニゲーム（Issue #67）の絵。前半は遊んでいる間の絵、後半は場面のコマ。
 // 絵文字は端末ごとに形が変わり、輪郭を合わせる遊びが成り立たないので SVG で描く。
 // 色は夜の画面でも変えない（紙のコマに描いた絵として見せるため）
-const INK = '#1c1a17';
-const line = { stroke: INK, strokeWidth: 3, strokeLinejoin: 'round', strokeLinecap: 'round' } as const;
 
-function Svg({ box, children, slice }: { box: string; children: ReactNode; slice?: boolean }) {
-  return (
-    <svg viewBox={box} preserveAspectRatio={slice ? 'xMidYMid slice' : undefined} aria-hidden focusable="false">
-      {children}
-    </svg>
-  );
-}
-
-// ---------- 主役の猫 ----------
-
-const CAT_COLOR = '#ffb454';
-
-// color：ぬれた・のぼせたなど、体の色で様子を伝えるとき。face：shock は目と口が開く
-function CatShape({ color = CAT_COLOR, face = 'smile' }: { color?: string; face?: 'smile' | 'shock' }) {
-  return (
-    <>
-      <path d="M84 108 Q112 112 108 84" fill="none" stroke={INK} strokeWidth="13" strokeLinecap="round" />
-      <path d="M84 108 Q112 112 108 84" fill="none" stroke={color} strokeWidth="7" strokeLinecap="round" />
-      <path d="M40 88 Q20 82 14 62" fill="none" stroke={INK} strokeWidth="13" strokeLinecap="round" />
-      <path d="M40 88 Q20 82 14 62" fill="none" stroke={color} strokeWidth="7" strokeLinecap="round" />
-      <ellipse cx="60" cy="100" rx="28" ry="26" fill={color} {...line} />
-      <path d="M30 46 L30 20 L50 34 L70 34 L90 20 L90 46 Z" fill={color} {...line} />
-      <ellipse cx="60" cy="54" rx="33" ry="27" fill={color} {...line} />
-      <ellipse cx="60" cy="104" rx="15" ry="15" fill="#fff4e0" />
-      {face === 'smile' ? (
-        <>
-          <circle cx="48" cy="52" r="4" fill={INK} />
-          <circle cx="72" cy="52" r="4" fill={INK} />
-          <path d="M53 62 Q60 69 67 62" fill="none" {...line} />
-        </>
-      ) : (
-        <>
-          <circle cx="46" cy="50" r="8" fill="#fff" {...line} strokeWidth={2.5} />
-          <circle cx="74" cy="50" r="8" fill="#fff" {...line} strokeWidth={2.5} />
-          <circle cx="46" cy="50" r="2.5" fill={INK} />
-          <circle cx="74" cy="50" r="2.5" fill={INK} />
-          <ellipse cx="60" cy="67" rx="6" ry="7" fill={INK} />
-        </>
-      )}
-    </>
-  );
-}
 // 右へ歩く向き（しっぽが左、手が右）
 export const WalkingCatArt = () => (
   <Svg box="0 0 120 130">
@@ -591,25 +548,6 @@ export function MicrowaveArt({ state }: { state: 'run' | 'ok' | 'cold' | 'ding' 
 }
 
 // ---------- 場面のコマ ----------
-
-type PutProps = { x: number; y: number; s?: number; children: ReactNode };
-const Put = ({ x, y, s = 1, children }: PutProps) => <g transform={`translate(${x} ${y}) scale(${s})`}>{children}</g>;
-const Cat = (p: Omit<PutProps, 'children'>) => (
-  <Put {...p}>
-    <CatShape />
-  </Put>
-);
-// 湯気・音・焦りの線
-const Steam = ({ x, y }: { x: number; y: number }) => (
-  <path d={`M${x} ${y} q-8 -10 0 -20 t0 -20 M${x + 18} ${y} q-8 -10 0 -20 t0 -20`} fill="none" stroke={INK} strokeWidth="4" strokeLinecap="round" />
-);
-const Clock = ({ x, y, r, children }: { x: number; y: number; r: number; children: ReactNode }) => (
-  <g transform={`translate(${x} ${y})`}>
-    <circle r={r} fill="#fff" {...line} strokeWidth={4} />
-    {children}
-  </g>
-);
-
 
 const PANELS: Record<string, ReactNode> = {
   mash: (

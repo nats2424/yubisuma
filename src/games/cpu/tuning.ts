@@ -13,7 +13,9 @@ import { GO_TIMEOUT_MS, MIN_HUMAN_MS } from '../reaction/logic';
 export type CpuTier = 'fast' | 'normal' | 'slow';
 export const CPU_TIERS: readonly CpuTier[] = ['fast', 'normal', 'slow'];
 
-export type ScoreRange = { success: [number, number]; fail: [number, number] };
+// paceMs：成功の点を出題から計算するゲームで、1 手（1 人・1 個・1 往復など）にかける時間の範囲。大きくすると点が下がって弱い。
+// 書いていなければ rush.reactMs を使う
+export type ScoreRange = { success: [number, number]; fail: [number, number]; paceMs?: [number, number] };
 
 export type CpuTuning = {
   count: number; // CPU の人数（PO 判断 D-76。推奨の 3 人で仮置き）。1〜3
@@ -107,7 +109,8 @@ export const CPU_TUNING: CpuTuning = {
         math: { success: [3, 7], fail: [0, 2] },
         odd: { success: [1000, 4000], fail: [0, 0] },
         timing: { success: [2750, 3000], fail: [0, 2749] },
-        // 場面つきの 5 種。失敗はどれも 0 点。daruma・flip の成功の点は、出題から計算する（cpu/rush.ts。ここは倍率 1 のときの幅の目安）
+        // ここから下は、場面つきで足したもの。失敗はどれも 0 点。
+        // cpu/rush.ts の FINISH にあるもの（daruma・flip など）の成功の点は出題から計算する。ここの success は倍率 1 のときの幅の目安
         daruma: { success: [1150, 2600], fail: [0, 0] },
         pour: { success: [880, 1000], fail: [0, 0] },
         flip: { success: [1250, 2150], fail: [0, 0] },
@@ -205,6 +208,7 @@ export function validateCpuTuning(t: CpuTuning): string[] {
   for (const [id, sr] of ranges) {
     if (id !== 'default' && !MICRO_IDS.includes(id)) errors.push(`rush.score.byMicro の「${id}」はミニゲームの ID にありません`);
     if (!isRange(sr?.success, 0, 100000) || !isRange(sr?.fail, 0, 100000)) errors.push(`rush.score の「${id}」は 0〜100000 の小さい順の範囲にしてください`);
+    if (sr?.paceMs && !isRange(sr.paceMs, 1, 2000)) errors.push(`rush.score の「${id}」の paceMs は 1〜2000 の小さい順の 2 つにしてください`);
   }
 
   const q = t.quiz;

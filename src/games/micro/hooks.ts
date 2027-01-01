@@ -1,5 +1,6 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState, type PointerEvent } from 'react';
 import type { MicroResult, PlayResult } from './core';
+import type { Pt } from './scene-logic';
 
 // マウントからの経過ミリ秒（毎フレーム更新）
 export function useElapsed(running = true) {
@@ -82,4 +83,49 @@ export function useHold(elapsed: number, enabled: boolean, onRelease: (heldMs: n
     if (enabled && from === null) setFrom(elapsed);
   };
   return { held, holding: from !== null, press };
+}
+
+type StrokeHandlers = {
+  // 指で隠れる絵を動かすとき、絵を指よりこれだけ上（px）に出す。判定の位置も絵に合わせる
+  lift?: number;
+  onStart?: (p: Pt, ratio: number) => void;
+  onMove?: (from: Pt, to: Pt, ratio: number, start: Pt) => void;
+};
+
+// 指 1 本でなぞる・はらう・回す操作。遊ぶ面の要素にそのまま付ける
+// （.micro-stage は touch-action: none なので、なぞっても画面はスクロールしない）。
+// - 位置は面に対する %。ratio は 高さ ÷ 横幅（縦横の長さの単位をそろえるのに使う）
+// - 面の外へ出ても動きが途切れないよう、指を面に結び付ける（setPointerCapture）
+// - 2 本目の指は無視する（持ち手の指が触れても、なぞる位置が飛ばないように）
+export function useStroke({ lift = 0, onStart, onMove }: StrokeHandlers) {
+  const live = useRef<{ id: number; start: Pt; last: Pt } | null>(null);
+  const read = (e: PointerEvent<HTMLElement>) => {
+    const r = e.currentTarget.getBoundingClientRect();
+    // マウスは絵を隠さないので、ずらさない
+    const y = e.clientY - (e.pointerType === 'touch' ? lift : 0);
+    return { p: { x: ((e.clientX - r.left) / r.width) * 100, y: ((y - r.top) / r.height) * 100 }, ratio: r.height / r.width };
+  };
+  const end = (e: PointerEvent<HTMLElement>) => {
+    if (live.current?.id === e.pointerId) live.current = null;
+  };
+  return {
+    onPointerDown: (e: PointerEvent<HTMLElement>) => {
+      if (live.current) return;
+      const { p, ratio } = read(e);
+      live.current = { id: e.pointerId, start: p, last: p };
+      e.currentTarget.setPointerCapture(e.pointerId);
+      onStart?.(p, ratio);
+    },
+    onPointerMove: (e: PointerEvent<HTMLElement>) => {
+      const l = live.current;
+      if (l?.id !== e.pointerId) return;
+      const { p, ratio } = read(e);
+      const from = l.last;
+      l.last = p;
+      onMove?.(from, p, ratio, l.start);
+    },
+    onPointerUp: end,
+    onPointerCancel: end,
+    onContextMenu: (e: { preventDefault: () => void }) => e.preventDefault(),
+  };
 }

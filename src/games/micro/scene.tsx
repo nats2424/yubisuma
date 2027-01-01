@@ -34,7 +34,7 @@ import { TUNING } from './tuning';
 // 場面つきのミニゲーム（Issue #67）の遊ぶ面。場面の一言と結末は SceneFrame.tsx が出す。
 // 失敗には理由（why）を付けて返し、画で起きたことに合う結末を選べるようにする
 
-function TimeBar({ elapsed, duration }: { elapsed: number; duration: number }) {
+export function TimeBar({ elapsed, duration }: { elapsed: number; duration: number }) {
   return (
     <div className="micro-timebar">
       <span style={{ width: `${Math.max(0, 100 - (elapsed / duration) * 100)}%` }} />
@@ -42,8 +42,20 @@ function TimeBar({ elapsed, duration }: { elapsed: number; duration: number }) {
   );
 }
 
+export function Sparkles() {
+  return (
+    <>
+      {[0, 1, 2].map((i) => (
+        <span key={i} className={`sc-sparkle k${i}`}>
+          <SparkleArt />
+        </span>
+      ))}
+    </>
+  );
+}
+
 // 長押しで Android・iOS のメニューが出ると操作が途切れるので止める
-const noMenu = (e: { preventDefault: () => void }) => e.preventDefault();
+export const noMenu = (e: { preventDefault: () => void }) => e.preventDefault();
 
 const CALLS = { away: 'カタカタ…', warn: 'ん？', watch: 'じーっ', caught: '見つかった！' };
 // 歩く道の始まりと終わり（%。y は下から）。上司の前を横切って右の出口まで歩く
@@ -170,11 +182,7 @@ export function Flip({ seed, duration, speed, onDone }: MicroProps) {
           <span className="sc-plate">
             <PancakePlateArt />
           </span>
-          {[0, 1, 2].map((i) => (
-            <span key={i} className={`sc-sparkle k${i}`}>
-              <SparkleArt />
-            </span>
-          ))}
+          <Sparkles />
         </>
       ) : (
         <>

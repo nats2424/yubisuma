@@ -8,7 +8,15 @@ export type MicroResult = { score: number; success: boolean };
 
 // 失敗の理由。場面つきのミニゲームが、画で起きたことに合わせて結末を言い分けるために使う
 // （生焼けなのに「焦げた」と出ると、画と言葉が食い違って笑えないため）
-export type Why = 'late' | 'over' | 'under' | 'spill' | 'raw' | 'burnt' | 'seen' | 'wrong';
+export type Why =
+  | 'late'
+  | 'over'
+  | 'under'
+  | 'spill'
+  | 'raw'
+  | 'burnt'
+  | 'seen'
+  | 'wrong';
 // 自分の画面だけで使う結果。理由はスコアにも成否にも関わらないので、ホストには送らない
 export type PlayResult = MicroResult & { why?: Why };
 
@@ -24,7 +32,7 @@ export type Scene = {
 
 export type MicroMeta = {
   id: string;
-  // 画面に大きく出す言葉。場面つきなら場面の一言（今の 15 種はすべて場面つき）
+  // 画面に大きく出す言葉。場面つきなら場面の一言（今はすべて場面つき）
   title: string;
   hint: string;
   baseMs: number;
@@ -203,6 +211,15 @@ export const soloVerdictMs = (id: string): number => (microMeta(id).scene ? TUNI
 export { rng };
 
 export const randInt = (r: () => number, min: number, max: number) => min + Math.floor(r() * (max - min + 1));
+
+export const shuffleWith = <T,>(r: () => number, arr: readonly T[]): T[] => {
+  const a = [...arr];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(r() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+};
 
 // ---------- ホスト側のラウンド管理 ----------
 

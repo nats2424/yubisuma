@@ -55,16 +55,27 @@ const scoreRange = (microId: string, t: CpuTuning): ScoreRange =>
 
 const between = ([lo, hi]: [number, number]) => lo + Math.floor(random() * (hi - lo + 1));
 
+// 出題（seed）・倍率・1 手にかける時間 → 終わる時刻（ミリ秒）。null は時間内に終わらない
+const FINISH: Record<string, (seed: number, speed: number, paceMs: number) => number | null> = {
+  daruma: darumaFinishMs,
+  flip: flipFinishMs,
+};
+
 // 成功時のスコア。勝負ステージでは人間と比べられる値にする（CPU がミニゲームの作りで有利・不利にならないように）
 //  - dodge：人間はよけきると score = 制限時間（全員同点）。CPU も同じ値にする
-//  - daruma・flip：出せる点が出題（seed）で決まるので、同じ問題を人なみの反応の遅れで遊んだときの点にする
+//  - FINISH にあるもの：出せる点が出題（seed）と倍率で決まるので、同じ問題を人なみの速さで遊んだときの点にする
 //  - mash・wipe：人間の点は制限時間に比例して減るので、CPU の範囲も制限時間の割合で縮める（速いステージで CPU だけが突出しない）
 const successScore = (state: RushState, range: ScoreRange, t: CpuTuning): number => {
   const { microId, duration, seed } = state.round;
   if (microId === 'dodge') return duration;
-  if (microId === 'daruma' || microId === 'flip') {
-    const finish = microId === 'daruma' ? darumaFinishMs : flipFinishMs;
-    return quickScore(duration, finish(seed, roundSpeed(state.round), between(t.rush.reactMs)) ?? duration);
+  if (Object.prototype.hasOwnProperty.call(FINISH, microId)) {
+    const speed = roundSpeed(state.round);
+    const finishAt = (ms: number) => FINISH[microId](seed, speed, ms) ?? duration;
+    // クリアした回の点なので、時間内に終わらない遅さは選ばない（速いステージほど幅が狭くなる）
+    const [fast, slow] = range.paceMs ?? t.rush.reactMs;
+    let limit = slow;
+    while (limit > fast && finishAt(limit) >= duration) limit = Math.max(fast, limit - 10);
+    return quickScore(duration, finishAt(between([fast, limit])));
   }
   if (microId === 'mash' || microId === 'wipe') {
     const k = duration / TUNING.micro[microId].baseMs;
