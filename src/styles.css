@@ -6758,6 +6758,356 @@ html:has(.scene .micro-stage) {
   isolation: isolate;
 }
 
+/* ---------- 来客まで、あと5分 ---------- */
+.scene .sc-room {
+  background:
+    repeating-linear-gradient(90deg, #00000026 0 2px, transparent 2px 25%),
+    repeating-linear-gradient(#e9a95c 0 46px, #dc9a4c 46px 92px);
+}
+
+.sc-grime {
+  position: absolute;
+  inset: 0;
+  background: #7d7a80d0 radial-gradient(#5f5c66 2px, transparent 3px) 0 0 / 19px 19px;
+  transition: opacity 0.2s;
+}
+
+.sc-room.stuck .sc-grime {
+  background-color: #b8432cb0;
+}
+
+.sc-dust,
+.sc-sock,
+.sc-nozzle {
+  position: absolute;
+  transform: translate(-50%, -50%);
+}
+
+/* 高さの側の上限（cqh）は、吸う距離が縮み始める縦横比（VACUUM_FULL_RATIO = 0.7）に合わせる */
+.sc-dust {
+  width: 14%;
+  width: min(14cqw, 20cqh);
+  transition:
+    transform 0.14s,
+    opacity 0.14s;
+}
+
+.sc-dust.got {
+  transform: translate(-50%, -50%) scale(0.1);
+  opacity: 0;
+}
+
+.sc-sock {
+  z-index: 2;
+  width: 17%;
+  width: min(17cqw, 24cqh);
+}
+
+.sc-sock.got {
+  z-index: 5;
+  animation: sc-jam 0.12s linear infinite;
+}
+
+@keyframes sc-jam {
+  50% {
+    transform: translate(-46%, -54%) rotate(12deg);
+  }
+}
+
+/* 吸い口の先を判定の位置に合わせる（柄は下に伸びる。指は柄の上に来る） */
+.sc-nozzle {
+  z-index: 4;
+  width: 25%;
+  width: min(25cqw, 36cqh);
+  transform: translate(-50%, -2%);
+}
+
+/* ---------- 昼休み、あと3分 ---------- */
+.scene .sc-wash {
+  background: #ffc59b;
+}
+
+.scene .sc-wash.cleared {
+  background: #8fe0ff;
+}
+
+.sc-mouth {
+  position: absolute;
+  left: 5%;
+  right: 5%;
+  top: 16%;
+  bottom: 5%;
+  overflow: hidden;
+  border: 5px solid var(--ink);
+  border-radius: 46% 46% 50% 50% / 34% 34% 60% 60%;
+  background: #8c1f2f;
+  box-shadow: inset 0 0 0 9px #ff7d86;
+}
+
+.sc-teeth {
+  position: absolute;
+  left: 7%;
+  right: 7%;
+  z-index: 2;
+  height: 32%;
+  display: flex;
+  gap: 2px;
+}
+
+.sc-teeth.r0 {
+  top: 7%;
+}
+
+.sc-teeth.r1 {
+  bottom: 9%;
+  left: 13%;
+  right: 13%;
+}
+
+.sc-teeth i {
+  position: relative;
+  flex: 1;
+  overflow: hidden;
+  border: 3px solid var(--ink);
+  border-radius: 8px 8px 16px 16px;
+  background: #fff;
+}
+
+.sc-teeth.r1 i {
+  border-radius: 16px 16px 8px 8px;
+}
+
+/* 青のり */
+.sc-teeth em {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(ellipse 5px 3px, #1f7a3a 95%, transparent) 2px 8px / 17px 21px,
+    radial-gradient(ellipse 3px 5px, #14582a 95%, transparent) 9px 0 / 23px 29px,
+    #f0dc9a;
+  transition: opacity 0.12s;
+}
+
+.sc-foam {
+  position: absolute;
+  inset: 18% 0;
+  background: radial-gradient(circle, #fff 7px, #bfe9ff 8px 9px, transparent 10px) 0 0 / 22px 20px;
+}
+
+.sc-tongue {
+  position: absolute;
+  left: 28%;
+  right: 28%;
+  bottom: -6%;
+  height: 34%;
+  border: 4px solid var(--ink);
+  border-radius: 50% 50% 0 0;
+  background: #ff7d86;
+}
+
+/* ブラシの毛を判定の位置に合わせる（指は柄の下に来る） */
+.sc-toothbrush {
+  position: absolute;
+  z-index: 4;
+  width: 66%;
+  width: min(66cqw, 74cqh);
+  transform: translate(-18%, -35%);
+}
+
+/* ---------- アイス、溶けそう ---------- */
+.scene .sc-entrance {
+  background: #fff1a8;
+  perspective: 700px;
+}
+
+.sc-home {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  /* 開いた扉が左に残るぶん、中の絵を右へ寄せる */
+  padding-left: 16%;
+  background: repeating-conic-gradient(from 0deg at 50% 62%, #ffd23f 0 15deg, #fff1a8 15deg 30deg);
+}
+
+.sc-home svg {
+  width: auto;
+  height: 58%;
+  margin-bottom: 6%;
+}
+
+.sc-home b {
+  font-family: var(--font-pop);
+  font-weight: 400;
+  font-size: 34px;
+  line-height: 1.3;
+}
+
+.sc-door {
+  position: absolute;
+  inset: 0;
+  background: repeating-linear-gradient(90deg, #8a4b2a 0 46px, #7a4024 46px 50px);
+  border-right: 6px solid var(--ink);
+  transform-origin: left center;
+  transition: transform 0.35s ease-out;
+}
+
+.sc-entrance.open .sc-door {
+  transform: rotateY(-75deg);
+}
+
+.sc-lock,
+.sc-key,
+.sc-turn {
+  position: absolute;
+  left: 50%;
+  transform: translate(-50%, -50%);
+}
+
+.sc-lock {
+  width: 34%;
+  width: min(34cqw, 36cqh);
+  aspect-ratio: 1;
+  border: 5px solid var(--ink);
+  border-radius: 50%;
+  background: #c9d3dc;
+}
+
+.sc-key {
+  z-index: 2;
+  width: 50%;
+  width: min(50cqw, 53cqh);
+}
+
+.sc-turn {
+  width: 74%;
+  width: min(74cqw, 78cqh);
+}
+
+.sc-turn.back {
+  transform: translate(-50%, -50%) scaleX(-1);
+}
+
+.sc-turn svg {
+  animation: sc-turn-hint 0.7s ease-in-out infinite;
+}
+
+@keyframes sc-turn-hint {
+  50% {
+    transform: rotate(26deg);
+  }
+}
+
+.sc-locks {
+  position: absolute;
+  right: 14px;
+  top: 18px;
+  display: flex;
+  gap: 6px;
+}
+
+.sc-locks i {
+  width: 18px;
+  height: 18px;
+  border: 3px solid var(--ink);
+  border-radius: 50%;
+  background: var(--accent);
+}
+
+.sc-locks i.off {
+  background: #5fd894;
+}
+
+.sc-ice {
+  position: absolute;
+  left: 4%;
+  bottom: 3%;
+  z-index: 4;
+  width: 20%;
+  width: min(20cqw, 22cqh);
+}
+
+/* ---------- お風呂待ち、皿洗い ---------- */
+.scene .sc-sink {
+  background: #ffcfa3 radial-gradient(#ffffff80 3px, transparent 4px) 0 0 / 38px 38px;
+}
+
+.scene .sc-sink.broken {
+  background: #8e9bb3;
+}
+
+.sc-shelf {
+  position: absolute;
+  left: -4px;
+  right: -4px;
+  bottom: -4px;
+  height: 13%;
+  border: 4px solid var(--ink);
+  background: #a9693a;
+}
+
+/* 皿の幅は、重なったと見なす幅（tolerancePct）と同じく面の横幅で決める */
+.sc-dish {
+  position: absolute;
+  bottom: calc(11% + var(--n, 0) * 7%);
+  bottom: calc(11% + var(--n, 0) * min(7cqw, 10cqh));
+  width: 36%;
+  transform: translateX(-50%);
+}
+
+.sc-dish.moving {
+  bottom: 70%;
+}
+
+/* 動いていた高さから落とす（別の高さから落ち始めると、皿が飛んで外れたように見えるため） */
+.sc-dish.fall {
+  animation: sc-fall 0.2s ease-in;
+}
+
+@keyframes sc-fall {
+  from {
+    bottom: 70%;
+  }
+}
+
+.sc-dish.crash {
+  animation: sc-crash-l 0.35s ease-out forwards;
+}
+
+.sc-dish.crash.r {
+  animation-name: sc-crash-r;
+}
+
+@keyframes sc-crash-l {
+  to {
+    transform: translate(-110%, 40px) rotate(-70deg);
+  }
+}
+
+@keyframes sc-crash-r {
+  to {
+    transform: translate(20%, 50px) rotate(65deg);
+  }
+}
+
+.sc-crash {
+  position: absolute;
+  left: 50%;
+  top: 20%;
+  z-index: 7;
+  padding: 2px 14px;
+  border: 3px solid var(--ink);
+  border-radius: 12px;
+  background: #fff;
+  font-family: var(--font-pop);
+  font-weight: 400;
+  font-size: 26px;
+  white-space: nowrap;
+  transform: translateX(-50%) rotate(-5deg);
+}
+
 /* ---------- はじめからある 10 種の着せ替え ----------
    遊ぶ面の高さは画面によって 210〜420px と変わるので、縦に並べるものは残りの高さを分け合う形にして、どれもはみ出さないようにする */
 .scene .micro-stage.center-col {

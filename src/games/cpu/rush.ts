@@ -5,6 +5,7 @@ import { alive, type RushAction, type RushState } from '../rush/logic';
 import { roundSpeed } from '../micro/core';
 import { elevatorFinishMs, shootFinishMs, sortFinishMs } from '../micro/scene-quick-logic';
 import { darumaFinishMs, flipFinishMs, quickScore } from '../micro/scene-logic';
+import { brushFinishMs, keyFinishMs, stackFinishMs, vacuumFinishMs } from '../micro/scene-chore-logic';
 import { TUNING } from '../micro/tuning';
 import type { GameDef } from '../types';
 import type { CpuPlan, CpuProfile, Skill } from './index';
@@ -63,6 +64,10 @@ const FINISH: Record<string, (seed: number, speed: number, paceMs: number) => nu
   shoot: shootFinishMs,
   daruma: darumaFinishMs,
   flip: flipFinishMs,
+  vacuum: vacuumFinishMs,
+  brush: brushFinishMs,
+  key: keyFinishMs,
+  stack: stackFinishMs,
 };
 
 // 成功時のスコア。勝負ステージでは人間と比べられる値にする（CPU がミニゲームの作りで有利・不利にならないように）

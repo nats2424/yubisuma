@@ -32,6 +32,11 @@ const LEGACY = {
     flip: [4800, true],
     grow: [4500, true],
     wipe: [4500, true],
+    // なぞる・回す・重ねる 4 種（Issue #67 で追加）
+    vacuum: [5000, true],
+    brush: [4500, true],
+    key: [4500, true],
+    stack: [4500, true],
   } as Record<string, [number, boolean]>,
 };
 

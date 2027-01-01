@@ -121,6 +121,11 @@ export const CPU_TUNING: CpuTuning = {
         grow: { success: [880, 1000], fail: [0, 0] },
         // 指を 1 秒に 600〜1800px 動かして拭いたときの点に合わせた（制限時間に比例して縮む）
         wipe: { success: [1800, 3200], fail: [0, 0] },
+        // なぞる・回す・重ねる 4 種。paceMs は順に、ほこり 1 つ・こする 1 回・90 度・タップの遅れ（仮定）
+        vacuum: { success: [2200, 3350], fail: [0, 0], paceMs: [280, 460] },
+        brush: { success: [2650, 3550], fail: [0, 0], paceMs: [140, 260] },
+        key: { success: [2800, 3650], fail: [0, 0], paceMs: [220, 420] },
+        stack: { success: [1800, 2100], fail: [0, 0], paceMs: [1, 90] },
       },
     },
   },

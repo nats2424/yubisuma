@@ -265,6 +265,57 @@ export const TUNING = {
         needEndRatio: 0.8, // 最高速度でふき取る必要のある割合。大きくすると難しい
       },
     },
+    // ここから下の 4 種の「xxxPct」は、面の横幅に対する %（縦横で長さの単位をそろえるため）
+    // 来客まで、あと5分：なぞってほこりを吸う。靴下は吸わない
+    vacuum: {
+      enabled: true,
+      baseMs: 5000,
+      scales: true,
+      params: {
+        dustMin: 6, // 最初のほこりの数
+        dustMax: 7, // 最高速度でのほこりの数。大きくすると難しい
+        socksMin: 1, // 最初の靴下の数（吸うと失敗）
+        socksMax: 2, // 最高速度での靴下の数。大きくすると難しい
+        suckPct: 11, // ほこりを吸える距離。大きくすると易しい
+        sockPct: 7, // 靴下を吸ってしまう距離。大きくすると難しい
+      },
+    },
+    // 昼休み、あと3分：上下の歯を左右にこする
+    brush: {
+      enabled: true,
+      baseMs: 4500,
+      scales: true,
+      params: {
+        strokesMin: 3, // 上下それぞれの、みがく回数（最初）
+        strokesMax: 4, // 同じく最高速度のとき。大きくすると難しい
+        strokePct: 20, // 1 回と数える横の長さ。大きくすると難しい
+      },
+    },
+    // アイス、溶けそう：矢印の向きに鍵を回す
+    key: {
+      enabled: true,
+      baseMs: 4500,
+      scales: true,
+      params: {
+        turnDeg: 270, // 鍵を回す角度。大きくすると難しい
+        doubleFromSpeed: 1.3, // この倍率から二重ロック（右に回したあと左、など）になる。小さくすると難しい
+        doubleTurnDeg: 180, // 二重ロックのときの 1 つあたりの角度
+        deadPct: 5, // 鍵穴からこの近さを通った動きは数えない
+      },
+    },
+    // お風呂待ち、皿洗い：動く皿を、真上に来たらタップで重ねる
+    stack: {
+      enabled: true,
+      baseMs: 4500,
+      scales: true,
+      params: {
+        platesMin: 3, // 最初の重ねる枚数
+        platesMax: 4, // 最高速度での枚数。大きくすると難しい
+        sweepMs: 1200, // 皿が端から端まで動く時間（速くなると縮む）。大きくすると易しい
+        fallMs: 200, // 皿が落ちて次が出るまでの時間（速くなると縮む）
+        tolerancePct: 12, // 下の皿からのずれの許容（±）。大きくすると易しい
+      },
+    },
   },
 } satisfies Tuning;
 

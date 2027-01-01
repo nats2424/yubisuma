@@ -4,6 +4,7 @@ import { ColorWord, Count, MathQuiz, Odd, Timing } from './brain';
 import type { MicroProps } from './hooks';
 import { Elevator, Shoot, Sort } from './scene-quick';
 import { Daruma, Flip, Grow, Pour, Wipe } from './scene';
+import { Brush, Key, Stack, Vacuum } from './scene-chore';
 
 export const MICRO_COMPONENTS: Record<string, ComponentType<MicroProps>> = {
   mash: Mash,
@@ -24,4 +25,8 @@ export const MICRO_COMPONENTS: Record<string, ComponentType<MicroProps>> = {
   flip: Flip,
   grow: Grow,
   wipe: Wipe,
+  vacuum: Vacuum,
+  brush: Brush,
+  key: Key,
+  stack: Stack,
 };

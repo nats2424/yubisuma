@@ -18,7 +18,9 @@ export type Why =
   | 'raw'
   | 'burnt'
   | 'seen'
-  | 'wrong';
+  | 'wrong'
+  | 'sock'
+  | 'broken';
 // 自分の画面だけで使う結果。理由はスコアにも成否にも関わらないので、ホストには送らない
 export type PlayResult = MicroResult & { why?: Why };
 
@@ -228,6 +230,41 @@ const MICRO_TEXT: (Pick<MicroMeta, 'title' | 'hint' | 'scene'> & { id: MicroId }
     title: '電車、いまどこ？',
     hint: '窓のくもりを指でこする',
     scene: { clock: '8:05', place: '通勤電車', ok: 'ここだ、降ります！', ng: { late: '電車、乗り過ごした' } },
+  },
+  {
+    id: 'vacuum',
+    title: '来客まで、あと5分',
+    hint: 'なぞってほこりを吸う。靴下は吸わない',
+    scene: {
+      clock: '20:00',
+      // 「リビング」は 20:30 の風船係が使っている
+      place: '散らかった部屋',
+      ok: '友だちに、「きれいだね」',
+      ng: { late: 'ほこりと、お出迎え', sock: '靴下、吸いこんだ' },
+    },
+  },
+  {
+    id: 'brush',
+    title: '昼休み、あと3分',
+    hint: '上の歯と下の歯を、左右にゴシゴシ',
+    scene: { clock: '12:55', place: '洗面所', ok: '午後も、いい笑顔', ng: { late: '青のり、夕方まで付いてた' } },
+  },
+  {
+    id: 'key',
+    title: 'アイス、溶けそう',
+    hint: '矢印の向きに、鍵をぐるっと回す',
+    scene: { clock: '19:00', place: '家の前', ok: 'アイス、間に合った', ng: { late: 'アイス、飲み物になった' } },
+  },
+  {
+    id: 'stack',
+    title: 'お風呂待ち、皿洗い',
+    hint: '皿が真上に来たらタップで重ねる',
+    scene: {
+      clock: '22:00',
+      place: '流し',
+      ok: '流しが、からっぽ',
+      ng: { late: 'お風呂、冷めた', broken: '割れるのは、お気に入り' },
+    },
   },
 ];
 

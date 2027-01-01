@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { QUICK_PANELS } from './scene-quick-art';
 import { Cat, CAT_COLOR, CatShape, Clock, INK, line, Put, Steam, Svg } from './scene-parts';
+import { CHORE_PANELS } from './scene-chore-art';
 
 // 場面つきのミニゲーム（Issue #67）の絵。前半は遊んでいる間の絵、後半は場面のコマ。
 // 絵文字は端末ごとに形が変わり、輪郭を合わせる遊びが成り立たないので SVG で描く。
@@ -779,6 +780,7 @@ const PANELS: Record<string, ReactNode> = {
       </text>
     </>
   ),
+  ...CHORE_PANELS,
 };
 export const hasPanel = (id: string) => Object.prototype.hasOwnProperty.call(PANELS, id);
 export const PanelArt = ({ id }: { id: string }) => <Svg box="-4 -4 208 208">{PANELS[id]}</Svg>;
