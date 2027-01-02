@@ -17,6 +17,7 @@ import QrCode from './QrCode';
 import GameIcon, { ChatIcon } from './GameIcon';
 import ErrorBoundary, { CrashScreen, reloadPage } from './ErrorBoundary';
 import { Brand, DemoBanner } from './Layout';
+import { FollowInvite } from './FollowInvite';
 import { PrivacyLink } from './Privacy';
 import { roomUrl, inviteText, shareOrCopy, copyText, canWebShare } from './share';
 import { ConfirmButton, Panel, RuleList } from './ui';
@@ -861,6 +862,8 @@ function GameArea({ room, state }: { room: RoomHandle; state: RoomState }) {
         </CpuContext.Provider>
       </ErrorBoundary>
       {over && <NextActions room={room} state={state} def={def} />}
+      {/* ホストもゲストも、結果が出たあとにだけ小さく出す（遊んでいる最中は出さない） */}
+      {over && <FollowInvite />}
     </div>
   );
 }

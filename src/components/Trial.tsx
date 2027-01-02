@@ -13,6 +13,7 @@ import { TRIAL_DEFAULT_NAME, TRIAL_GAMES, trialRank, type TrialGameId } from '..
 import { useTrial, type TrialHandle } from '../room/useTrial';
 import { CpuAvatar, CpuContext, cpuInfo, CpuTag, HumanAvatar, PlayerName } from './cpu';
 import ErrorBoundary, { reloadPage } from './ErrorBoundary';
+import { FollowInvite } from './FollowInvite';
 import GameIcon from './GameIcon';
 import { Brand } from './Layout';
 import { Panel, RuleList } from './ui';
@@ -296,6 +297,7 @@ function TrialOver({ handle, state, gameId, def }: { handle: TrialHandle; state:
           別のゲームを試す
         </button>
       </div>
+      <FollowInvite />
     </div>
   );
 }

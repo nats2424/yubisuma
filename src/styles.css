@@ -7469,3 +7469,42 @@ html:has(.scene .micro-stage) {
 .sc-oven svg {
   height: 100%;
 }
+
+/* ---------- 結果の画面の下の「公式 SNS への誘い」（FollowInvite） ---------- */
+/* 主ボタン（もう一度・友達と勝負）より目立たせない。点線の枠で「おまけの案内」に見せる。
+   ひとりでチャレンジの暗い舞台の上でも読めるよう、文字色は周りから受け継ぐ */
+.follow-invite {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  margin-top: 4px;
+  padding: 12px 12px 10px;
+  border: 2px dashed currentColor;
+  border-radius: 12px;
+  text-align: center;
+  color: inherit;
+  opacity: 0.92;
+}
+.follow-lead {
+  margin: 0;
+  font-weight: 900;
+  font-size: 14px;
+  line-height: 1.5;
+}
+.follow-links {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+}
+.follow-invite .follow-btn {
+  min-height: 44px;
+  padding-left: 14px;
+  padding-right: 14px;
+}
+.follow-more {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.6;
+}
