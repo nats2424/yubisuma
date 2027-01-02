@@ -8,6 +8,7 @@ import { GAMES } from '../games/registry';
 import { isWin, type MatchState } from '../games/match/logic';
 import { resolveOptions, type GameDef } from '../games/types';
 import { generateRoomCode, getPlayerId, getSavedName } from '../lib/identity';
+import { IS_PLICY } from '../lib/platform';
 import type { RoomState } from '../room/logic';
 import { TRIAL_DEFAULT_NAME, TRIAL_GAMES, trialRank, type TrialGameId } from '../room/trialRoom';
 import { useTrial, type TrialHandle } from '../room/useTrial';
@@ -54,14 +55,40 @@ export default function Trial({ gameId }: { gameId?: TrialGameId }) {
   );
 }
 
-function TopBar({ label = 'トップへ' }: { label?: string }) {
+// PLiCy 版の「トップ」はゲームを選ぶ画面（src/plicy/nav.ts の goHome）。選ぶ画面そのものでは戻る先がないので出さない
+function TopBar({ label = IS_PLICY ? 'ゲーム一覧' : 'トップへ', home = true }: { label?: string; home?: boolean }) {
   return (
     <header className="topbar">
       <Brand />
-      <button className="btn small ghost" onClick={goHome}>
-        {label}
-      </button>
+      {home && (
+        <button className="btn small ghost" onClick={goHome}>
+          {label}
+        </button>
+      )}
     </header>
+  );
+}
+
+// PLiCy 版だけ：友達と遊ぶ本家のサイトへの案内。PLiCy の中（iframe）から出るので新しいタブで開く。
+// href は固定の文字列で書く（security-static.test.ts）。src/lib/platform.ts の PLICY_TO_MAIN_URL と同じ値（plicy.test.ts が確かめる）
+function MainSiteLink({ sub }: { sub: string }) {
+  return (
+    <a className="btn primary block" href="https://sukima-ee3.pages.dev/?s=plicy" target="_blank" rel="noopener">
+      SUKIMA のサイトで友達と遊ぶ
+      <small className="btn-sub">{sub}</small>
+    </a>
+  );
+}
+
+function MainSiteGuide() {
+  return (
+    <Panel className="plicy-guide" title="友達と遊ぶなら">
+      <p className="lead-sm">
+        SUKIMA のサイトなら、部屋を作って URL を送るだけで、友達と同じゲームで勝負できます。無料・登録なし・ダウンロードなしです。
+      </p>
+      <p className="hint">ワードウルフ・多数派ゲーム・大富豪など、ここにないゲームもあります。</p>
+      <MainSiteLink sub="新しいタブで開きます" />
+    </Panel>
   );
 }
 
@@ -70,7 +97,7 @@ function TrialPick() {
   const tiers = CPU_TIERS.slice(0, CPU_TUNING.count);
   return (
     <>
-      <TopBar />
+      <TopBar home={!IS_PLICY} />
       <main className="practice-main">
         <div className="stack">
           <section className="trial-hero">
@@ -110,6 +137,7 @@ function TrialPick() {
           </div>
           <p className="hint trial-adapt">反射神経とラッシュでは、{NOTE_ADAPT}</p>
           <p className="trial-note">{NOTE_REAL_ROOM}</p>
+          {IS_PLICY && <MainSiteGuide />}
         </div>
       </main>
     </>
@@ -138,7 +166,7 @@ function TrialRoomScreen({ gameId }: { gameId: TrialGameId }) {
   const playing = Boolean(state.game) && !isGameOver(state);
   return (
     <CpuContext.Provider value={info}>
-      <TopBar label={playing ? 'やめる' : 'トップへ'} />
+      <TopBar label={playing ? 'やめる' : undefined} />
       <main className="room-layout">
         <div className="room-main">
           {state.game ? <TrialGame handle={handle} state={state} gameId={gameId} /> : <TrialLobby handle={handle} state={state} gameId={gameId} />}
@@ -283,10 +311,15 @@ function TrialOver({ handle, state, gameId, def }: { handle: TrialHandle; state:
           {beaten ? '友達となら、もっと盛り上がる' : '友達となら、息が合うかも？'}
         </p>
       )}
-      <button className="btn primary block" onClick={createRoom}>
-        友達と本物の勝負をする
-        <small className="btn-sub">{def.name}の部屋を作る</small>
-      </button>
+      {/* PLiCy 版は部屋を作れないので、本家のサイトへ案内する（src/lib/platform.ts） */}
+      {IS_PLICY ? (
+        <MainSiteLink sub={`${def.name}の部屋は、SUKIMA のサイトで作れます`} />
+      ) : (
+        <button className="btn primary block" onClick={createRoom}>
+          友達と本物の勝負をする
+          <small className="btn-sub">{def.name}の部屋を作る</small>
+        </button>
+      )}
       <p className="trial-note">{NOTE_REAL_ROOM}</p>
       <div className="sub-actions">
         <button className="btn" onClick={handle.restart}>
