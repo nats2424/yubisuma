@@ -71,6 +71,18 @@ const ICONS: Record<string, ReactNode> = {
       <path {...ln} d="M18 32 Q25 35 30 30" fill="none" />
     </>
   ),
+  // 知らんぷり（仮）：口の前に指を立てて、目をそらす顔
+  knower: (
+    <>
+      <Disc fill="#ff9f43" />
+      <circle {...ln} cx="24" cy="23" r="14" fill="#fff" />
+      <path {...ln} d="M15.5 18.5 Q18 16.5 20.5 18.5 M27.5 18.5 Q30 16.5 32.5 18.5" fill="none" />
+      <circle cx="20" cy="22.5" r="1.9" fill={INK} />
+      <circle cx="32" cy="22.5" r="1.9" fill={INK} />
+      <path {...ln} d="M20 30 H29" fill="none" />
+      <path {...ln} d="M21.5 42 V28 Q21.5 25.5 24 25.5 Q26.5 25.5 26.5 28 V34 H30 Q32.5 34 32.5 37 V42 Z" fill="#fff" />
+    </>
+  ),
   daifugo: (
     <>
       <Disc fill="#4a74f5" />

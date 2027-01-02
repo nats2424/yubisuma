@@ -771,7 +771,7 @@ function SelectedGame({ room, state, selected }: { room: RoomHandle; state: Room
           )}
           {tooFew && (
             <p className="hint">
-              あと{selected.minPlayers - count}人必要です。{alone ? '上のカードからURLを送りましょう。' : '「招待する」からURLを送りましょう。'}
+              あと{selected.minPlayers - count}人必要です（{selected.minPlayers}人から）。{alone ? '上のカードからURLを送りましょう。' : '「招待する」からURLを送りましょう。'}
             </p>
           )}
           {tooMany && <p className="hint">このゲームは{selected.maxPlayers}人までです。</p>}
@@ -783,7 +783,8 @@ function SelectedGame({ room, state, selected }: { room: RoomHandle; state: Room
             <i />
             <i />
           </span>
-          ホストがゲームを開始するのを待っています…
+          {/* 人数が足りない間は、ホストを待っても始まらない。ゲストにもそれが分かるようにする */}
+          {tooFew ? `${selected.minPlayers}人から遊べます。あと${selected.minPlayers - count}人` : 'ホストがゲームを開始するのを待っています…'}
         </p>
       )}
     </Panel>

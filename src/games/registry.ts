@@ -5,6 +5,9 @@ import { LIE_MAX } from './bluff/questions';
 import BluffView from './bluff/View';
 import * as daifugo from './daifugo/logic';
 import DaifugoView from './daifugo/View';
+import * as knower from './knower/logic';
+import { QUESTION_MAX } from './knower/text';
+import KnowerView from './knower/View';
 import * as majority from './majority/logic';
 import MajorityView from './majority/View';
 import * as match from './match/logic';
@@ -235,6 +238,47 @@ export const GAME_LIST: GameDef[] = [
     isOver: match.isOver,
     seenOf: match.seenOf,
     View: MatchView,
+  },
+  {
+    // 名前は仮（D-114 で決める）。変えるときは name と、README.md・index.html の一覧を直す。id は変えない
+    id: 'knower',
+    name: '知らんぷり',
+    emoji: '🤫',
+    tagline: '当てたあとが本番。答えを知っていたのはだれだ',
+    summary: '質問でお題を当て、知ってた人を探す',
+    oneLiner: '質問してお題を当てよう。1人だけ、答えを知っている',
+    rules: [
+      '1人が出題者。ほかの人の中に1人だけ、お題を最初から知っている「知ってる人」がまざります。お題の種類は全員に見せます。',
+      `「はい」「いいえ」で答えられることを聞いて、お題を当てます。口で聞いても、質問欄（${QUESTION_MAX}文字まで）に書いてもOK。出題者は「はい」「いいえ」「どちらとも」で答えます。`,
+      '時間内に当たらなければ、知ってる人もふくめて全員の負け。',
+      `当たったら、知っていたのはだれかを${knower.TALK_MS / 1000}秒まで話し合い、1人に投票します。出題者も投票します。`,
+      '知ってる人がいちばん多く票を集めたら、出題者と知らない人の勝ち。ほかの人が選ばれるか同じ票数なら、知ってる人の勝ち。',
+      '嫌な言葉があったら、だれでも「ふせる」で全員の画面から消せます。',
+    ],
+    minPlayers: knower.MIN_PLAYERS,
+    maxPlayers: knower.MAX_PLAYERS,
+    minutes: '約4〜8分',
+    pace: (o) => `質問${o.askMinutes}分・5〜7人がおすすめ`,
+    category: 'quick',
+    options: [
+      {
+        key: 'askMinutes',
+        label: '質問の時間',
+        choices: [
+          { value: 3, label: '3分' },
+          { value: 4, label: '4分' },
+          { value: 5, label: '5分' },
+        ],
+        default: knower.ASK_MINUTES,
+      },
+    ],
+    init: knower.init,
+    reduce: knower.reduce,
+    schedule: knower.schedule,
+    presence: knower.presence,
+    isOver: knower.isOver,
+    seenOf: knower.seenOf,
+    View: KnowerView,
   },
   {
     id: 'daifugo',

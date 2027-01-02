@@ -69,15 +69,23 @@ export const hasNgWord = (text: string): boolean => {
   return [...NG_WORDS, ...NG_HEAD_ONLY].some(hit) || NG_LATIN.some((w) => raw.join('').includes(w));
 };
 
-export type LieProblem = 'empty' | 'long' | 'format' | 'ng' | 'truth';
+export type TextProblem = 'empty' | 'long' | 'format' | 'ng';
+export type LieProblem = TextProblem | 'truth';
+
+// どのゲームでも送れない文字か（送れるなら null）。自由に文字を書くほかのゲーム（src/games/knower/）でも同じ基準にする。
+// text は cleanLie を通したもの
+export const textProblem = (text: string, max: number): TextProblem | null => {
+  if (text === '') return 'empty';
+  if (lieLength(text) > max) return 'long';
+  // 文字か数字が 1 つもない（絵文字・記号だけ）、URL
+  if (!/[\p{L}\p{N}]/u.test(text) || /:\/\/|www\.|\.(com|net|org|jp|io|me)\b/i.test(text)) return 'format';
+  return hasNgWord(text) ? 'ng' : null;
+};
 
 // 送れない理由（送れるなら null）。text は cleanLie を通したもの
 export const lieProblem = (text: string, q: Pick<BluffQuestion, 'answer' | 'near' | 'same'>): LieProblem | null => {
-  if (text === '') return 'empty';
-  if (lieLength(text) > LIE_MAX) return 'long';
-  // 文字か数字が 1 つもない（絵文字・記号だけ）、URL
-  if (!/[\p{L}\p{N}]/u.test(text) || /:\/\/|www\.|\.(com|net|org|jp|io|me)\b/i.test(text)) return 'format';
-  if (hasNgWord(text)) return 'ng';
+  const problem = textProblem(text, LIE_MAX);
+  if (problem !== null) return problem;
   const key = keyOf(text);
   if (key === keyOf(q.answer) || q.near.some((w) => key.includes(keyOf(w))) || q.same?.some((w) => key === keyOf(w))) return 'truth';
   return null;

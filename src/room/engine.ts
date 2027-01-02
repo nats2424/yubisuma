@@ -474,6 +474,7 @@ export class RoomEngine {
       this.tickWaiting(now, connected);
     } else if (this.isHostNow()) {
       if (now - this.lastStateSentAt >= this.t.HOST_RESYNC_MS) this.requestBroadcast();
+      this.checkPresence(now, connected);
       this.checkStall(now, connected);
     } else {
       if (connected && now - this.lastSentAt >= this.t.HEARTBEAT_MS) this.sendWire({ v: PROTOCOL_VERSION, t: 'hb', from: this.d.me });
@@ -667,6 +668,36 @@ export class RoomEngine {
       },
       Math.max(0, scheduled.at - this.now()),
     );
+  }
+
+  // 参加者の在席をゲームに伝える（ADR-17。ホストのみ）
+  private checkPresence(now: number, connected: boolean) {
+    const cur = this.state;
+    const g = cur?.game;
+    if (!cur || !g || !connected) return;
+    const def = this.d.games[g.id];
+    if (!def?.presence) return;
+    // 接続直後・スリープ明けは、全員の声が聞こえないだけのことがあるので「いない」とは言わない（checkTakeover と同じ猶予）。
+    // だれの声も聞こえないときも同じ（切れているのは自分のほうかもしれない）。「いる」は声が聞こえた事実なので、いつでも伝える
+    const unsure = now - Math.max(this.connectedAt, this.resumedAt) < this.t.OFFLINE_AFTER_MS || this.online.size <= 1;
+    const ids = g.players.map((p) => p.id).filter((id) => !g.cpus?.some((c) => c.id === id));
+    const member = (id: string) => cur.players.some((p) => p.id === id);
+    let action: unknown;
+    try {
+      action = def.presence(
+        g.state,
+        {
+          left: ids.filter((id) => !member(id)),
+          online: ids.filter((id) => member(id) && this.online.has(id)),
+          offline: unsure ? [] : ids.filter((id) => member(id) && !this.online.has(id)),
+        },
+        this.now(),
+      );
+    } catch {
+      // ゲーム側の不具合で定期処理を止めない
+      return;
+    }
+    if (action) this.applyAsHost({ type: 'gameSystem', action }, this.d.me);
   }
 
   // ホストのときだけ CPU を動かす。ホストでなくなったら予定も判断も捨て、次のホストが今の局面から判断し直す
