@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { gradeTiming, randInt, rng, type TimingGrade } from './core';
+import { gradeTiming, randInt, rng, shuffleWith, type TimingGrade } from './core';
 import { usePlay, type MicroProps } from './hooks';
 import { CrayonArt, FaceMarkArt, GiftsArt, LedgerMarkArt, MicrowaveArt, ReceiptArt, RedPenArt } from './scene-art';
 import { judgeColor, judgeCount, judgeMath, judgeOdd, judgeTiming, LATE } from './scene-logic';
@@ -17,15 +17,6 @@ function TimeBar({ elapsed, duration }: { elapsed: number; duration: number }) {
     </div>
   );
 }
-
-const shuffleWith = <T,>(r: () => number, arr: T[]) => {
-  const a = [...arr];
-  for (let i = a.length - 1; i > 0; i--) {
-    const j = Math.floor(r() * (i + 1));
-    [a[i], a[j]] = [a[j], a[i]];
-  }
-  return a;
-};
 
 // 出張みやげ、何人分？（かぞえろ）：一瞬表示される同僚の顔の数を答える
 export function Count({ seed, duration, onDone }: MicroProps) {

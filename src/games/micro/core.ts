@@ -8,7 +8,19 @@ export type MicroResult = { score: number; success: boolean };
 
 // 失敗の理由。場面つきのミニゲームが、画で起きたことに合わせて結末を言い分けるために使う
 // （生焼けなのに「焦げた」と出ると、画と言葉が食い違って笑えないため）
-export type Why = 'late' | 'over' | 'under' | 'spill' | 'raw' | 'burnt' | 'seen' | 'wrong';
+export type Why =
+  | 'shut'
+  | 'ghost'
+  | 'late'
+  | 'over'
+  | 'under'
+  | 'spill'
+  | 'raw'
+  | 'burnt'
+  | 'seen'
+  | 'wrong'
+  | 'sock'
+  | 'broken';
 // 自分の画面だけで使う結果。理由はスコアにも成否にも関わらないので、ホストには送らない
 export type PlayResult = MicroResult & { why?: Why };
 
@@ -24,7 +36,7 @@ export type Scene = {
 
 export type MicroMeta = {
   id: string;
-  // 画面に大きく出す言葉。場面つきなら場面の一言（今の 15 種はすべて場面つき）
+  // 画面に大きく出す言葉。場面つきなら場面の一言（今はすべて場面つき）
   title: string;
   hint: string;
   baseMs: number;
@@ -137,6 +149,39 @@ const MICRO_TEXT: (Pick<MicroMeta, 'title' | 'hint' | 'scene'> & { id: MicroId }
     },
   },
   {
+    id: 'elevator',
+    title: '遅刻寸前、エレベーター',
+    hint: '友だちなら「開」、おばけなら「閉」',
+    scene: {
+      clock: '8:55',
+      place: '会社の1階',
+      ok: '遅刻、ギリギリ回避',
+      ng: { late: '結局、階段で8階', shut: '「開」のつもりが、「閉」', ghost: 'おばけと、相乗り' },
+    },
+  },
+  {
+    id: 'sort',
+    title: '収集車、もう来てる',
+    hint: 'ゴミを、合う箱のほうへはらう',
+    scene: {
+      clock: '7:20',
+      place: 'ゴミ捨て場',
+      ok: '収集車、間に合った',
+      ng: { late: '収集車、行っちゃった', wrong: 'ゴミ袋、戻ってきた' },
+    },
+  },
+  {
+    id: 'shoot',
+    title: '寝る直前、蚊が1匹',
+    hint: 'タップでスプレー。蚊の少し先をねらう',
+    scene: {
+      clock: '23:50',
+      place: '布団の中',
+      ok: '今夜は、ぐっすり',
+      ng: { late: 'かゆくて、目がさえた', wrong: '耳元で、プ〜ン' },
+    },
+  },
+  {
     id: 'daruma',
     title: '定時、そっと帰る',
     hint: '長押しで進む・離すと止まる',
@@ -186,6 +231,41 @@ const MICRO_TEXT: (Pick<MicroMeta, 'title' | 'hint' | 'scene'> & { id: MicroId }
     hint: '窓のくもりを指でこする',
     scene: { clock: '8:05', place: '通勤電車', ok: 'ここだ、降ります！', ng: { late: '電車、乗り過ごした' } },
   },
+  {
+    id: 'vacuum',
+    title: '来客まで、あと5分',
+    hint: 'なぞってほこりを吸う。靴下は吸わない',
+    scene: {
+      clock: '20:00',
+      // 「リビング」は 20:30 の風船係が使っている
+      place: '散らかった部屋',
+      ok: '友だちに、「きれいだね」',
+      ng: { late: 'ほこりと、お出迎え', sock: '靴下、吸いこんだ' },
+    },
+  },
+  {
+    id: 'brush',
+    title: '昼休み、あと3分',
+    hint: '上の歯と下の歯を、左右にゴシゴシ',
+    scene: { clock: '12:55', place: '洗面所', ok: '午後も、いい笑顔', ng: { late: '青のり、夕方まで付いてた' } },
+  },
+  {
+    id: 'key',
+    title: 'アイス、溶けそう',
+    hint: '矢印の向きに、鍵をぐるっと回す',
+    scene: { clock: '19:00', place: '家の前', ok: 'アイス、間に合った', ng: { late: 'アイス、飲み物になった' } },
+  },
+  {
+    id: 'stack',
+    title: 'お風呂待ち、皿洗い',
+    hint: '皿が真上に来たらタップで重ねる',
+    scene: {
+      clock: '22:00',
+      place: '流し',
+      ok: '流しが、からっぽ',
+      ng: { late: 'お風呂、冷めた', broken: '割れるのは、お気に入り' },
+    },
+  },
 ];
 
 export const MICRO_META: MicroMeta[] = MICRO_TEXT.map((m) => {
@@ -203,6 +283,15 @@ export const soloVerdictMs = (id: string): number => (microMeta(id).scene ? TUNI
 export { rng };
 
 export const randInt = (r: () => number, min: number, max: number) => min + Math.floor(r() * (max - min + 1));
+
+export const shuffleWith = <T,>(r: () => number, arr: readonly T[]): T[] => {
+  const a = [...arr];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(r() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+};
 
 // ---------- ホスト側のラウンド管理 ----------
 
