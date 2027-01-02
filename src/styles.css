@@ -6330,12 +6330,13 @@ button.card {
   transform: translateX(-50%);
 }
 
+/* フライパン（.sc-pan）の中での位置。top 40%・幅 64% で、生地の面がフライパンの底（絵の y=56）の真ん中に乗る。
+   フライパンの幅はスマホでは面の 88%、PC では 440px で止まるので、どちらでも同じ見た目になる */
 .sc-pancake {
   position: absolute;
   left: 50%;
-  top: 61%;
-  width: 56%;
-  max-width: 280px;
+  top: 40%;
+  width: 64%;
 }
 
 .sc-plate {

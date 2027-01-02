@@ -186,12 +186,14 @@ export function Flip({ seed, duration, speed, onDone }: MicroProps) {
         </>
       ) : (
         <>
+          {/* パンケーキはフライパンの箱の中に置き、位置と大きさをフライパンに合わせる。
+              面の高さ基準で置くと、フライパンが最大幅で止まる PC 表示でずれるため */}
           <span className="sc-pan">
             <PanArt />
-          </span>
-          {/* 宙に浮いている間は、高く上がりながら 1 回転する */}
-          <span className="sc-pancake" style={{ transform: `translate(-50%, ${-50 - Math.sin(p * Math.PI) * 170}%) rotate(${p * 360}deg)` }}>
-            <PancakeArt baked={baked} bubbles={!flying && bakedGrade(baked) === 'good'} />
+            {/* 宙に浮いている間は、高く上がりながら 1 回転する */}
+            <span className="sc-pancake" style={{ transform: `translate(-50%, ${-50 - Math.sin(p * Math.PI) * 170}%) rotate(${p * 360}deg)` }}>
+              <PancakeArt baked={baked} bubbles={!flying && bakedGrade(baked) === 'good'} />
+            </span>
           </span>
         </>
       )}
