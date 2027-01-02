@@ -7492,19 +7492,19 @@ html:has(.scene .micro-stage) {
   font-size: 14px;
   line-height: 1.5;
 }
+.follow-links {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+}
 .follow-invite .follow-btn {
   min-height: 44px;
+  padding-left: 14px;
+  padding-right: 14px;
 }
 .follow-more {
   margin: 0;
   font-size: 12px;
   line-height: 1.6;
-}
-.follow-more a {
-  color: inherit;
-  text-decoration: underline;
-  text-underline-offset: 3px;
-  /* 小さな文字のリンクでも指で押しやすいよう、押せる範囲を上下に広げる */
-  display: inline-block;
-  padding: 6px 4px;
 }
