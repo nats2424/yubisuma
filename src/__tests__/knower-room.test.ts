@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { cpuKey } from '../games/cpu';
 import { supportsCpu } from '../games/cpu/members';
-import { AWAY_MS, init, MAX_PLAYERS, QUESTIONS_MAX, reduce, type KnowerAction, type KnowerState } from '../games/knower/logic';
+import { AWAY_MS, init, MAX_PLAYERS, QUESTIONS_MAX, reduce, ROLE_MS, RULES_MS, type KnowerAction, type KnowerState } from '../games/knower/logic';
 import { playersShort } from '../games/order';
 import { GAME_LIST, GAMES } from '../games/registry';
 import { createRoom, reduceRoom, START_GUARD_MS, type RoomState } from '../room/logic';
@@ -47,8 +47,8 @@ describe('始められる人数', () => {
 });
 
 describe('出題者が抜けたとき（複数の端末）', () => {
-  // 出題者が want（ホスト／ホスト以外）になるまで始め直し、質問の段階まで進める
-  const playing = (want: 'host' | 'guest') => {
+  // 出題者が want（ホスト／ホスト以外）になるまで始め直す（ルール説明の段階）
+  const starting = (want: 'host' | 'guest') => {
     const room = createSimRoom({ ids: ids(5) });
     room.settle(12_000);
     const state = (id: string) => room.peers[id].engine.getSnapshot().state!;
@@ -58,12 +58,35 @@ describe('出題者が抜けたとき（複数の端末）', () => {
       room.peers.a.engine.dispatch({ type: 'startGame', online: ids(5) });
       room.settle(2_000);
     } while ((game('a').giver === 'a') !== (want === 'host'));
-    room.settle(16_000);
-    expect(game('b').phase).toBe('ask');
     const giver = game('a').giver;
     const rest = ids(5).filter((id) => id !== giver);
     return { room, state, game, giver, rest };
   };
+  // 質問の段階まで進める
+  const playing = (want: 'host' | 'guest') => {
+    const p = starting(want);
+    p.room.settle(RULES_MS + ROLE_MS + 1_000);
+    expect(p.game('b').phase).toBe('ask');
+    return p;
+  };
+
+  it('全員の画面にルール説明が出て、全員が「わかった」を押すとすぐに役を見る。「もう一度」では説明を飛ばす', () => {
+    const { room, game } = starting('guest');
+    for (const id of ids(5)) expect(game(id).phase, id).toBe('rules');
+    for (const id of ids(5)) room.peers[id].engine.dispatch({ type: 'game', action: { type: 'ready', phase: 'rules' } });
+    room.settle(2_000);
+    for (const id of ids(5)) expect([game(id).phase, game(id).ready], id).toEqual(['role', []]);
+    room.peers.a.engine.dispatch({ type: 'startGame', online: ids(5) });
+    room.settle(2_000);
+    for (const id of ids(5)) expect(game(id).phase, id).toBe('role');
+  });
+
+  it('ルール説明の間に出題者が退出したら、読み終わりを待たずに終わる', () => {
+    const { room, game, giver, rest } = starting('guest');
+    room.peers[giver].engine.leave();
+    room.settle(3_000);
+    for (const id of rest) expect([game(id).phase, game(id).outcome], id).toEqual(['over', 'aborted']);
+  });
 
   for (const want of ['guest', 'host'] as const) {
     it(`${want === 'host' ? 'ホストを兼ねる' : ''}出題者が退出したら、残った全員の画面でその回が終わる`, () => {
@@ -141,7 +164,7 @@ describe('出題者が抜けたとき（複数の端末）', () => {
 it('いちばん重い部屋（8 人が 20 文字の質問を上限まで・チャット 60 件 × 200 文字）でも 64KB に収まる', () => {
   const eight = Array.from({ length: MAX_PLAYERS }, (_, i) => ({ id: `p_abcdefg${i}`, name: 'あ'.repeat(10) }));
   const act = (s: KnowerState, by: string, a: KnowerAction) => reduce(s, a, by, 1.8e12);
-  let s = act(init(eight, 1.8e12), 'system', { type: 'advance' });
+  let s = act(act(init(eight, 1.8e12), 'system', { type: 'advance' }), 'system', { type: 'advance' });
   const askers = eight.map((p) => p.id).filter((id) => id !== s.giver);
   for (let i = 0; i < QUESTIONS_MAX; i++) {
     s = act(s, askers[i % askers.length], { type: 'ask', text: String.fromCharCode(0x4e00 + i).repeat(20) });

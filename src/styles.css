@@ -4402,6 +4402,57 @@ button.match-card-main {
   overflow-wrap: anywhere;
 }
 
+/* 見出しの高さを変えないよう、押しやすい高さ（44px）のはみ出す分を打ち消す */
+.knower-aside {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: -10px 0;
+}
+
+.knower-rules {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: knower-rule;
+}
+
+.knower-rules > li {
+  position: relative;
+  padding-left: 38px;
+  counter-increment: knower-rule;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.5;
+  word-break: auto-phrase;
+}
+
+.knower-rules > li::before {
+  content: counter(knower-rule);
+  position: absolute;
+  left: 0;
+  top: 0;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border: 2px solid var(--line);
+  border-radius: 50%;
+  background: var(--yellow);
+  color: var(--ink);
+  font-weight: 900;
+}
+
+.knower-rules b {
+  display: block;
+  font-size: 17px;
+  font-weight: 900;
+  line-height: 1.45;
+}
+
 .knower-lead {
   margin: 0;
   text-align: center;

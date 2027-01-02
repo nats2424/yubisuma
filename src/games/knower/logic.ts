@@ -8,6 +8,7 @@ import { TOPICS, type Topic } from './topics';
 // 3 人だと、出題者と自分を除いた残りの 1 人が「知ってる人」だと分かってしまう
 export const MIN_PLAYERS = 4;
 export const MAX_PLAYERS = 8;
+export const RULES_MS = 15_000;
 export const ROLE_MS = 15_000;
 export const ASK_MINUTES = 4;
 export const TALK_MS = 90_000;
@@ -33,9 +34,9 @@ export type KnowerState = {
   knower: string; // 知ってる人
   topic: Topic;
   askMs: number;
-  phase: 'role' | 'ask' | 'talk' | 'vote' | 'over';
+  phase: 'rules' | 'role' | 'ask' | 'talk' | 'vote' | 'over';
   until: number;
-  ready: string[]; // この段階で「覚えた」「投票へ進む」を押した人
+  ready: string[]; // この段階で「わかった」「覚えた」「投票へ進む」を押した人
   questions: Question[];
   hit: number | null; // お題を言い当てた質問の番号。口で当てたとき・当たっていないときは null
   votes: Record<string, string>;
@@ -43,10 +44,11 @@ export type KnowerState = {
   awayUntil: number | null; // 出題者の接続が切れている間だけ、回を終わらせる時刻
   seen: string[]; // この部屋で出したお題の番号（古い順）
   givers: string[]; // 出題者になった人（古い順）。全員が 1 回ずつ終わるまで、同じ人には回さない
+  briefed: string[]; // ルール説明を見た人。全員が見ていれば、「もう一度」では説明を飛ばす
 };
 
 export type KnowerAction =
-  | { type: 'ready'; phase: 'role' | 'talk' }
+  | { type: 'ready'; phase: 'rules' | 'role' | 'talk' }
   | { type: 'ask'; text: string }
   | { type: 'reply'; q: number; reply: Reply }
   | { type: 'hit'; q?: number } // 正解。q がなければ、口で言い当てた
@@ -63,7 +65,7 @@ const REPLIES: readonly unknown[] = ['yes', 'no', 'both'];
 // ── はじめ方 ──
 
 // 前回の状態は他の端末から届いたものかもしれないので、形を確かめてから使う
-const listOf = (prev: unknown, key: 'seen' | 'givers'): string[] => {
+const listOf = (prev: unknown, key: 'seen' | 'givers' | 'briefed'): string[] => {
   const list = typeof prev === 'object' && prev !== null ? (prev as Record<string, unknown>)[key] : undefined;
   return Array.isArray(list) ? [...new Set(list.filter((x): x is string => typeof x === 'string'))] : [];
 };
@@ -98,6 +100,9 @@ export const init = (players: GamePlayer[], now: number, options: GameOptions = 
   const { giver, givers } = pickGiver(order, listOf(prev, 'givers').filter((id) => order.includes(id)));
   const seen = seenOf(prev);
   const topic = pickTopic(seen, recordingScript().topics);
+  // 続けて遊ぶときは説明を飛ばす。途中から加わった人が 1 人でもいれば、もう一度全員に出す
+  const briefed = listOf(prev, 'briefed').filter((id) => order.includes(id));
+  const skipRules = order.every((id) => briefed.includes(id));
   return {
     order,
     giver,
@@ -105,8 +110,8 @@ export const init = (players: GamePlayer[], now: number, options: GameOptions = 
     knower: shuffle(order.filter((id) => id !== giver))[0],
     topic,
     askMs: (options.askMinutes ?? ASK_MINUTES) * 60_000,
-    phase: 'role',
-    until: now + ROLE_MS,
+    phase: skipRules ? 'role' : 'rules',
+    until: now + (skipRules ? ROLE_MS : RULES_MS),
     ready: [],
     questions: [],
     hit: null,
@@ -115,11 +120,14 @@ export const init = (players: GamePlayer[], now: number, options: GameOptions = 
     awayUntil: null,
     seen: [...seen.filter((id) => id !== topic.id), topic.id],
     givers,
+    briefed,
   };
 };
 
 // ── 進行 ──
 
+// 説明を見たと数えるのは、説明の段階が終わったとき。途中で始め直した・中止になったときは、次の回でもう一度出す
+const role = (s: KnowerState, now: number): KnowerState => ({ ...s, phase: 'role', until: now + ROLE_MS, ready: [], briefed: s.order });
 const ask = (s: KnowerState, now: number): KnowerState => ({ ...s, phase: 'ask', until: now + s.askMs, ready: [] });
 const talk = (s: KnowerState, hit: number | null, now: number): KnowerState => ({ ...s, phase: 'talk', until: now + TALK_MS, ready: [], hit, awayUntil: null });
 const vote = (s: KnowerState, now: number): KnowerState => ({ ...s, phase: 'vote', until: now + VOTE_MS, ready: [] });
@@ -143,8 +151,9 @@ export const isAsked = (s: KnowerState, text: string): boolean => s.questions.so
 // もう質問できない数まで聞いたか。ふせた質問も数える（聞いてふせるのをくり返して、いくらでも送れないように）
 export const isUsedUp = (s: KnowerState, id: string): boolean => s.questions.filter((q) => q.by === id).length >= Math.floor(QUESTIONS_MAX / (s.order.length - 1));
 
-// 出題者がいないと進まない段階か（お題が当たったあとは、出題者がいなくても進む）
-const needsGiver = (s: KnowerState) => s.phase === 'role' || s.phase === 'ask';
+// 出題者がいないと進まない段階か（お題が当たったあとは、出題者がいなくても進む）。
+// ルール説明の間も含める：説明を読み終えても、出題者がいなければその回は始められないため
+const needsGiver = (s: KnowerState) => s.phase === 'rules' || s.phase === 'role' || s.phase === 'ask';
 
 const addQuestion = (s: KnowerState, by: string, raw: unknown): KnowerState => {
   // 返事を待つ間は次を聞けない。1 人の連投で出題者の画面が埋まらないように
@@ -161,10 +170,13 @@ const questionAt = (s: KnowerState, q: unknown): Question | undefined => {
 const withQuestion = (s: KnowerState, old: Question, next: Question): KnowerState => ({ ...s, questions: s.questions.map((x) => (x === old ? next : x)) });
 
 const press = (s: KnowerState, by: string, phase: unknown, now: number): KnowerState => {
-  // phase を合わせるのは、遅れて届いた「覚えた」を「投票へ進む」として数えないため
-  if (phase !== s.phase || (s.phase !== 'role' && s.phase !== 'talk') || s.ready.includes(by)) return s;
+  // phase を合わせるのは、遅れて届いた「わかった」を「覚えた」として、「覚えた」を「投票へ進む」として数えないため
+  if (phase !== s.phase || (s.phase !== 'rules' && s.phase !== 'role' && s.phase !== 'talk') || s.ready.includes(by)) return s;
   const next = { ...s, ready: [...s.ready, by] };
-  if (s.phase === 'role') return next.ready.length >= s.order.length ? ask(next, now) : next;
+  if (s.phase !== 'talk') {
+    if (next.ready.length < s.order.length) return next;
+    return s.phase === 'rules' ? role(next, now) : ask(next, now);
+  }
   // 話し合いは過半数で切り上げる。1 人では決められず、だれかが席を外していても止まらない
   return next.ready.length > s.order.length / 2 ? vote(next, now) : next;
 };
@@ -172,6 +184,7 @@ const press = (s: KnowerState, by: string, phase: unknown, now: number): KnowerS
 const reduceSystem = (s: KnowerState, act: KnowerAction, now: number): KnowerState => {
   switch (act.type) {
     case 'advance':
+      if (s.phase === 'rules') return role(s, now);
       if (s.phase === 'role') return ask(s, now);
       if (s.phase === 'ask') return over(s, 'timeout');
       if (s.phase === 'talk') return vote(s, now);

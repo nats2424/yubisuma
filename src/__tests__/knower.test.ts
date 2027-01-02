@@ -12,6 +12,7 @@ import {
   QUESTIONS_MAX,
   reduce,
   ROLE_MS,
+  RULES_MS,
   schedule,
   seenOf,
   suspects,
@@ -39,9 +40,11 @@ const tick = (s: KnowerState) => {
   const t = schedule(s)!;
   return reduce(s, t.action, 'system', t.at);
 };
+// ルール説明を終えて、役を見る段階
+const roles = (n: number, options = {}) => tick(init(people(n), 0, options));
 // 質問の段階まで進めた状態と、役ごとの人
 const asking = (n = 5) => {
-  const s = tick(init(people(n), 0));
+  const s = tick(roles(n));
   const others = s.order.filter((id) => id !== s.giver && id !== s.knower);
   return { s, giver: s.giver, knower: s.knower, others };
 };
@@ -149,17 +152,71 @@ describe('役とお題の決め方', () => {
   });
 });
 
+describe('ルール説明 → 役を見る', () => {
+  const press = (s: KnowerState, ids: string[], phase: 'rules' | 'role' | 'talk' = 'rules') => ids.reduce((x, id) => act(x, id, { type: 'ready', phase }), s);
+
+  it('最初の回は説明から始まり、全員が「わかった」を押すか、時間になったら役を見る', () => {
+    const s = init(people(4), 0);
+    expect([s.phase, schedule(s)!.at]).toEqual(['rules', RULES_MS]);
+    // 同じ人の連打・観戦者は数えない
+    const three = press(s, ['p0', 'p1', 'p1', 'p2', 'p2', 'よその人']);
+    expect([three.phase, three.ready]).toEqual(['rules', ['p0', 'p1', 'p2']]);
+    const all = press(three, ['p3']);
+    expect([all.phase, all.until, all.ready]).toEqual(['role', NOW + ROLE_MS, []]);
+    const late = tick(three);
+    expect([late.phase, late.until, late.ready]).toEqual(['role', RULES_MS + ROLE_MS, []]);
+  });
+
+  it('遅れて届いた押下・早すぎる押下は、別の段階の押下として数えない', () => {
+    const s = init(people(4), 0);
+    for (const phase of ['role', 'talk'] as const) expect(press(s, s.order, phase)).toBe(s);
+    const role = tick(s);
+    expect(press(role, s.order, 'rules')).toBe(role);
+    const talk = act(tick(role), s.giver, { type: 'hit' });
+    expect(press(talk, s.order, 'rules')).toBe(talk);
+  });
+
+  it('説明の間は、質問・正解・投票を受け付けない', () => {
+    const s = init(people(4), 0);
+    expect(act(s, s.knower, { type: 'ask', text: '甘い' })).toBe(s);
+    expect(act(s, s.giver, { type: 'hit' })).toBe(s);
+    expect(act(s, s.giver, { type: 'vote', target: s.knower })).toBe(s);
+  });
+
+  it('「もう一度」では飛ばす。初めての人が加わったら全員に出し、人が減っただけなら出さない', () => {
+    const first = roles(5);
+    const again = init(people(5), NOW, {}, first);
+    expect([again.phase, again.until]).toEqual(['role', NOW + ROLE_MS]);
+    // 飛ばした回の次も、飛ばしたまま
+    expect(init(people(5), NOW, {}, again).phase).toBe('role');
+    expect(init(people(4), NOW, {}, again).phase).toBe('role');
+    const joined = init(people(6), NOW, {}, again);
+    expect([joined.phase, joined.until]).toEqual(['rules', NOW + RULES_MS]);
+    expect(init(people(6), NOW, {}, tick(joined)).phase).toBe('role');
+  });
+
+  it('説明の途中で始め直した・中止になったときは、次の回でもう一度出す', () => {
+    const s = press(init(people(4), 0), ['p0', 'p1']);
+    expect(init(people(4), NOW, {}, s).phase).toBe('rules');
+    expect(init(people(4), NOW, {}, reduce(s, { type: 'abort' }, 'system', NOW)).phase).toBe('rules');
+  });
+
+  it('前回の記録が壊れていたら、飛ばさずに説明から始める', () => {
+    for (const briefed of [undefined, null, 1, 'p0', { 0: 'p0' }, [null, 1], ['p0', 'p0', 'p1', 'p2']]) expect(init(people(4), 0, {}, { briefed }).phase, String(briefed)).toBe('rules');
+  });
+});
+
 describe('役を見る → 質問', () => {
   it('全員が「覚えた」を押すか、時間になったら質問に進む。質問の時間は設定どおり', () => {
-    let s = init(people(4), 0, { askMinutes: 3 });
-    expect(schedule(s)!.at).toBe(ROLE_MS);
+    let s = roles(4, { askMinutes: 3 });
+    expect(schedule(s)!.at).toBe(RULES_MS + ROLE_MS);
     for (const id of ['p0', 'p1', 'p1', 'p2', 'よその人']) s = act(s, id, { type: 'ready', phase: 'role' });
     expect(s.phase).toBe('role');
     expect(act(s, 'p3', { type: 'ready', phase: 'talk' })).toBe(s);
     s = act(s, 'p3', { type: 'ready', phase: 'role' });
     expect([s.phase, s.until, s.ready]).toEqual(['ask', NOW + 180_000, []]);
-    const d = tick(init(people(4), 0));
-    expect([d.phase, d.until]).toEqual(['ask', ROLE_MS + ASK_MINUTES * 60_000]);
+    const d = tick(roles(4));
+    expect([d.phase, d.until]).toEqual(['ask', RULES_MS + ROLE_MS + ASK_MINUTES * 60_000]);
   });
 });
 
@@ -307,6 +364,16 @@ describe('出題者が抜けたとき', () => {
     expect(schedule(away)).toEqual({ at: s.until, action: { type: 'advance' } });
     const back = reduce(away, presence(away, who({ online: [giver] }), NOW + AWAY_MS + 1)!, 'system', NOW);
     expect(back).toEqual(s);
+  });
+
+  it('ルール説明の間も同じ。退出したらすぐ終わり、切れただけなら猶予を次の段階へ引き継ぐ', () => {
+    const s = init(people(5), 0);
+    expect(presence(s, who({ left: [s.giver] }), NOW)).toEqual({ type: 'abort' });
+    expect(reduce(s, { type: 'abort' }, 'system', NOW).outcome).toBe('aborted');
+    const away = reduce(s, presence(s, who({ offline: [s.giver] }), NOW)!, 'system', NOW);
+    const role = tick(away);
+    expect([role.phase, role.awayUntil]).toEqual(['role', NOW + AWAY_MS]);
+    expect(presence(role, who({ online: s.order }), NOW)).toEqual({ type: 'back' });
   });
 
   it('残り時間のほうが短ければ、ふつうに時間切れになる', () => {

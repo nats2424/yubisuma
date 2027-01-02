@@ -9,6 +9,8 @@ import { KINDS } from './topics';
 const RESEND_MS = 4_000;
 // 返事をした質問が消えると、次の質問が同じ場所に上がってくる。押そうとしていた指が次の質問に当たらないように、並びが替わってからこの間は受け付けない
 const REPLY_LOCK_MS = 450;
+// 「わかった」を押す指が、替わったばかりの画面の役のカードに当たって、人前で開いてしまわないように
+const CARD_LOCK_MS = 450;
 
 const PROBLEM_TEXT = {
   long: `${QUESTION_MAX}文字までにしてください`,
@@ -152,11 +154,50 @@ function QuestionList({ rows, props, extra }: { rows: Row[]; props: Props; extra
   );
 }
 
+// 3 行の遊び方。始まる前の説明と、遊んでいる間の見返しで同じものを出す
+function HowTo({ askMs }: { askMs: number }) {
+  return (
+    <ol className="knower-rules">
+      <li>
+        <b>出題者のほかに1人、答えを「知ってる人」がいる</b>
+        だれなのかは、本人しか知りません
+      </li>
+      <li>
+        <b>{askMs / 60_000}分以内に、お題を当てる</b>
+        「はい・いいえ」で答えられる質問をしよう。時間切れは全員の負け
+      </li>
+      <li>
+        <b>当たったら、「知ってる人」を投票で探す</b>
+        見つけたらみんなの勝ち。外したら、知ってる人の勝ち
+      </li>
+    </ol>
+  );
+}
+
+// ⓪ ルール説明。だれの画面でも同じもの（役はまだ出さない）。続けて遊ぶときは出ない
+function RulesScene(props: Props) {
+  const { state: s, me, send } = props;
+  const ready = s.ready.includes(me);
+  return (
+    <>
+      <HowTo askMs={s.askMs} />
+      <AwayNotice {...props} />
+      {s.order.includes(me) && (
+        <button className="btn primary block" disabled={ready} onClick={() => send({ type: 'ready', phase: 'rules' })}>
+          {ready ? 'みんなを待っています' : 'わかった'}（{s.ready.length}/{s.order.length}人）
+        </button>
+      )}
+      <p className="hint">あとから「遊び方」で見返せます。</p>
+    </>
+  );
+}
+
 // ① 役を見る
 function RoleScene(props: Props) {
   const { state: s, me, send } = props;
   const [open, setOpen] = useState(false);
   const [seen, setSeen] = useState(false);
+  const [shownAt] = useState(() => performance.now());
   const playing = s.order.includes(me);
   const ready = s.ready.includes(me);
   const role = roleOf(s, me);
@@ -170,6 +211,7 @@ function RoleScene(props: Props) {
             className={`word-card knower-card${open ? ' open' : ''}`}
             aria-expanded={open}
             onClick={() => {
+              if (performance.now() - shownAt < CARD_LOCK_MS) return;
               setOpen(!open);
               setSeen(true);
             }}
@@ -538,6 +580,7 @@ function ResultScene(props: Props) {
 }
 
 const SCENES = {
+  rules: { View: RulesScene, title: '遊び方', label: '残り', urgentAt: 5 },
   role: { View: RoleScene, title: '役を見る', label: '残り', urgentAt: 5 },
   ask: { View: AskScene, title: '質問タイム', label: '残り', urgentAt: 30 },
   talk: { View: TalkScene, title: '話し合い', label: '投票まで', urgentAt: 10 },
@@ -547,6 +590,7 @@ const SCENES = {
 export default function KnowerView(props: Props) {
   const { state: s, me, now } = props;
   const top = useStageTop(s.phase);
+  const [howTo, setHowTo] = useState(false);
   const playing = s.order.includes(me);
   useKeepAwake(playing && s.phase !== 'over');
 
@@ -558,9 +602,25 @@ export default function KnowerView(props: Props) {
     );
   }
   const { View, title, label, urgentAt } = SCENES[s.phase];
+  // 質問からあとは画面の上端がパネルにそろい、ゲーム名の横の「ルール」が隠れる。パネルの中からも見返せるようにする
+  const canReview = s.phase === 'ask' || s.phase === 'talk' || s.phase === 'vote';
   return (
     <div className={`stack quiz-stage${s.phase === 'ask' ? ' knower-asking' : ''}`} ref={top}>
-      <Panel className="knower-panel" title={title} aside={<Countdown until={s.until} now={now} label={label} urgentAt={urgentAt} />}>
+      <Panel
+        className="knower-panel"
+        title={title}
+        aside={
+          <span className="knower-aside">
+            {canReview && (
+              <button className="link" aria-expanded={howTo} onClick={() => setHowTo(!howTo)}>
+                遊び方
+              </button>
+            )}
+            <Countdown until={s.until} now={now} label={label} urgentAt={urgentAt} />
+          </span>
+        }
+      >
+        {canReview && howTo && <HowTo askMs={s.askMs} />}
         {/* キーボードが出ると見える高さが半分になるので、入力欄に触れたら上端をそろえる */}
         <View key={s.phase} {...props} onFocus={() => top.current?.scrollIntoView()} />
       </Panel>
